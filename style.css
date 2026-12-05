@@ -3785,3 +3785,78 @@ body {
 .modal-card, .lobby-card, .bottom-sheet { max-width: calc(100vw - 12px); }
 .lobby-screen { overflow-x: hidden; }
 
+
+
+/* =====================================================================
+   🖥️ 가로/정방형 화면(폴드 펼침·태블릿·PC): 보드 좌측 + 패널 우측
+   (가로 폭이 세로 높이 이상이면 자동 적용, 일반 폰 세로는 위 세로형 유지)
+   ===================================================================== */
+@media (min-aspect-ratio: 1/1) {
+  .game-viewport {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 34vw, 380px);
+    grid-template-rows: 44px minmax(0, 1fr);
+    column-gap: clamp(6px, 1.2vw, 14px);
+    row-gap: 4px;
+    padding-top: max(4px, env(safe-area-inset-top, 4px));
+    padding-bottom: max(6px, env(safe-area-inset-bottom, 6px));
+  }
+
+  .compact-top-bar {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    height: 44px;
+  }
+
+  .bet-mini-pill { display: inline-block; }
+
+  .center-board-area {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+  }
+
+  .bottom-dock {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    justify-content: space-between;
+    padding: clamp(6px, 1.4dvh, 12px);
+    gap: clamp(5px, 1.2dvh, 10px);
+  }
+
+  .player-mini-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    align-content: start;
+  }
+
+  .player-hud-card .mini-cash .cash-amt {
+    font-size: clamp(1rem, 2.6vw, 1.5rem);
+  }
+
+  .dock-dice-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+/* 낮은 가로 화면 압축 */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  .game-viewport { grid-template-rows: 38px minmax(0, 1fr); row-gap: 3px; }
+  .compact-top-bar { height: 38px; }
+  .bottom-dock { padding: 5px; gap: 4px; }
+  .player-mini-strip { gap: 4px; }
+  .player-hud-card { padding: 2px 3px 3px; row-gap: 1px; }
+  .mini-avatar-wrap { width: 20px; height: 20px; }
+  .mini-cash .cash-amt { font-size: 0.95rem; }
+  .gauge-track { height: 22px; }
+  .roll-btn { min-height: 38px; padding: 4px 8px; font-size: 0.95rem; }
+  .mini-status { display: none; }
+  .player-hud-card.active-turn .mini-status { display: flex; }
+}
