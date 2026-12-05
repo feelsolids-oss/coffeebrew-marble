@@ -76,7 +76,7 @@
 
         <footer class="lobby-footer">
           <div class="rule-hint">
-            💡 초기 자금 <strong>100만 원</strong> · 내 땅 재방문 시 즉시 <strong>👑 랜드마크</strong> · <strong>첫 파산자</strong>가 오늘의 결제 당첨!
+            💡 전원 <strong>100% 동일 스펙</strong> · <strong>라인/트리플/관광지 독점</strong> 또는 <strong>첫 파산</strong> 시 즉시 종료!
           </div>
           <button id="startGameBtn" type="button" class="start-btn">
             🎲 로컬 내기 게임 시작하기!
@@ -310,20 +310,19 @@
               <div id="diceSumBubble" class="dice-sum-bubble hidden">7</div>
             </div>
 
-            <!-- 게이지 바 & 조작 영역 -->
+            <!-- 게이지 바 & 조작 영역 (근거리 / 중거리 / 원거리 3구간 조준) -->
             <div id="diceControlBox" class="dice-control-box">
-              <div id="gaugeTrack" class="gauge-track" role="button" tabindex="0" aria-label="주사위 파워 게이지">
-                <div class="gauge-zone zone-low">약</div>
-                <div class="gauge-zone zone-mid">중</div>
-                <div class="gauge-zone zone-perfect">🔥 MAX</div>
-                <div class="gauge-zone zone-mid">중</div>
+              <div id="gaugeTrack" class="gauge-track" role="button" tabindex="0" aria-label="주사위 거리 조준 게이지">
+                <div class="gauge-zone zone-short">근거리 2~5</div>
+                <div class="gauge-zone zone-mid">중거리 6~8</div>
+                <div class="gauge-zone zone-long">원거리 9~12</div>
                 <div class="gauge-Cursor-wrap">
                   <div id="gaugeFill" class="gauge-fill"></div>
-                  <div id="gaugeCursor" class="gauge-cursor">☕</div>
+                  <div id="gaugeCursor" class="gauge-cursor">🎲</div>
                 </div>
               </div>
               <button id="rollActionBtn" type="button" class="roll-btn">
-                🎯 타이밍 맞춰 STOP!
+                🎯 거리 조준 STOP!
               </button>
             </div>
 
@@ -397,6 +396,10 @@
             <span>총 플레이 턴 수</span>
             <span id="receiptTurns">12 턴</span>
           </div>
+          <div class="receipt-meta-row reason-row">
+            <span>게임 종료 사유</span>
+            <strong id="receiptEndReason">💥 첫 파산 발생</strong>
+          </div>
 
           <div class="receipt-divider">--------------------------------</div>
 
@@ -408,7 +411,7 @@
           <div class="receipt-loser-card">
             <div class="stamp-badge">결제 당첨!</div>
             <div id="receiptLoserAvatar" class="receipt-loser-avatar">🐗</div>
-            <div class="receipt-loser-label">첫 파산자 (오늘의 물주)</div>
+            <div id="receiptLoserLabel" class="receipt-loser-label">첫 파산자 (오늘의 물주)</div>
             <div id="receiptLoserName" class="receipt-loser-name">2P 진안 흑돼지</div>
             <div id="receiptLoserCash" class="receipt-loser-cash">최종 잔액: -12만 원 (파산)</div>
           </div>
