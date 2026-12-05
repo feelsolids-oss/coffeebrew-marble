@@ -478,94 +478,103 @@
   <!-- ================= 5. 결제 당첨 카페 영수증 모달 ================= -->
   <div id="receiptModal" class="modal-backdrop receipt-backdrop hidden">
     <div class="receipt-wrapper">
-      <div class="receipt-paper">
-        <div class="receipt-zigzag top"></div>
+      <div class="receipt-scroll">
+        <div class="receipt-paper">
+          <div class="receipt-zigzag top"></div>
 
-        <div class="receipt-body">
-          <div class="receipt-store">COFFEE BREW</div>
-          <div class="receipt-store-sub">진안 고원 감성 로스터리 · 테이블 보드게임</div>
-          <div class="receipt-store-sub" style="font-weight:800;letter-spacing:1px;">COFFEE BREW BET RECEIPT</div>
-          <div class="receipt-title-box">💸 커피브루마블 결제 당첨 영수증</div>
+          <div class="receipt-body">
+            <div class="receipt-store">COFFEE BREW</div>
+            <div class="receipt-store-sub">COFFEE BREW BET RECEIPT · 커피브루마블 결과 영수증</div>
 
-          <div class="receipt-meta-row">
-            <span>발행일시</span>
-            <span id="receiptDate">2026.12.05 15:10</span>
-          </div>
-          <div class="receipt-meta-row">
-            <span>게임 모드</span>
-            <strong id="receiptModeBadge">⚡ 스피드 커피내기</strong>
-          </div>
-          <div class="receipt-meta-row">
-            <span>총 플레이 턴 수</span>
-            <span id="receiptTurns">12 턴</span>
-          </div>
-          <div class="receipt-meta-row reason-row">
-            <span>게임 종료 사유</span>
-            <strong id="receiptEndReason">💥 파산 승 (첫 파산 발생)</strong>
+            <!-- 승패 하이라이트: 1등 우승 + 파산(꼴찌) -->
+            <div class="result-hero">
+              <div class="winner-card">
+                <div id="receiptWinnerRibbon" class="winner-ribbon">👑 1등 우승</div>
+                <div class="winner-row">
+                  <div id="receiptWinnerAvatar" class="hero-avatar">🐿️</div>
+                  <div class="winner-text">
+                    <strong id="receiptWinnerName" class="winner-name">-</strong>
+                    <span id="receiptWinnerAssets" class="winner-assets">총자산 -</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="loser-banner">
+                <div class="stamp-badge">결제 당첨!</div>
+                <div id="receiptLoserAvatar" class="hero-avatar small">🐿️</div>
+                <div class="loser-text">
+                  <span id="receiptLoserLabel" class="loser-label">💸 파산(꼴찌)</span>
+                  <strong id="receiptLoserName" class="loser-name">-</strong>
+                  <span id="receiptLoserCash" class="loser-cash">-</span>
+                </div>
+              </div>
+
+              <div class="bet-line">
+                <span>오늘의 내기</span>
+                <strong id="receiptBetItem">☕ 아메리카노 쏘기</strong>
+              </div>
+            </div>
+
+            <!-- 최종 순위 -->
+            <div class="receipt-standings-title">🏆 최종 순위</div>
+            <div id="receiptStandings" class="receipt-standings"></div>
+
+            <div class="receipt-divider">--------------------------------</div>
+
+            <!-- 경기 요약 -->
+            <div class="receipt-meta-row reason-row">
+              <span>게임 종료 사유</span>
+              <strong id="receiptEndReason">💥 파산 승 (첫 파산 발생)</strong>
+            </div>
+            <div class="receipt-meta-row">
+              <span>게임 모드</span>
+              <strong id="receiptModeBadge">⚡ 스피드 커피내기</strong>
+            </div>
+            <div class="receipt-meta-row">
+              <span>총 플레이 턴 수</span>
+              <span id="receiptTurns">12 턴</span>
+            </div>
+            <div class="receipt-meta-row">
+              <span>⏱️ 플레이 시간</span>
+              <span id="receiptPlaytime">-</span>
+            </div>
+            <div class="receipt-meta-row">
+              <span>💸 최고 통행료</span>
+              <span id="receiptMaxToll">-</span>
+            </div>
+            <div class="receipt-meta-row">
+              <span>🏘️ 보유 지역/랜드마크</span>
+              <span id="receiptHoldings">-</span>
+            </div>
+            <div class="receipt-meta-row">
+              <span>발행일시</span>
+              <span id="receiptDate">2026.12.05 15:10</span>
+            </div>
+
+            <div class="receipt-divider">================================</div>
+            <div class="receipt-total-row">
+              <span>결제 담당</span>
+              <strong id="receiptPayerShort">2P 라떼컵</strong>
+            </div>
+            <div class="receipt-thanks">맛있게 잘 먹겠습니다! ☕✨</div>
+
+            <div class="receipt-barcode" aria-hidden="true"></div>
+            <div class="receipt-barcode-num">8 802026 120588 7</div>
+            <div class="receipt-store-sub">3분 동안 입력이 없으면 처음 화면으로 돌아갑니다.</div>
+
+            <div id="receiptGuestHint" class="receipt-guest-hint hidden">
+              방장이 [다시 하기]를 누르면 같은 방에서 새 게임이 시작됩니다!
+            </div>
           </div>
 
-          <div class="receipt-divider">--------------------------------</div>
-
-          <div class="receipt-bet-section">
-            <span class="receipt-section-label">[오늘의 내기 종목]</span>
-            <strong id="receiptBetItem" class="receipt-bet-item">☕ 아메리카노 쏘기</strong>
-          </div>
-
-          <div class="receipt-loser-card">
-            <div class="stamp-badge">결제 당첨!</div>
-            <div id="receiptLoserAvatar" class="receipt-loser-avatar">🐿️</div>
-            <div id="receiptLoserLabel" class="receipt-loser-label">첫 파산자 (오늘의 물주)</div>
-            <div id="receiptLoserName" class="receipt-loser-name">2P 라떼컵</div>
-            <div id="receiptLoserCash" class="receipt-loser-cash">최종 잔액: -12만 원 (파산)</div>
-          </div>
-
-          <div class="receipt-divider">--------------------------------</div>
-
-          <div class="receipt-meta-row">
-            <span>🏆 최종 승자</span>
-            <strong id="receiptWinnerName">-</strong>
-          </div>
-          <div class="receipt-meta-row">
-            <span>⏱️ 플레이 시간</span>
-            <span id="receiptPlaytime">-</span>
-          </div>
-          <div class="receipt-meta-row">
-            <span>💸 최고 통행료</span>
-            <span id="receiptMaxToll">-</span>
-          </div>
-          <div class="receipt-meta-row">
-            <span>🏘️ 보유 지역/랜드마크</span>
-            <span id="receiptHoldings">-</span>
-          </div>
-
-          <div class="receipt-divider">--------------------------------</div>
-
-          <div class="receipt-standings-title">[최종 플레이어 자산 내역]</div>
-          <div id="receiptStandings" class="receipt-standings"></div>
-
-          <div class="receipt-divider">================================</div>
-          <div class="receipt-total-row">
-            <span>결제 담당</span>
-            <strong id="receiptPayerShort">2P 라떼컵</strong>
-          </div>
-          <div class="receipt-thanks">맛있게 잘 먹겠습니다! ☕✨</div>
-          <div class="receipt-store-sub">3분 동안 입력이 없으면 처음 화면으로 돌아갑니다.</div>
-
-          <div class="receipt-barcode" aria-hidden="true"></div>
-          <div class="receipt-barcode-num">8 802026 120588 7</div>
-
-          <div id="receiptGuestHint" class="receipt-guest-hint hidden">
-            방장이 [다시 한 판 하기]를 누르면 같은 방에서 새 게임이 시작됩니다!
-          </div>
-
-          <div class="receipt-actions">
-            <button id="restartSameBtn" type="button" class="receipt-btn primary jelly-btn">🔄 다시 한 판 하기</button>
-            <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">🏠 로비로</button>
-            <button id="receiptShareBtn" type="button" class="receipt-btn secondary">📋 결과 복사/공유</button>
-          </div>
+          <div class="receipt-zigzag bottom"></div>
         </div>
+      </div>
 
-        <div class="receipt-zigzag bottom"></div>
+      <div class="receipt-actions receipt-actions-fixed">
+        <button id="restartSameBtn" type="button" class="receipt-btn primary jelly-btn">🔄 다시 하기</button>
+        <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">🚪 나가기</button>
+        <button id="receiptShareBtn" type="button" class="receipt-btn secondary">📋 결과 복사/공유</button>
       </div>
     </div>
   </div>
@@ -612,6 +621,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script src="board3d.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

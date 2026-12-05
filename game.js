@@ -736,6 +736,9 @@
     goLobbyFromReceiptBtn: document.getElementById('goLobbyFromReceiptBtn'),
     receiptShareBtn: document.getElementById('receiptShareBtn'),
     receiptWinnerName: document.getElementById('receiptWinnerName'),
+    receiptWinnerAvatar: document.getElementById('receiptWinnerAvatar'),
+    receiptWinnerAssets: document.getElementById('receiptWinnerAssets'),
+    receiptWinnerRibbon: document.getElementById('receiptWinnerRibbon'),
     receiptPlaytime: document.getElementById('receiptPlaytime'),
     receiptMaxToll: document.getElementById('receiptMaxToll'),
     receiptHoldings: document.getElementById('receiptHoldings'),
@@ -2702,6 +2705,7 @@
 
       el.boardGrid.appendChild(div);
     });
+    if (window.CoffeeBoard3D && state) window.CoffeeBoard3D.attach(state.tiles, state.players);
   }
 
   function updateBoardTilesUI() {
@@ -2809,6 +2813,7 @@
         tierEl.textContent = cornerHints[tile.type] || '';
       }
     });
+    if (window.CoffeeBoard3D && state) window.CoffeeBoard3D.sync(state.tiles, state.players, { animate: true });
   }
 
   // 하단 독 4인 미니 프로필 뱃지 렌더링 (터치 시 상세 독점/보유 현황 시트 표시)
@@ -4773,7 +4778,6 @@
       const lm = owned.filter((t) => t.isLandmark || t.buildLevel === 4).length;
       return `${p.name} ${owned.length}곳/👑${lm}`;
     });
-    el.receiptWinnerName.textContent = winner ? `${winner.tag} ${winner.name}` : '-';
     el.receiptPlaytime.textContent = playText;
     el.receiptMaxToll.textContent = maxTollText;
     el.receiptHoldings.textContent = holdingLines.join(' · ');
@@ -4792,45 +4796,78 @@
       '맛있게 잘 먹겠습니다! 커피브루마블 https://feelsolids-oss.github.io/coffeebrew-marble/'
     ].join('\n');
 
-    if (isMonopolyWin && winner) {
-      el.receiptLoserLabel.textContent = '독점 패배 · 최저 자산 꼴찌 (오늘의 물주)';
-      el.receiptLoserCash.textContent = `최종 총자산: ${calculateTotalAssets(loser.idx)}만 원 (현금 ${loser.cash}만)`;
+    // ---- 순위 계산: 1등(우승자) → 자산순 → 꼴찌(파산자) ----
+    const buildingCountOf = (pIdx) => state.tiles
+      .filter((tt) => tt.type === 'land' && tt.owner === pIdx)
+      .reduce((acc, tt) => acc + (tt.isTourist ? (tt.isLandmark ? 1 : 0) : Number(tt.buildLevel || 0)), 0);
+    const landCountOf = (pIdx) => state.tiles.filter((tt) => tt.type === 'land' && tt.owner === pIdx).length;
+
+    const middle = state.players
+      .filter((p) => p.idx !== loser.idx && (!winner || p.idx !== winner.idx))
+      .sort((a, b) => calculateTotalAssets(b.idx) - calculateTotalAssets(a.idx));
+    let champion = winner;
+    if (!champion) champion = middle.shift() || null;
+    const ranked = [champion, ...middle, loser].filter(Boolean)
+      .filter((p, i, arr) => arr.findIndex((q) => q.idx === p.idx) === i);
+
+    // ---- 1등 우승 카드 ----
+    if (champion) {
+      el.receiptWinnerAvatar.innerHTML = champion.svg;
+      el.receiptWinnerAvatar.style.setProperty('--hero-color', champion.color);
+      el.receiptWinnerName.textContent = `${champion.tag} ${champion.name}`;
+      el.receiptWinnerAssets.textContent = `총자산 ${calculateTotalAssets(champion.idx)}만 원`;
     } else {
-      el.receiptLoserLabel.textContent = '첫 파산자 (오늘의 물주)';
-      el.receiptLoserCash.textContent = `최종 잔액: ${formatMoney(loser.cash)} (첫 파산!)`;
+      el.receiptWinnerAvatar.textContent = '🏆';
+      el.receiptWinnerName.textContent = '-';
+      el.receiptWinnerAssets.textContent = '';
+    }
+    el.receiptWinnerRibbon.textContent = isMonopolyWin ? '👑 1등 우승 · 독점 승리' : '👑 1등 우승';
+
+    // ---- 파산(꼴찌) 경고 배너 ----
+    el.receiptLoserAvatar.style.setProperty('--hero-color', loser.color);
+    if (isMonopolyWin && winner) {
+      el.receiptLoserLabel.textContent = '💸 꼴찌 (최저 자산 · 오늘의 물주)';
+      el.receiptLoserCash.textContent = `총자산 ${calculateTotalAssets(loser.idx)}만 원 · 현금 ${loser.cash}만 원`;
+    } else {
+      el.receiptLoserLabel.textContent = '💸 파산 (꼴찌 · 오늘의 물주)';
+      el.receiptLoserCash.textContent = `최종 현금 ${formatMoney(loser.cash)}`;
     }
 
-    const othersRanked = state.players
-      .filter((p) => p.idx !== loser.idx)
-      .map((p) => ({
-        ...p,
-        totalAssets: calculateTotalAssets(p.idx),
-        isMonoChamp: Boolean(isMonopolyWin && winner && p.idx === winner.idx)
-      }))
-      .sort((a, b) => (Number(b.isMonoChamp) - Number(a.isMonoChamp)) || (b.totalAssets - a.totalAssets));
-
-    el.receiptStandings.innerHTML = othersRanked
-      .map((s, rankIdx) => {
-        const prefix = s.isMonoChamp ? '👑 독점승 ' : (rankIdx === 0 ? '🏆 ' : '☕ ');
-        return `
-          <div class="standing-row ${rankIdx === 0 ? 'winner' : ''}">
-            <span>${prefix}${s.tag} ${s.name}</span>
-            <span>현금 ${s.cash}만 (자산 ${s.totalAssets}만)</span>
+    // ---- 최종 순위 리스트 ----
+    const total = ranked.length;
+    el.receiptStandings.innerHTML = ranked.map((p, i) => {
+      const isFirst = i === 0;
+      const isLast = i === total - 1 && p.idx === loser.idx;
+      const badge = isFirst ? '👑' : (isLast ? '💸' : String(i + 1));
+      const tagLine = isFirst ? '1등' : (isLast ? (isMonopolyWin ? '꼴찌' : '파산') : `${i + 1}등`);
+      return `
+        <div class="rank-row ${isFirst ? 'rank-first' : ''} ${isLast ? 'rank-last' : ''}">
+          <div class="rank-badge">${badge}</div>
+          <div class="rank-main">
+            <div class="rank-name">
+              <span class="rank-chip" style="background:${p.color}"></span>
+              <span>${tagLine} · ${p.tag} ${p.name}</span>
+            </div>
+            <div class="rank-sub">현금 ${p.cash}만 · 땅 ${landCountOf(p.idx)}곳 · 건물 ${buildingCountOf(p.idx)}개</div>
           </div>
-        `;
-      })
-      .join('');
+          <div class="rank-total">
+            <small>총자산</small>
+            <strong>${calculateTotalAssets(p.idx)}만</strong>
+          </div>
+        </div>
+      `;
+    }).join('');
 
     if (isOnlineMode()) {
       const amHost = state.hostClientId === myClientId;
       el.restartSameBtn.disabled = !amHost;
-      el.restartSameBtn.textContent = amHost ? '🔄 다시 한 판 하기' : '⏳ 방장 대기 중';
+      el.restartSameBtn.textContent = amHost ? '🔄 다시 하기' : '⏳ 방장 대기 중';
       el.goLobbyFromReceiptBtn.textContent = '🚪 방 나가기';
       el.receiptGuestHint.classList.toggle('hidden', amHost);
     } else {
       el.restartSameBtn.disabled = false;
-      el.restartSameBtn.textContent = '🔄 다시 한 판 하기';
-      el.goLobbyFromReceiptBtn.textContent = '🏠 로비로';
+      el.restartSameBtn.textContent = '🔄 다시 하기';
+      el.goLobbyFromReceiptBtn.textContent = '🚪 나가기';
       el.receiptGuestHint.classList.add('hidden');
     }
 
@@ -5221,6 +5258,15 @@
     initSupabaseClient();
     refreshReconnectBanner();
     bindEvents();
+    if (window.CoffeeBoard3D && window.CoffeeBoard3D.isSupported()) {
+      window.CoffeeBoard3D.init({
+        container: el.boardSquareBox,
+        grid: el.boardGrid,
+        tiles: BOARD_TEMPLATE,
+        getTileEl,
+        onLayout: () => positionAllTokens()
+      });
+    }
 
     const params = new URLSearchParams(window.location.search);
     applyTableNicknameFromUrl(params);

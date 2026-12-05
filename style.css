@@ -3860,3 +3860,514 @@ body {
   .mini-status { display: none; }
   .player-hud-card.active-turn .mini-status { display: flex; }
 }
+
+
+/* =====================================================================
+   🧊 3D 쿼터뷰 보드 (Three.js) — DOM 타일은 투명 프록시로 3D 투영 위치에 배치
+   ===================================================================== */
+.board3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 0;
+  display: block;
+  touch-action: none;
+  border-radius: clamp(14px, 3vmin, 24px);
+}
+
+.board-square-box.view-3d {
+  overflow: hidden;
+  border-radius: clamp(14px, 3vmin, 24px);
+  touch-action: none;
+}
+
+.board-grid.mode-3d {
+  position: relative;
+  z-index: 1;
+  display: block;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  pointer-events: none;
+}
+
+.board-grid.mode-3d .board-tile {
+  position: absolute;
+  grid-row: auto !important;
+  grid-column: auto !important;
+  opacity: 0;
+  pointer-events: none;
+  transform: none !important;
+  animation: none !important;
+  transition: none !important;
+  padding: 0;
+  border: none;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.board-grid.mode-3d .center-stage {
+  position: absolute;
+  grid-row: auto !important;
+  grid-column: auto !important;
+  left: 24%;
+  right: 24%;
+  top: 32%;
+  bottom: 26%;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  pointer-events: none;
+  padding: 0;
+  gap: 4px;
+  justify-content: center;
+}
+
+.board-grid.mode-3d .center-stage .turn-speech-bubble,
+.board-grid.mode-3d .center-stage .event-ticker,
+.board-grid.mode-3d .center-stage .board-select-prompt {
+  box-shadow: 0 3px 0 rgba(106, 63, 38, 0.35), 0 6px 14px rgba(60, 35, 15, 0.18);
+  border: 2px solid #6a3f26;
+}
+
+.board-grid.mode-3d .center-stage .turn-speech-bubble {
+  background: rgba(255, 253, 246, 0.95);
+}
+
+.board-grid.mode-3d .center-stage .event-ticker {
+  background: rgba(255, 253, 246, 0.95);
+  color: #3d281d;
+}
+
+.board-grid.mode-3d .die {
+  width: clamp(34px, 7.5vmin, 56px);
+  height: clamp(34px, 7.5vmin, 56px);
+}
+
+/* 시점 컨트롤 버튼 */
+.view3d-controls {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.v3d-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  border: 2.5px solid #6a3f26;
+  background: linear-gradient(180deg, #ffffff, #f4e6d2);
+  color: #3d281d;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 #a97c4e;
+  cursor: pointer;
+}
+
+.v3d-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #a97c4e;
+}
+
+.v3d-toggle {
+  background: linear-gradient(180deg, #ffd84a, #f5a623);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.view3d-controls .only-3d {
+  display: none;
+}
+
+.view3d-controls.is-3d .only-3d {
+  display: flex;
+}
+
+@media (max-height: 560px) {
+  .v3d-btn { width: 28px; height: 28px; font-size: 0.8rem; border-radius: 9px; }
+  .view3d-controls { gap: 3px; top: 4px; right: 4px; }
+}
+
+/* =====================================================================
+   🧾 결과 영수증 — 1등/파산자 1초 판독 + 하단 버튼 항상 노출
+   ===================================================================== */
+.receipt-backdrop {
+  align-items: center;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top, 8px)) 8px max(8px, env(safe-area-inset-bottom, 8px));
+}
+
+.receipt-wrapper {
+  width: min(460px, 96vw);
+  max-height: calc(100dvh - 16px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.receipt-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.receipt-body {
+  padding: 12px 16px 14px;
+}
+
+.receipt-store {
+  font-size: 1.45rem;
+  color: #1d130c;
+}
+
+.receipt-store-sub {
+  color: #3d281d;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* 1등 우승 카드 */
+.result-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.winner-card {
+  position: relative;
+  border: 3px solid #b8860b;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #fff6c9 0%, #ffd84a 100%);
+  box-shadow: 0 5px 0 #a8740a, 0 10px 22px rgba(168, 116, 10, 0.3);
+  padding: 22px 12px 12px;
+  text-align: center;
+}
+
+.winner-ribbon {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffb703, #e08a00);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  padding: 4px 26px;
+  white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  text-shadow: 0 2px 0 rgba(120, 60, 0, 0.55);
+  filter: drop-shadow(0 3px 0 rgba(120, 60, 0, 0.35));
+}
+
+.winner-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hero-avatar {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid var(--hero-color, #b8860b);
+  font-size: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.hero-avatar.small {
+  width: 46px;
+  height: 46px;
+  font-size: 36px;
+}
+
+.winner-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.winner-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 6.5vw, 2rem);
+  line-height: 1.1;
+  color: #3a2200;
+  word-break: keep-all;
+}
+
+.winner-assets {
+  margin-top: 3px;
+  font-family: var(--font-display);
+  font-size: clamp(1.05rem, 4.4vw, 1.3rem);
+  color: #5a3300;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+
+/* 파산(꼴찌) 경고 배너 */
+.loser-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 3px solid #8c1d12;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ff6b57 0%, #d92d20 100%);
+  box-shadow: 0 4px 0 #7a1810;
+  padding: 10px 12px;
+  text-align: left;
+  color: #ffffff;
+}
+
+.loser-banner .hero-avatar {
+  border-color: #ffffff;
+}
+
+.loser-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.loser-label {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #ffe9e5;
+}
+
+.loser-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 5.4vw, 1.6rem);
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(90, 10, 5, 0.45);
+  word-break: keep-all;
+}
+
+.loser-cash {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #fff5d6;
+}
+
+.loser-banner .stamp-badge {
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%) rotate(10deg);
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #d92d20;
+  font-size: 0.86rem;
+}
+
+.bet-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 2px dashed #b4620a;
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-weight: 900;
+  font-size: 0.86rem;
+  color: #3d281d;
+}
+
+.bet-line strong {
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  color: #b4620a;
+  font-weight: 400;
+}
+
+/* 순위 리스트 */
+.receipt-standings-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: #1d130c;
+  text-align: left;
+  margin: 4px 0 6px;
+}
+
+.receipt-standings {
+  gap: 7px;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #fbf3e6;
+  border: 2px solid #e2cfb4;
+  text-align: left;
+}
+
+.rank-row.rank-first {
+  background: #fff4c2;
+  border-color: #e0a800;
+}
+
+.rank-row.rank-last {
+  background: #ffe4df;
+  border-color: #e0301e;
+}
+
+.rank-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: #fff;
+  background: #8b7a6a;
+  border: 2px solid #3d281d;
+}
+
+.rank-first .rank-badge { background: linear-gradient(180deg, #ffd84a, #e0a800); color: #3a2200; }
+.rank-last .rank-badge { background: #e0301e; }
+
+.rank-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rank-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #1d130c;
+  min-width: 0;
+}
+
+.rank-name span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #3d281d;
+  flex-shrink: 0;
+}
+
+.rank-sub {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #3d281d;
+}
+
+.rank-total {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.rank-total small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #5a4434;
+}
+
+.rank-total strong {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  color: #1d130c;
+  white-space: nowrap;
+}
+
+.rank-last .rank-total strong { color: #c0261a; }
+
+/* 경기 요약 정보: 흐린 회색 제거 */
+.receipt-meta-row {
+  font-size: 0.86rem;
+  color: #2c1e14;
+  font-weight: 800;
+  gap: 10px;
+}
+
+.receipt-meta-row > :last-child {
+  text-align: right;
+}
+
+.receipt-divider {
+  color: #b9a48b;
+}
+
+.receipt-total-row {
+  font-size: 1rem;
+  color: #1d130c;
+}
+
+.receipt-thanks,
+.receipt-barcode-num {
+  color: #3d281d;
+}
+
+/* 하단 버튼: 스크롤 영역 밖에 항상 노출 */
+.receipt-actions.receipt-actions-fixed {
+  flex: 0 0 auto;
+  background: #fffefb;
+  border-top: 2px dashed #d3c3b0;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom, 10px));
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.receipt-actions.receipt-actions-fixed #receiptShareBtn {
+  grid-column: 1 / -1;
+  flex-basis: auto;
+  min-height: 40px;
+  font-size: 0.9rem;
+}
+
+.receipt-actions.receipt-actions-fixed .receipt-btn {
+  min-height: 48px;
+  font-size: 1.02rem;
+  white-space: nowrap;
+}
+
+@media (max-height: 560px) {
+  .winner-card { padding: 18px 10px 8px; }
+  .hero-avatar { width: 46px; height: 46px; font-size: 36px; }
+  .hero-avatar.small { width: 38px; height: 38px; font-size: 30px; }
+  .receipt-actions.receipt-actions-fixed { grid-template-columns: 1fr 1fr 1fr; padding: 6px 10px; }
+  .receipt-actions.receipt-actions-fixed #receiptShareBtn { grid-column: auto; }
+  .receipt-actions.receipt-actions-fixed .receipt-btn { min-height: 40px; font-size: 0.9rem; }
+}
