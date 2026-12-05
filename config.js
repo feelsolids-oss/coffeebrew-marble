@@ -88,7 +88,7 @@
   }
 
   global.COFFEEBREW_CONFIG = {
-    tableName: 'coffeebrew_rooms',
+    tableName: 'marble_rooms',
     storageKeys: STORAGE_KEYS,
     getEffectiveCredentials,
     saveRuntimeCredentials,

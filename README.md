@@ -35,8 +35,11 @@
 
 ---
 
-## 🛠️ 온라인 대전(Supabase) 설정 방법
+## 🛠️ 온라인 대전(Supabase) 설정
 
-1. Supabase Dashboard → **SQL Editor**에서 [`supabase_online_rooms.sql`](./supabase_online_rooms.sql) 전체를 실행합니다.
-2. [`config.js`](./config.js) 상단(18~19번째 줄)에 `SUPABASE_URL`과 `SUPABASE_ANON_KEY`(Publishable 또는 anon public key)를 입력합니다.
-3. 키 미입력 상태에서도 **[📱 로컬 대전 (한 기기)]** 모드는 언제든 즉시 플레이할 수 있습니다.
+- 연결된 DB: Supabase `GOWON` 프로젝트의 **`marble_rooms`** 테이블 (`room_code`, `status`, `game_state`, `updated_at`)
+  - 방장·내기 종목·최대 인원·동기화 버전은 `game_state._meta` 안에 함께 저장됩니다.
+- 키 위치: [`config.js`](./config.js) 18~19번째 줄 (`SUPABASE_URL`, `SUPABASE_ANON_KEY` — 공개용 Publishable Key)
+- 매장 테이블별 접속: `https://feelsolids-oss.github.io/coffeebrew-marble/?table=1` ~ `?table=6` → 온라인 닉네임이 `1번 테이블` 등으로 자동 입력
+- 새로고침해도 방 코드와 내 슬롯을 기억해 자동 복귀, 영수증 화면에서 3분간 입력이 없으면 처음 화면으로 자동 리셋
+- 키가 없거나 오프라인이어도 **[📱 로컬 대전 (한 기기)]** 모드는 언제든 플레이 가능

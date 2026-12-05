@@ -197,7 +197,7 @@
 
   // ================= 설정 & 클라이언트 ID =================
   const CFG = window.COFFEEBREW_CONFIG || {
-    tableName: 'coffeebrew_rooms',
+    tableName: 'marble_rooms',
     storageKeys: {
       clientId: 'coffeebrew_marble_client_id_v1',
       activeSession: 'coffeebrew_marble_online_session_v1',
@@ -858,6 +858,76 @@
     };
   }
 
+  // ================= marble_rooms 테이블 어댑터 =================
+  // marble_rooms 컬럼: room_code, status, game_state(jsonb), updated_at
+  // 방장/내기 종목/최대 인원/버전 같은 방 정보는 game_state._meta 안에 함께 저장한다.
+  // 앱 내부에서는 { room_code, status, host_client_id, bet_title, max_players, version, game_state } 형태로 다룬다.
+  function fromDbRow(dbRow) {
+    if (!dbRow) return null;
+    const rawGs = dbRow.game_state || {};
+    const meta = rawGs._meta || {};
+    const gameState = { ...rawGs };
+    delete gameState._meta;
+    return {
+      room_code: dbRow.room_code,
+      status: dbRow.status || 'waiting',
+      updated_at: dbRow.updated_at,
+      host_client_id: meta.hostClientId || '',
+      bet_title: meta.betTitle || '☕ 아메리카노 쏘기',
+      max_players: Number(meta.maxPlayers || 4),
+      version: Number(meta.version || 0),
+      game_state: gameState
+    };
+  }
+
+  function toDbRow(appRow) {
+    return {
+      room_code: appRow.room_code,
+      status: appRow.status,
+      updated_at: new Date().toISOString(),
+      game_state: {
+        ...(appRow.game_state || {}),
+        _meta: {
+          hostClientId: appRow.host_client_id,
+          betTitle: appRow.bet_title,
+          maxPlayers: appRow.max_players,
+          version: appRow.version
+        }
+      }
+    };
+  }
+
+  async function dbFetchRoom(code) {
+    const { data, error } = await supabaseClient
+      .from(CFG.tableName)
+      .select('*')
+      .eq('room_code', code)
+      .maybeSingle();
+    if (error) throw error;
+    return fromDbRow(data);
+  }
+
+  async function dbInsertRoom(appRow) {
+    const { data, error } = await supabaseClient
+      .from(CFG.tableName)
+      .upsert(toDbRow(appRow), { onConflict: 'room_code' })
+      .select()
+      .single();
+    if (error) throw error;
+    return fromDbRow(data);
+  }
+
+  async function dbUpdateRoom(appRow) {
+    const { data, error } = await supabaseClient
+      .from(CFG.tableName)
+      .update(toDbRow(appRow))
+      .eq('room_code', appRow.room_code)
+      .select()
+      .single();
+    if (error) throw error;
+    return fromDbRow(data);
+  }
+
   async function generateUniqueRoomCode() {
     for (let attempt = 0; attempt < 8; attempt++) {
       const code = String(Math.floor(1000 + Math.random() * 9000));
@@ -910,13 +980,7 @@
         }
       };
 
-      const { data, error } = await supabaseClient
-        .from(CFG.tableName)
-        .upsert(payload, { onConflict: 'room_code' })
-        .select()
-        .single();
-
-      if (error) throw error;
+      const data = await dbInsertRoom(payload);
 
       saveActiveOnlineSession(roomCode);
       await connectToOnlineRoom(roomCode, data);
@@ -949,13 +1013,8 @@
     el.joinRoomBtn.textContent = '⏳ 입장 확인 중...';
 
     try {
-      const { data: room, error } = await supabaseClient
-        .from(CFG.tableName)
-        .select('*')
-        .eq('room_code', code)
-        .maybeSingle();
+      const room = await dbFetchRoom(code);
 
-      if (error) throw error;
       if (!room) {
         if (isSilentReconnect) clearActiveOnlineSession();
         else showToast(`❌ 방 [${code}]을(를) 찾을 수 없습니다.`);
@@ -1020,18 +1079,12 @@
         ? buildPlayingGameState(lobbyPlayers)
         : { ...gs, lobbyPlayers };
 
-      const { data: updatedRoom, error: updateErr } = await supabaseClient
-        .from(CFG.tableName)
-        .update({
-          status: nextStatus,
-          version: nextVersion,
-          game_state: nextGameState
-        })
-        .eq('room_code', code)
-        .select()
-        .single();
-
-      if (updateErr) throw updateErr;
+      const updatedRoom = await dbUpdateRoom({
+        ...room,
+        status: nextStatus,
+        version: nextVersion,
+        game_state: nextGameState
+      });
 
       saveActiveOnlineSession(code);
       await connectToOnlineRoom(code, updatedRoom);
@@ -1077,8 +1130,8 @@
           filter: `room_code=eq.${roomCode}`
         },
         (payload) => {
-          if (payload && payload.new) {
-            enqueueRoomRowUpdate(payload.new, false);
+          if (payload && payload.new && payload.new.room_code) {
+            enqueueRoomRowUpdate(fromDbRow(payload.new), false);
           }
         }
       )
@@ -1123,11 +1176,7 @@
   async function fetchLatestOnlineRoomRow() {
     if (!supabaseClient || !onlineCtx.roomCode || onlineCtx.isBusyActing) return;
     try {
-      const { data } = await supabaseClient
-        .from(CFG.tableName)
-        .select('*')
-        .eq('room_code', onlineCtx.roomCode)
-        .maybeSingle();
+      const data = await dbFetchRoom(onlineCtx.roomCode);
       if (data && Number(data.version) > onlineCtx.version) {
         enqueueRoomRowUpdate(data, false);
       }
@@ -1245,15 +1294,16 @@
       name: updatedName
     };
 
-    const { data } = await supabaseClient
-      .from(CFG.tableName)
-      .update({
+    let data = null;
+    try {
+      data = await dbUpdateRoom({
+        ...latestRow,
         version: Number(latestRow.version || 1) + 1,
         game_state: { ...gs, lobbyPlayers }
-      })
-      .eq('room_code', onlineCtx.roomCode)
-      .select()
-      .single();
+      });
+    } catch (err) {
+      console.error('Character change error:', err);
+    }
 
     if (data) {
       enqueueRoomRowUpdate(data, false);
@@ -1265,11 +1315,7 @@
     if (!supabaseClient || !onlineCtx.roomCode) return;
     el.hostStartOnlineBtn.disabled = true;
     try {
-      const { data: room } = await supabaseClient
-        .from(CFG.tableName)
-        .select('*')
-        .eq('room_code', onlineCtx.roomCode)
-        .single();
+      const room = await dbFetchRoom(onlineCtx.roomCode);
 
       if (!room) return;
       const lobbyPlayers = (room.game_state && room.game_state.lobbyPlayers) || [];
@@ -1279,18 +1325,13 @@
       }
 
       const playingState = buildPlayingGameState(lobbyPlayers);
-      const { data: updated, error } = await supabaseClient
-        .from(CFG.tableName)
-        .update({
-          status: 'playing',
-          version: Number(room.version || 1) + 1,
-          game_state: playingState
-        })
-        .eq('room_code', onlineCtx.roomCode)
-        .select()
-        .single();
+      const updated = await dbUpdateRoom({
+        ...room,
+        status: 'playing',
+        version: Number(room.version || 1) + 1,
+        game_state: playingState
+      });
 
-      if (error) throw error;
       enqueueRoomRowUpdate(updated, false);
       broadcastRoomRow(updated);
     } catch (err) {
@@ -1304,26 +1345,18 @@
     const code = onlineCtx.roomCode;
     if (supabaseClient && code) {
       try {
-        const { data: room } = await supabaseClient
-          .from(CFG.tableName)
-          .select('*')
-          .eq('room_code', code)
-          .maybeSingle();
+        const room = await dbFetchRoom(code);
 
         if (room && room.status === 'waiting') {
           const gs = room.game_state || {};
           const remaining = (gs.lobbyPlayers || []).filter((p) => p.clientId !== myClientId);
           const newHost = remaining.length > 0 ? remaining[0].clientId : room.host_client_id;
-          const { data: updated } = await supabaseClient
-            .from(CFG.tableName)
-            .update({
-              host_client_id: newHost,
-              version: Number(room.version || 1) + 1,
-              game_state: { ...gs, lobbyPlayers: remaining }
-            })
-            .eq('room_code', code)
-            .select()
-            .single();
+          const updated = await dbUpdateRoom({
+            ...room,
+            host_client_id: newHost,
+            version: Number(room.version || 1) + 1,
+            game_state: { ...gs, lobbyPlayers: remaining }
+          });
           if (updated) broadcastRoomRow(updated);
         }
       } catch (_) {}
@@ -1438,18 +1471,15 @@
     const nextStatus = statusOverride || (state.turnStage === 'GAME_OVER' ? 'finished' : 'playing');
     const serialized = serializeRuntimeStateForDb();
 
-    const { data, error } = await supabaseClient
-      .from(CFG.tableName)
-      .update({
+    let data = null;
+    try {
+      data = await dbUpdateRoom({
+        ...buildCurrentRoomMetaRow(),
         status: nextStatus,
         version: onlineCtx.version,
         game_state: serialized
-      })
-      .eq('room_code', onlineCtx.roomCode)
-      .select()
-      .single();
-
-    if (error) {
+      });
+    } catch (error) {
       console.error('pushOnlineGameState error:', error);
       return;
     }
@@ -1459,6 +1489,17 @@
     }
   }
 
+  // 현재 방의 메타 정보(방장 / 내기 종목 / 최대 인원)로 앱 형식 행 뼈대를 만든다.
+  function buildCurrentRoomMetaRow() {
+    const meta = onlineCtx.roomMeta || {};
+    return {
+      room_code: onlineCtx.roomCode,
+      host_client_id: meta.hostClientId || (state && state.hostClientId) || '',
+      bet_title: meta.betTitle || (state && state.betTitle) || '☕ 아메리카노 쏘기',
+      max_players: meta.maxPlayers || (state && state.players ? state.players.length : 4)
+    };
+  }
+
   async function applyOnlineRoomRow(row, isInitialRestore = false) {
     if (!row) return;
     const incomingVer = Number(row.version || 0);
@@ -1466,6 +1507,11 @@
 
     onlineCtx.version = incomingVer;
     onlineCtx.hostClientId = row.host_client_id;
+    onlineCtx.roomMeta = {
+      hostClientId: row.host_client_id,
+      betTitle: row.bet_title,
+      maxPlayers: row.max_players
+    };
 
     if (row.status === 'waiting') {
       stopConfetti();
@@ -1610,7 +1656,7 @@
       el.diceControlBox.classList.remove('hidden');
       el.gaugeTrack.classList.add('gauge-locked');
       el.rollActionBtn.disabled = true;
-      el.rollActionBtn.textContent = `⏳ ${currentP.name}님 턴 진행 중...`;
+      el.rollActionBtn.textContent = `⏳ ${getCharacter(currentP.charId).name}님이 진행 중입니다...`;
 
       const stageDescriptions = {
         READY_ROLL: `${currentP.name}님이 거리 조준 게이지를 맞추는 중입니다...`,
@@ -3295,6 +3341,7 @@
     if (el.receiptModal.classList.contains('hidden')) {
       startConfetti();
       el.receiptModal.classList.remove('hidden');
+      armReceiptIdleReset();
     }
   }
 
@@ -3316,18 +3363,13 @@
       const freshGameState = buildPlayingGameState(lobbyList);
       onlineCtx.version += 1;
 
-      const { data, error } = await supabaseClient
-        .from(CFG.tableName)
-        .update({
-          status: 'playing',
-          version: onlineCtx.version,
-          game_state: freshGameState
-        })
-        .eq('room_code', onlineCtx.roomCode)
-        .select()
-        .single();
+      const data = await dbUpdateRoom({
+        ...buildCurrentRoomMetaRow(),
+        status: 'playing',
+        version: onlineCtx.version,
+        game_state: freshGameState
+      });
 
-      if (error) throw error;
       el.gameScreen.classList.remove('active');
       await applyOnlineRoomRow(data, true);
       broadcastRoomRow(data);
@@ -3566,17 +3608,56 @@
     });
 
     el.restartSameBtn.addEventListener('click', handleRestartFromReceipt);
-    el.goLobbyFromReceiptBtn.addEventListener('click', () => {
-      stopConfetti();
-      if (isOnlineMode()) {
-        disconnectOnlineChannel();
-        clearActiveOnlineSession();
-        onlineCtx.roomCode = null;
-      }
-      state = null;
-      el.receiptModal.classList.add('hidden');
-      showScreen('lobby');
+    el.goLobbyFromReceiptBtn.addEventListener('click', returnToLobbyFromReceipt);
+
+    // 영수증 화면에서 터치/키 입력이 있으면 3분 자동 리셋 타이머를 다시 시작
+    ['pointerdown', 'keydown'].forEach((evtName) => {
+      document.addEventListener(evtName, () => {
+        if (!el.receiptModal.classList.contains('hidden')) armReceiptIdleReset();
+      }, { passive: true });
     });
+  }
+
+  // ================= 영수증 3분 무입력 시 초기 로비 자동 리셋 =================
+  const RECEIPT_IDLE_RESET_MS = 3 * 60 * 1000;
+  let receiptIdleTimer = null;
+
+  function armReceiptIdleReset() {
+    if (receiptIdleTimer) clearTimeout(receiptIdleTimer);
+    receiptIdleTimer = setTimeout(() => {
+      receiptIdleTimer = null;
+      if (!el.receiptModal.classList.contains('hidden')) {
+        returnToLobbyFromReceipt();
+        showToast('⏰ 3분 동안 입력이 없어 처음 화면으로 돌아왔습니다.');
+      }
+    }, RECEIPT_IDLE_RESET_MS);
+  }
+
+  function returnToLobbyFromReceipt() {
+    if (receiptIdleTimer) {
+      clearTimeout(receiptIdleTimer);
+      receiptIdleTimer = null;
+    }
+    stopConfetti();
+    if (isOnlineMode()) {
+      disconnectOnlineChannel();
+      clearActiveOnlineSession();
+      onlineCtx.roomCode = null;
+    }
+    state = null;
+    el.receiptModal.classList.add('hidden');
+    showScreen('lobby');
+  }
+
+  // ?table=1 ~ ?table=6 으로 접속하면 온라인 닉네임을 'N번 테이블'로 자동 입력
+  function applyTableNicknameFromUrl(params) {
+    const tableNum = Number(params.get('table'));
+    if (!Number.isInteger(tableNum) || tableNum < 1 || tableNum > 6) return;
+    const tableName = `${tableNum}번 테이블`;
+    lobbyConfig.hostCustomName = tableName;
+    lobbyConfig.guestCustomName = tableName;
+    el.hostNameInput.value = tableName;
+    el.guestNameInput.value = tableName;
   }
 
   // ================= 부트스트랩 =================
@@ -3589,6 +3670,7 @@
     bindEvents();
 
     const params = new URLSearchParams(window.location.search);
+    applyTableNicknameFromUrl(params);
     const roomParam = params.get('room');
     if (roomParam && /^[0-9]{4}$/.test(roomParam)) {
       switchLobbyMode('online');
