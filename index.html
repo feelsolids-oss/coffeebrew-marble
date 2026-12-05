@@ -382,6 +382,45 @@
     </div>
   </div>
 
+  <!-- ================= 3-2. 4단계 체크박스 건설 & 랜드마크 업그레이드 모달 ================= -->
+  <div id="buildModal" class="modal-backdrop bottom-align-mobile hidden">
+    <div class="modal-card action-sheet-card build-modal-card">
+      <div class="sheet-handle mobile-only-handle"></div>
+      <div id="buildModalBadge" class="modal-badge">1라인 · 신규 건설</div>
+      <div class="action-card-top">
+        <div id="buildModalEmoji" class="modal-emoji">🍎</div>
+        <div class="action-card-titles">
+          <h3 id="buildModalTitle" class="modal-title">진안 사과밭</h3>
+          <p id="buildModalSubtitle" class="modal-desc">건설할 단계를 체크해 한 번에 결제하세요!</p>
+        </div>
+      </div>
+
+      <!-- 단계별 체크박스 리스트 (토지 / 1단계 부스 / 2단계 브루랩 / 3단계 로스터리 / 4단계 랜드마크) -->
+      <div id="buildStageList" class="build-stage-list"></div>
+
+      <!-- 총 결제 금액 & 예상 통행료 요약 바 -->
+      <div class="build-summary-bar">
+        <div class="build-sum-item">
+          <span class="build-sum-label">내 보유 원두</span>
+          <strong id="buildMyCashText" class="build-sum-val">🫘 100만</strong>
+        </div>
+        <div class="build-sum-item">
+          <span class="build-sum-label">총 건설 결제액</span>
+          <strong id="buildTotalCostText" class="build-sum-val accent-cost">23만 원</strong>
+        </div>
+        <div class="build-sum-item">
+          <span class="build-sum-label">건설 후 통행료</span>
+          <strong id="buildExpectedTollText" class="build-sum-val accent-toll">12만 원 (4배)</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="buildCancelBtn" class="modal-btn secondary">그냥 지나가기</button>
+        <button type="button" id="buildConfirmBtn" class="modal-btn primary jelly-btn">🏗️ 총 23만 건설하기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= 4. 황금열쇠(복불복 찬스) 카드 팝업 ================= -->
   <div id="chanceModal" class="modal-backdrop hidden">
     <div class="chance-scene">

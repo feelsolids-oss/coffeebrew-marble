@@ -2350,3 +2350,194 @@ input {
 .db-input-group .p-name-input {
   width: 100%;
 }
+
+/* ================= 4단계 건설 시스템 · 보드 타일 엠블럼 & 체크박스 건설 모달 ================= */
+.board-tile.landmark-built {
+  box-shadow: 0 0 0 2px #f5b82e, 0 3px 0 rgba(138, 102, 74, 0.22);
+}
+
+.tier-cups {
+  font-size: clamp(0.52rem, 1.35vmin, 0.72rem);
+  letter-spacing: -1px;
+  line-height: 1;
+}
+
+.landmark-emblem {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  background: linear-gradient(135deg, #ffe270 0%, #f5a623 100%);
+  color: #4f2c00;
+  font-family: var(--font-display);
+  font-size: clamp(0.48rem, 1.2vmin, 0.64rem);
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid #fff5c0;
+  box-shadow: 0 1px 4px rgba(217, 130, 20, 0.35);
+  line-height: 1.15;
+}
+
+.build-modal-card {
+  width: min(430px, 95vw);
+  padding: 18px 16px;
+}
+
+.build-stage-list {
+  margin: 12px 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.build-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: 15px;
+  border: 2px solid var(--border-soft);
+  background: var(--surface-soft);
+  cursor: pointer;
+  transition: all 0.13s ease;
+}
+
+.build-stage-row.checked {
+  background: var(--coral-soft);
+  border-color: var(--coral);
+  box-shadow: 0 2px 0 rgba(217, 84, 65, 0.25);
+}
+
+.build-stage-row.landmark-row.checked {
+  background: var(--butter-soft);
+  border-color: var(--butter);
+  box-shadow: 0 2px 0 rgba(204, 150, 25, 0.3);
+}
+
+.build-stage-row.already-built {
+  background: var(--mint-soft);
+  border-color: #9fe2cb;
+  cursor: default;
+}
+
+.build-stage-row.locked-stage {
+  opacity: 0.52;
+  background: #f3ece2;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.stage-check-box {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 2px solid var(--border-clay);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #ffffff;
+  flex-shrink: 0;
+}
+
+.build-stage-row.checked .stage-check-box {
+  background: var(--coral);
+  border-color: var(--coral-lip);
+}
+
+.build-stage-row.landmark-row.checked .stage-check-box {
+  background: var(--butter-lip);
+  border-color: #9e7009;
+}
+
+.build-stage-row.already-built .stage-check-box {
+  background: var(--mint);
+  border-color: var(--mint-lip);
+}
+
+.build-stage-row.locked-stage .stage-check-box {
+  background: #e5dacb;
+  color: var(--ink-muted);
+}
+
+.stage-info-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.stage-name-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+
+.stage-toll-hint {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-top: 1px;
+}
+
+.stage-cost-tag {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  color: var(--ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.build-stage-row.already-built .stage-cost-tag {
+  color: #167c5c;
+  font-size: 0.78rem;
+}
+
+.build-stage-row.locked-stage .stage-cost-tag {
+  color: var(--ink-muted);
+  font-size: 0.72rem;
+}
+
+.build-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: #f5ecdf;
+  border: 1.5px solid var(--border-soft);
+  border-radius: 15px;
+  padding: 8px 10px;
+}
+
+.build-sum-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.build-sum-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.build-sum-val {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.build-sum-val.accent-cost {
+  color: var(--coral-lip);
+}
+
+.build-sum-val.over-budget {
+  color: #dc2626;
+}
+
+.build-sum-val.accent-toll {
+  color: #157a5b;
+}

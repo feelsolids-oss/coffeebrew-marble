@@ -530,6 +530,19 @@
     modalPriceBox: document.getElementById('modalPriceBox'),
     modalActions: document.getElementById('modalActions'),
 
+    // 4단계 체크박스 건설 모달
+    buildModal: document.getElementById('buildModal'),
+    buildModalBadge: document.getElementById('buildModalBadge'),
+    buildModalEmoji: document.getElementById('buildModalEmoji'),
+    buildModalTitle: document.getElementById('buildModalTitle'),
+    buildModalSubtitle: document.getElementById('buildModalSubtitle'),
+    buildStageList: document.getElementById('buildStageList'),
+    buildMyCashText: document.getElementById('buildMyCashText'),
+    buildTotalCostText: document.getElementById('buildTotalCostText'),
+    buildExpectedTollText: document.getElementById('buildExpectedTollText'),
+    buildCancelBtn: document.getElementById('buildCancelBtn'),
+    buildConfirmBtn: document.getElementById('buildConfirmBtn'),
+
     chanceModal: document.getElementById('chanceModal'),
     chanceCard: document.getElementById('chanceCard'),
     chanceResultIcon: document.getElementById('chanceResultIcon'),
@@ -620,26 +633,86 @@
     return state.players.findIndex((p) => p.clientId === myClientId);
   }
 
-  function calculateToll(tile) {
-    if (!state || tile.type !== 'land' || tile.owner === null) return 0;
-    const baseMult = tile.isLandmark ? 2.5 : 1.0;
-    const festMult = tile.isFestival ? 2.0 : 1.0;
-    return Math.max(1, Math.round(tile.price * baseMult * festMult));
+  // ================= 4단계 건설 밸런스 & 통행료/인수비 계산 =================
+  const BUILD_STAGES = [
+    { level: 0, icon: '🚩', short: '토지 부지', name: '토지 부지 매입', mult: 1 },
+    { level: 1, icon: '☕', short: '1단계 부스', name: '1단계: 테이크아웃 부스', mult: 2 },
+    { level: 2, icon: '🏪', short: '2단계 브루랩', name: '2단계: 브루랩 매장', mult: 4 },
+    { level: 3, icon: '🏭', short: '3단계 로스터리', name: '3단계: 대형 로스터리', mult: 7 },
+    { level: 4, icon: '👑', short: '4단계 랜드마크', name: '4단계: 랜드마크', mult: 12 }
+  ];
+
+  const TOLL_MULTIPLIERS = [1, 2, 4, 7, 12];
+
+  // 땅만 보유 시 기본 통행료(1배)
+  function getBaseToll(tile) {
+    if (tile.isTourist) return tile.price;
+    return Math.max(3, Math.round(tile.price * 0.3));
   }
 
+  // 각 건설 단계별 추가 건설비 (0: 땅값, 1: 부스, 2: 브루랩, 3: 로스터리, 4: 랜드마크)
+  function getStageBuildCost(tile, stageLevel) {
+    if (stageLevel === 0) return tile.price;
+    if (stageLevel === 1) return Math.max(4, Math.round(tile.price * 0.4));
+    if (stageLevel === 2) return Math.max(6, Math.round(tile.price * 0.6));
+    if (stageLevel === 3) return Math.max(8, Math.round(tile.price * 0.8));
+    if (stageLevel === 4) return tile.price;
+    return 0;
+  }
+
+  // 현재까지 해당 지역에 투입된 땅값 + 건설비 누적 합계
+  function getInvestedCost(tile) {
+    if (!tile || tile.type !== 'land' || tile.owner === null) return 0;
+    if (tile.isTourist) {
+      return tile.isLandmark ? Math.round(tile.price * 1.6) : tile.price;
+    }
+    const lv = tile.buildLevel || 0;
+    let sum = tile.price;
+    for (let s = 1; s <= lv; s++) {
+      sum += getStageBuildCost(tile, s);
+    }
+    return sum;
+  }
+
+  function getTileStageName(tile) {
+    if (tile.owner === null) return '0단계: 미소유 빈 땅';
+    if (tile.isTourist) return tile.isLandmark ? '👑 관광지 랜드마크' : '🏝️ 관광지 거점';
+    const lv = tile.buildLevel || 0;
+    return (BUILD_STAGES[lv] && BUILD_STAGES[lv].short) || '부지 보유';
+  }
+
+  // 통행료 계산: 땅만 보유(1배) / 1단계(2배) / 2단계(4배) / 3단계(7배) / 4단계 랜드마크(12배) + 축제(x2)
+  function calculateToll(tile, previewLevel = null) {
+    if (!tile || tile.type !== 'land') return 0;
+    if (previewLevel === null && (!state || tile.owner === null)) return 0;
+
+    const festMult = tile.isFestival ? 2 : 1;
+    if (tile.isTourist) {
+      const base = tile.isLandmark ? Math.round(tile.price * 2.5) : tile.price;
+      return Math.max(1, Math.round(base * festMult));
+    }
+
+    const lv = previewLevel !== null ? previewLevel : (tile.buildLevel || 0);
+    const mult = TOLL_MULTIPLIERS[lv] || 1;
+    return Math.max(1, Math.round(getBaseToll(tile) * mult * festMult));
+  }
+
+  // 인수 비용: 3단계 이하 일반 땅에 한해 [투입된 땅값 + 건설비 합계의 1.5배]
   function calculateTakeoverCost(tile) {
-    return Math.round(tile.price * 1.5);
+    return Math.round(getInvestedCost(tile) * 1.5);
   }
 
+  // 강제 매각 환급금: 현재 투입된 땅값 + 건설비의 70%
   function calculateSellRefund(tile) {
-    return Math.max(1, Math.round(tile.price * 0.7));
+    const basis = tile.owner !== null ? getInvestedCost(tile) : tile.price;
+    return Math.max(1, Math.round(basis * 0.7));
   }
 
   function calculateTotalAssets(playerIdx) {
     const p = state.players[playerIdx];
     const landValue = state.tiles
       .filter((t) => t.type === 'land' && t.owner === playerIdx)
-      .reduce((acc, t) => acc + (t.isLandmark ? Math.round(t.price * 2) : t.price), 0);
+      .reduce((acc, t) => acc + getInvestedCost(t), 0);
     return p.cash + landValue;
   }
 
@@ -736,30 +809,41 @@
         : (lineObj ? lineObj.name : '일반 땅');
 
       const ownerText = tile.owner !== null && state.players[tile.owner]
-        ? `${state.players[tile.owner].tag} ${state.players[tile.owner].name}${tile.isLandmark ? ' (👑랜드마크)' : ''}`
-        : '미소유 (구매 가능)';
+        ? `${state.players[tile.owner].tag} ${state.players[tile.owner].name} (${getTileStageName(tile)})`
+        : '0단계: 미소유 빈 땅';
 
-      const currentToll = tile.owner !== null ? `${calculateToll(tile)}만 원${tile.isFestival ? ' (🎉x2)' : ''}` : `${tile.price}만 원 (기본)`;
-      const landmarkToll = `${Math.round(tile.price * 2.5)}만 원`;
+      const baseT = getBaseToll(tile);
+      const currentToll = tile.owner !== null
+        ? `${calculateToll(tile)}만 원${tile.isFestival ? ' (🎉x2)' : ''}`
+        : `기본 ${baseT}만 원 (1배)`;
+
+      const tierInfo = tile.isTourist
+        ? `기본 ${tile.price}만 / 명소완성 ${Math.round(tile.price * 2.5)}만`
+        : `1배(${baseT}만)·2배(${baseT * 2}만)·4배(${baseT * 4}만)·7배(${baseT * 7}만)·12배(${baseT * 12}만)`;
+
       const takeoverText = tile.isTourist
         ? '🔒 관광지 인수불가'
-        : (tile.isLandmark ? '👑 랜드마크 인수불가' : `${calculateTakeoverCost(tile)}만 원 (1.5배)`);
+        : (tile.isLandmark || tile.buildLevel >= 4
+            ? '👑 4단계 랜드마크 인수불가'
+            : (tile.owner !== null
+                ? `⚔️ ${calculateTakeoverCost(tile)}만 원 (투자금 ${getInvestedCost(tile)}만의 1.5배)`
+                : `땅값 🫘 ${tile.price}만 원`));
 
       el.sheetStatsGrid.innerHTML = `
         <div class="sheet-stat-box">
-          <span class="sheet-stat-label">현재 소유자</span>
+          <span class="sheet-stat-label">소유자 · 현재 단계</span>
           <span class="sheet-stat-val">${ownerText}</span>
-        </div>
-        <div class="sheet-stat-box">
-          <span class="sheet-stat-label">기본 땅값</span>
-          <span class="sheet-stat-val">🫘 ${tile.price}만 원</span>
         </div>
         <div class="sheet-stat-box">
           <span class="sheet-stat-label">현재 통행료</span>
           <span class="sheet-stat-val">💸 ${currentToll}</span>
         </div>
-        <div class="sheet-stat-box">
-          <span class="sheet-stat-label">인수 / 랜드마크(${landmarkToll})</span>
+        <div class="sheet-stat-box" style="grid-column: 1 / -1;">
+          <span class="sheet-stat-label">단계별 통행료 배율 (부지 → 부스 → 브루랩 → 로스터리 → 랜드마크)</span>
+          <span class="sheet-stat-val" style="font-size:0.86rem;">${tierInfo}</span>
+        </div>
+        <div class="sheet-stat-box" style="grid-column: 1 / -1;">
+          <span class="sheet-stat-label">인수 조건 / 기본 땅값</span>
           <span class="sheet-stat-val">${takeoverText}</span>
         </div>
       `;
@@ -795,7 +879,7 @@
     el.sheetBadge.textContent = `${p.tag} 플레이어 상세 현황`;
     el.sheetTitle.textContent = p.name;
     el.sheetStory.textContent = ownedLands.length > 0
-      ? `보유 거점: ${ownedLands.map((t) => `${t.shortName}${t.isLandmark ? '👑' : ''}`).join(', ')}`
+      ? `보유 거점: ${ownedLands.map((t) => `${t.shortName}${t.isLandmark ? '👑' : (t.isTourist ? '🏝️' : (t.buildLevel > 0 ? `(${t.buildLevel}단)` : ''))}`).join(', ')}`
       : '아직 보유한 땅이 없습니다.';
 
     el.sheetStatsGrid.innerHTML = `
@@ -1116,6 +1200,7 @@
     const compactTiles = BOARD_TEMPLATE.map((t) => ({
       id: t.id,
       owner: null,
+      buildLevel: 0,
       isLandmark: false,
       isFestival: false
     }));
@@ -1662,10 +1747,15 @@
     const compactTiles = gs.tiles || [];
     const tiles = BOARD_TEMPLATE.map((tmpl) => {
       const saved = compactTiles.find((ct) => ct.id === tmpl.id) || {};
+      const isLm = Boolean(saved.isLandmark || saved.buildLevel === 4);
+      const bLv = tmpl.isTourist
+        ? (isLm ? 4 : 0)
+        : (saved.buildLevel !== undefined ? Number(saved.buildLevel) : (isLm ? 4 : 0));
       return {
         ...tmpl,
         owner: saved.owner !== undefined ? saved.owner : null,
-        isLandmark: Boolean(saved.isLandmark),
+        buildLevel: saved.owner !== null && saved.owner !== undefined ? bLv : 0,
+        isLandmark: isLm,
         isFestival: Boolean(saved.isFestival)
       };
     });
@@ -1709,7 +1799,8 @@
       tiles: state.tiles.map((t) => ({
         id: t.id,
         owner: t.owner,
-        isLandmark: t.isLandmark,
+        buildLevel: t.buildLevel || 0,
+        isLandmark: Boolean(t.isLandmark || t.buildLevel === 4),
         isFestival: t.isFestival
       })),
       currentIdx: state.currentIdx,
@@ -1787,6 +1878,7 @@
       stopGaugeLoop();
       el.receiptModal.classList.add('hidden');
       el.actionModal.classList.add('hidden');
+      el.buildModal.classList.add('hidden');
       el.chanceModal.classList.add('hidden');
       closeTileDetailSheet();
       showScreen('waiting');
@@ -1808,6 +1900,7 @@
       stopGaugeLoop();
       el.receiptModal.classList.add('hidden');
       el.actionModal.classList.add('hidden');
+      el.buildModal.classList.add('hidden');
       el.chanceModal.classList.add('hidden');
       closeTileDetailSheet();
 
@@ -1923,6 +2016,7 @@
       stopGaugeLoop();
       state.phase = 'WATCHING';
       el.actionModal.classList.add('hidden');
+      el.buildModal.classList.add('hidden');
       el.chanceModal.classList.add('hidden');
       el.boardSelectPrompt.classList.add('hidden');
       el.diceControlBox.classList.remove('hidden');
@@ -1936,7 +2030,8 @@
         SELECT_FESTIVAL: `🎉 ${currentP.name}님이 축제 땅을 고르는 중입니다...`,
         SELECT_CITY_SWAP: `🔄 ${currentP.name}님이 교환할 땅을 고르는 중입니다...`,
         SELECT_FORCED_SALE: `🏦 ${currentP.name}님이 매각할 땅을 고르는 중입니다...`,
-        DECIDE_BUY: `🏠 ${currentP.name}님이 땅 구매를 고민 중입니다...`,
+        DECIDE_BUY: `🏗️ ${currentP.name}님이 토지 및 건물 건설을 선택 중입니다...`,
+        DECIDE_UPGRADE: `🏗️ ${currentP.name}님이 추가 건설·랜드마크를 선택 중입니다...`,
         DECIDE_TAKEOVER: `⚔️ ${currentP.name}님이 땅 인수를 고민 중입니다...`,
         CHANCE_REVEAL: `🗝️ ${currentP.name}님이 황금열쇠를 확인 중입니다...`,
         SELECT_SHUTTLE: `🚚 ${currentP.name}님이 셔틀 이동 칸을 고르는 중입니다...`,
@@ -1992,8 +2087,14 @@
         await finishTurnAfterArrival(player, wasDouble, false);
         return;
       }
+      if (state.turnStage === 'DECIDE_UPGRADE' && pd.tileId !== undefined) {
+        await promptUpgradeBuild(player, state.tiles[pd.tileId]);
+        if (state.phase === 'GAME_OVER') return;
+        await finishTurnAfterArrival(player, wasDouble, false);
+        return;
+      }
       if (state.turnStage === 'DECIDE_TAKEOVER' && pd.tileId !== undefined) {
-        await promptTakeoverLand(player, state.tiles[pd.tileId]);
+        await promptTakeoverLand(player, state.tiles[pd.tileId], wasDouble);
         if (state.phase === 'GAME_OVER') return;
         await finishTurnAfterArrival(player, wasDouble, false);
         return;
@@ -2037,6 +2138,7 @@
     stopGaugeLoop();
     el.receiptModal.classList.add('hidden');
     el.actionModal.classList.add('hidden');
+    el.buildModal.classList.add('hidden');
     el.chanceModal.classList.add('hidden');
     el.confirmModal.classList.add('hidden');
     closeTileDetailSheet();
@@ -2065,6 +2167,7 @@
     const tiles = BOARD_TEMPLATE.map((t) => ({
       ...t,
       owner: null,
+      buildLevel: 0,
       isLandmark: false,
       isFestival: false
     }));
@@ -2153,19 +2256,29 @@
       const tierEl = div.querySelector('.tile-tier-stars');
 
       if (tile.type === 'land') {
+        const isLm = Boolean(tile.isLandmark || tile.buildLevel === 4);
+        div.classList.toggle('landmark-built', tile.owner !== null && isLm);
+
         if (tile.owner !== null && state.players[tile.owner]) {
           const owner = state.players[tile.owner];
           div.classList.add('owned-tile');
           div.style.setProperty('--owner-color', owner.color);
           div.style.setProperty('--owner-soft', owner.soft);
 
-          // 건물 단계 (별/컵 1~3개 직관 표시)
-          if (tile.isLandmark) {
-            tierEl.textContent = '👑⭐⭐⭐';
+          // 1~3단계 커피컵 아이콘 1~3개 / 4단계 화려한 랜드마크 전용 엠블럼 표시
+          if (isLm) {
+            tierEl.innerHTML = tile.isTourist
+              ? '<span class="landmark-emblem">👑명소</span>'
+              : '<span class="landmark-emblem">👑랜드마크</span>';
           } else if (tile.isTourist) {
-            tierEl.textContent = '🏝️⭐⭐';
+            tierEl.innerHTML = '<span class="tier-cups">🏝️☕</span>';
           } else {
-            tierEl.textContent = '☕⭐';
+            const lv = tile.buildLevel || 0;
+            if (lv >= 1 && lv <= 3) {
+              tierEl.innerHTML = `<span class="tier-cups">${'☕'.repeat(lv)}</span>`;
+            } else {
+              tierEl.innerHTML = '<span class="tier-cups">🚩부지</span>';
+            }
           }
         } else {
           div.classList.remove('owned-tile');
@@ -2785,157 +2898,404 @@
     }
   }
 
-  async function promptBuyLand(player, tile) {
-    const canBuy = player.cash >= tile.price;
-    const categoryLabel = tile.isTourist
-      ? '🏝️ 관광지 명소 (인수불가)'
-      : `🏠 ${tile.line}라인 일반 땅`;
+  // 4단계 체크박스형 건설 선택 모달 (신규 매입 시 최대 2단계 / 재방문·인수 직후 3단계 / 3단계 완공 시 4단계 랜드마크)
+  function showCheckboxBuildModal(player, tile, isFirstBuy) {
+    closeTileDetailSheet();
+    state.phase = 'MODAL';
 
-    const buyDecision = await showDecisionModal({
-      badge: categoryLabel,
-      emoji: tile.emoji,
-      title: tile.name,
-      desc: canBuy
-        ? tile.story
-        : '보유 원두가 부족하여 구매할 수 없습니다.',
-      rows: [
-        ['땅 구매 가격', `🫘 ${tile.price}만 원`],
-        ['기본 통행료 / 랜드마크', `${tile.price}만 / ${Math.round(tile.price * 2.5)}만`],
-        ['거점 특징', tile.isTourist ? '🔒 상대방 인수 불가' : '재방문 시 👑랜드마크'],
-        ['내 보유 원두', `${player.cash}만 원`]
-      ],
-      primaryText: canBuy ? `구매하기 (${tile.price}만)` : '잔액 부족',
-      primaryDisabled: !canBuy,
-      secondaryText: '패스'
-    });
+    const curLv = isFirstBuy ? -1 : (tile.buildLevel || 0);
+    const isLandmarkStep = !isFirstBuy && curLv === 3;
+    const minTarget = isFirstBuy ? 0 : (isLandmarkStep ? 4 : curLv + 1);
+    const maxTarget = isFirstBuy ? 2 : (isLandmarkStep ? 4 : 3);
 
-    state.pendingData = null;
-
-    if (buyDecision && canBuy) {
-      player.cash -= tile.price;
-      tile.owner = player.idx;
-      tile.isLandmark = false;
-      playSfx('buy');
-      renderPlayerHuds();
-      updateBoardTilesUI();
-
-      const buildPopText = tile.isTourist ? '🏝️ 명소 점령!' : '☕ 건물 건설!';
-      const msg = `${tile.isTourist ? '🏝️' : '🏠'} ${player.name}님이 [${tile.name}] 구매 완료!`;
-      spawnFloatingText(getTileEl(tile.id), buildPopText, 'plus');
-      spawnFloatingText(getPlayerCardEl(player.idx), `-${tile.price}만`, 'minus');
-      setTicker(msg);
-
-      const popups = [
-        { targetType: 'tile', targetId: tile.id, text: buildPopText, variant: 'plus' },
-        { targetType: 'player', targetId: player.idx, text: `-${tile.price}만`, variant: 'minus' }
-      ];
-
-      if (await checkAndHandleMonopolyVictory(player.idx, { popups })) return;
-
-      if (isOnlineMode()) {
-        await pushOnlineGameState({ popups, ticker: msg });
+    const calcTotalCostForTarget = (targetLv) => {
+      let sum = 0;
+      const startLv = isFirstBuy ? 0 : curLv + 1;
+      for (let s = startLv; s <= targetLv; s++) {
+        sum += getStageBuildCost(tile, s);
       }
-      await sleep(380);
+      return sum;
+    };
+
+    // 보유 원두 한도 내에서 가능한 최고 단계까지 기본 자동 체크
+    let selectedTarget = minTarget;
+    for (let lv = maxTarget; lv >= minTarget; lv--) {
+      if (calcTotalCostForTarget(lv) <= player.cash) {
+        selectedTarget = lv;
+        break;
+      }
     }
+
+    const lineObj = COLOR_LINES.find((l) => l.id === tile.line);
+    const lineTitle = lineObj ? lineObj.name : `${tile.line}라인`;
+    el.buildModalBadge.textContent = isFirstBuy
+      ? `${lineTitle} · 첫 방문 건설 (최대 2단계)`
+      : (isLandmarkStep ? `${lineTitle} · 👑 랜드마크 승격!` : `${lineTitle} · 추가 증축 (최대 3단계)`);
+    el.buildModalEmoji.textContent = tile.emoji;
+    el.buildModalTitle.textContent = tile.name;
+    el.buildModalSubtitle.textContent = isFirstBuy
+      ? '땅 구매와 함께 최대 2단계(브루랩 매장)까지 체크해 한 번에 지을 수 있어요!'
+      : (isLandmarkStep
+          ? '3단계 대형 로스터리가 완공된 땅입니다! 인수 불가 4단계 랜드마크를 세울까요?'
+          : '체크박스를 터치해 원하는 단계까지 추가로 증축하세요!');
+
+    el.buildCancelBtn.textContent = isFirstBuy ? '그냥 지나가기' : '증축 안 함';
+
+    const renderRowsAndSummary = () => {
+      const baseT = getBaseToll(tile);
+      const rowsHtml = BUILD_STAGES.map((st) => {
+        const lv = st.level;
+        const stepCost = getStageBuildCost(tile, lv);
+        const stepToll = calculateToll(tile, lv);
+        const isBuilt = !isFirstBuy && lv <= curLv;
+        const isLocked = lv > maxTarget;
+        const isChecked = !isBuilt && !isLocked && lv <= selectedTarget;
+        const isLmRow = lv === 4;
+
+        let rowClass = 'build-stage-row';
+        if (isLmRow) rowClass += ' landmark-row';
+        if (isBuilt) rowClass += ' already-built';
+        else if (isLocked) rowClass += ' locked-stage';
+        else if (isChecked) rowClass += ' checked';
+
+        let checkMark = '';
+        if (isBuilt || isChecked) checkMark = '✓';
+        else if (isLocked) checkMark = '🔒';
+
+        let rightTag = `+${stepCost}만`;
+        if (isBuilt) rightTag = '완공됨';
+        else if (isLocked) {
+          rightTag = lv === 4 ? '3단계 후 재방문' : '재방문 시 가능';
+        }
+
+        const lockExtra = lv === 4 ? ' · 🔒인수불가' : '';
+
+        return `
+          <div class="${rowClass}" data-stage-lv="${lv}">
+            <div class="stage-check-box">${checkMark}</div>
+            <div class="stage-info-main">
+              <div class="stage-name-line">
+                <span>${st.icon} ${st.name}</span>
+              </div>
+              <div class="stage-toll-hint">통행료 ${stepToll}만 원 (기본 ${baseT}만의 ${st.mult}배${lockExtra})</div>
+            </div>
+            <div class="stage-cost-tag">${rightTag}</div>
+          </div>
+        `;
+      }).join('');
+
+      el.buildStageList.innerHTML = rowsHtml;
+
+      const totalCost = calcTotalCostForTarget(selectedTarget);
+      const expectedToll = calculateToll(tile, selectedTarget);
+      const expectedMult = TOLL_MULTIPLIERS[selectedTarget] || 1;
+      const canAfford = player.cash >= totalCost;
+
+      el.buildMyCashText.textContent = `🫘 ${player.cash}만`;
+      el.buildTotalCostText.textContent = `${totalCost}만 원`;
+      el.buildTotalCostText.classList.toggle('over-budget', !canAfford);
+      el.buildExpectedTollText.textContent = `${expectedToll}만 (${expectedMult}배)`;
+
+      el.buildConfirmBtn.disabled = !canAfford;
+      if (!canAfford) {
+        el.buildConfirmBtn.textContent = `원두 부족 (${totalCost}만 필요)`;
+      } else if (selectedTarget === 4) {
+        el.buildConfirmBtn.textContent = `👑 ${totalCost}만 랜드마크 건설!`;
+      } else {
+        el.buildConfirmBtn.textContent = `🏗️ 총 ${totalCost}만 결제·건설`;
+      }
+
+      // 각 단계 체크박스 터치 이벤트
+      el.buildStageList.querySelectorAll('.build-stage-row').forEach((rowEl) => {
+        rowEl.addEventListener('click', () => {
+          const clickedLv = Number(rowEl.dataset.stageLv);
+          if (clickedLv < minTarget || clickedLv > maxTarget) return;
+          playSfx('tap');
+
+          if (clickedLv === selectedTarget && clickedLv > minTarget) {
+            selectedTarget = clickedLv - 1;
+          } else {
+            selectedTarget = clickedLv;
+          }
+          renderRowsAndSummary();
+        });
+      });
+    };
+
+    renderRowsAndSummary();
+    el.buildModal.classList.remove('hidden');
+
+    return new Promise((resolve) => {
+      const onCancel = () => {
+        cleanup();
+        playSfx('tap');
+        resolve(null);
+      };
+      const onConfirm = () => {
+        const cost = calcTotalCostForTarget(selectedTarget);
+        if (player.cash < cost) return;
+        cleanup();
+        playSfx(selectedTarget === 4 ? 'landmark' : 'buy');
+        resolve({ targetLevel: selectedTarget, totalCost: cost });
+      };
+      const cleanup = () => {
+        el.buildCancelBtn.removeEventListener('click', onCancel);
+        el.buildConfirmBtn.removeEventListener('click', onConfirm);
+        el.buildModal.classList.add('hidden');
+      };
+
+      el.buildCancelBtn.addEventListener('click', onCancel);
+      el.buildConfirmBtn.addEventListener('click', onConfirm);
+    });
   }
 
-  async function promptTakeoverLand(player, tile) {
-    if (tile.isTourist || tile.isLandmark) {
+  async function promptBuyLand(player, tile) {
+    // 1) 특수 관광지(3곳) 매입: 인수 불가 거점
+    if (tile.isTourist) {
+      const canBuy = player.cash >= tile.price;
+      const buyDecision = await showDecisionModal({
+        badge: '🏝️ 관광지 명소 (인수불가)',
+        emoji: tile.emoji,
+        title: tile.name,
+        desc: canBuy ? tile.story : '보유 원두가 부족하여 구매할 수 없습니다.',
+        rows: [
+          ['관광지 매입가', `🫘 ${tile.price}만 원`],
+          ['기본 / 명소완성 통행료', `${tile.price}만 / ${Math.round(tile.price * 2.5)}만`],
+          ['거점 특징', '🔒 상대방 절대 인수 불가'],
+          ['내 보유 원두', `${player.cash}만 원`]
+        ],
+        primaryText: canBuy ? `🏝️ 구매하기 (${tile.price}만)` : '원두 부족',
+        primaryDisabled: !canBuy,
+        secondaryText: '패스'
+      });
+
+      state.pendingData = null;
+
+      if (buyDecision && canBuy) {
+        player.cash -= tile.price;
+        tile.owner = player.idx;
+        tile.buildLevel = 0;
+        tile.isLandmark = false;
+        playSfx('buy');
+        renderPlayerHuds();
+        updateBoardTilesUI();
+
+        const msg = `🏝️ ${player.name}님이 관광지 [${tile.name}] 점령 완료!`;
+        const popups = [
+          { targetType: 'tile', targetId: tile.id, text: '🏝️ 관광지 점령!', variant: 'plus' },
+          { targetType: 'player', targetId: player.idx, text: `-${tile.price}만`, variant: 'minus' }
+        ];
+        spawnFloatingText(getTileEl(tile.id), '🏝️ 관광지 점령!', 'plus');
+        spawnFloatingText(getPlayerCardEl(player.idx), `-${tile.price}만`, 'minus');
+        setTicker(msg);
+
+        if (await checkAndHandleMonopolyVictory(player.idx, { popups })) return;
+        if (isOnlineMode()) await pushOnlineGameState({ popups, ticker: msg });
+        await sleep(380);
+      }
+      return;
+    }
+
+    // 2) 일반 지역 빈 땅 첫 방문: 체크박스로 최대 2단계(테이크아웃 부스 + 브루랩 매장)까지 동시 건설
+    const choice = await showCheckboxBuildModal(player, tile, true);
+    state.pendingData = null;
+    if (!choice) return;
+
+    player.cash -= choice.totalCost;
+    tile.owner = player.idx;
+    tile.buildLevel = choice.targetLevel;
+    tile.isLandmark = false;
+    renderPlayerHuds();
+    updateBoardTilesUI();
+
+    const stInfo = BUILD_STAGES[choice.targetLevel] || BUILD_STAGES[0];
+    const popLabel = choice.targetLevel > 0 ? `${'☕'.repeat(choice.targetLevel)} ${stInfo.short}!` : '🚩 토지 매입!';
+    const msg = `🏗️ ${player.name}님이 [${tile.name}] ${stInfo.short} 건설! (통행료 ${calculateToll(tile)}만)`;
+    const popups = [
+      { targetType: 'tile', targetId: tile.id, text: popLabel, variant: 'plus' },
+      { targetType: 'player', targetId: player.idx, text: `-${choice.totalCost}만`, variant: 'minus' }
+    ];
+    spawnFloatingText(getTileEl(tile.id), popLabel, 'plus');
+    spawnFloatingText(getPlayerCardEl(player.idx), `-${choice.totalCost}만`, 'minus');
+    setTicker(msg);
+
+    if (await checkAndHandleMonopolyVictory(player.idx, { popups })) return;
+    if (isOnlineMode()) await pushOnlineGameState({ popups, ticker: msg });
+    await sleep(380);
+  }
+
+  // 내 땅 재방문 또는 상대 땅 인수 직후 다음 단계 업그레이드 (3단계 완료 상태면 4단계 랜드마크 건설!)
+  async function promptUpgradeBuild(player, tile) {
+    if (!tile || tile.isTourist || tile.isLandmark || (tile.buildLevel || 0) >= 4) {
+      state.pendingData = null;
+      return;
+    }
+
+    const choice = await showCheckboxBuildModal(player, tile, false);
+    state.pendingData = null;
+    if (!choice) return;
+
+    player.cash -= choice.totalCost;
+    tile.buildLevel = choice.targetLevel;
+    tile.isLandmark = choice.targetLevel === 4;
+    renderPlayerHuds();
+    updateBoardTilesUI();
+
+    const isLmNow = tile.isLandmark;
+    const stInfo = BUILD_STAGES[choice.targetLevel];
+    const popLabel = isLmNow ? '👑 랜드마크 완성!' : `${'☕'.repeat(choice.targetLevel)} ${stInfo.short}!`;
+    const msg = isLmNow
+      ? `👑 [${tile.name}] 4단계 랜드마크 건설! (통행료 ${calculateToll(tile)}만 · 인수불가)`
+      : `🏗️ [${tile.name}] ${stInfo.short} 증축 완료! (통행료 ${calculateToll(tile)}만)`;
+
+    const popups = [
+      { targetType: 'tile', targetId: tile.id, text: popLabel, variant: isLmNow ? 'special' : 'plus' },
+      { targetType: 'player', targetId: player.idx, text: `-${choice.totalCost}만`, variant: 'minus' }
+    ];
+    spawnFloatingText(getTileEl(tile.id), popLabel, isLmNow ? 'special' : 'plus');
+    spawnFloatingText(getPlayerCardEl(player.idx), `-${choice.totalCost}만`, 'minus');
+    setTicker(msg);
+
+    if (isOnlineMode()) await pushOnlineGameState({ popups, ticker: msg });
+    await sleep(400);
+  }
+
+  async function promptTakeoverLand(player, tile, isDouble = false) {
+    if (tile.isTourist || tile.isLandmark || (tile.buildLevel || 0) >= 4) {
       state.pendingData = null;
       return;
     }
 
     const owner = state.players[tile.owner];
+    const invested = getInvestedCost(tile);
     const takeoverCost = calculateTakeoverCost(tile);
     if (!owner || player.cash < takeoverCost) {
       state.pendingData = null;
       return;
     }
 
+    const curStageLabel = getTileStageName(tile);
     const wantTakeover = await showDecisionModal({
       badge: `${tile.line}라인 인수 찬스`,
       emoji: tile.emoji,
       title: `${tile.name} 인수하기`,
-      desc: `${owner.name}님의 매장을 1.5배 가격으로 인수해 내 땅으로 만들까요?`,
+      desc: `${owner.name}님의 [${curStageLabel}] 지역을 누적 투자금의 1.5배로 인수할까요? (인수 직후 바로 추가 증축도 가능!)`,
       rows: [
+        ['현재 건물 단계', curStageLabel],
+        ['누적 투자금 (땅+건물)', `${invested}만 원`],
         ['인수 비용 (1.5배)', `⚔️ ${takeoverCost}만 원`],
-        ['인수 후 통행료', `💸 ${tile.price}만 원`],
         ['인수 후 남은 원두', `${player.cash - takeoverCost}만 원`]
       ],
-      primaryText: `⚔️ 인수 (${takeoverCost}만)`,
+      primaryText: `⚔️ 인수하기 (${takeoverCost}만)`,
       primaryDisabled: false,
       secondaryText: '지나가기'
     });
 
     state.pendingData = null;
+    if (!wantTakeover) return;
 
-    if (wantTakeover) {
-      player.cash -= takeoverCost;
-      owner.cash += takeoverCost;
-      tile.owner = player.idx;
-      tile.isFestival = false;
-      playSfx('landmark');
-      renderPlayerHuds();
-      updateBoardTilesUI();
+    player.cash -= takeoverCost;
+    owner.cash += takeoverCost;
+    tile.owner = player.idx;
+    tile.isFestival = false;
+    playSfx('landmark');
+    renderPlayerHuds();
+    updateBoardTilesUI();
 
-      const msg = `⚔️ ${player.name}님이 [${tile.name}]을(를) ${takeoverCost}만 원에 인수했습니다!`;
-      const popups = [
-        { targetType: 'tile', targetId: tile.id, text: `⚔️ ${player.tag} 인수!`, variant: 'special' },
-        { targetType: 'player', targetId: player.idx, text: `-${takeoverCost}만`, variant: 'minus' },
-        { targetType: 'player', targetId: owner.idx, text: `+${takeoverCost}만`, variant: 'plus' }
-      ];
-      spawnFloatingText(getTileEl(tile.id), `⚔️ ${player.tag} 인수!`, 'special');
-      spawnFloatingText(getPlayerCardEl(player.idx), `-${takeoverCost}만`, 'minus');
-      spawnFloatingText(getPlayerCardEl(owner.idx), `+${takeoverCost}만`, 'plus');
-      setTicker(msg);
+    const msg = `⚔️ ${player.name}님이 [${tile.name}] (${curStageLabel}) 인수 성공!`;
+    const popups = [
+      { targetType: 'tile', targetId: tile.id, text: `⚔️ ${player.tag} 인수!`, variant: 'special' },
+      { targetType: 'player', targetId: player.idx, text: `-${takeoverCost}만`, variant: 'minus' },
+      { targetType: 'player', targetId: owner.idx, text: `+${takeoverCost}만`, variant: 'plus' }
+    ];
+    spawnFloatingText(getTileEl(tile.id), `⚔️ ${player.tag} 인수!`, 'special');
+    spawnFloatingText(getPlayerCardEl(player.idx), `-${takeoverCost}만`, 'minus');
+    spawnFloatingText(getPlayerCardEl(owner.idx), `+${takeoverCost}만`, 'plus');
+    setTicker(msg);
 
-      if (await checkAndHandleMonopolyVictory(player.idx, { popups })) return;
+    if (await checkAndHandleMonopolyVictory(player.idx, { popups })) return;
 
+    if (isOnlineMode()) {
+      await pushOnlineGameState({ popups, ticker: msg });
+    }
+    await sleep(360);
+
+    // [인수 직후 즉시 업그레이드 연결]: 남은 원두로 다음 단계(3단계 완료 상태라면 4단계 랜드마크까지!) 즉시 선택 가능
+    const nextStepMinCost = (tile.buildLevel || 0) === 3
+      ? getStageBuildCost(tile, 4)
+      : getStageBuildCost(tile, (tile.buildLevel || 0) + 1);
+
+    if ((tile.buildLevel || 0) < 4 && player.cash >= nextStepMinCost) {
+      state.turnStage = 'DECIDE_UPGRADE';
+      state.pendingData = { tileId: tile.id, isDouble };
       if (isOnlineMode()) {
-        await pushOnlineGameState({ popups, ticker: msg });
+        await pushOnlineGameState({
+          ticker: `🏗️ ${player.name}님이 인수한 [${tile.name}] 추가 증축을 선택 중입니다...`
+        });
       }
-      await sleep(420);
+      await promptUpgradeBuild(player, tile);
     }
   }
 
   async function handleLandTile(player, tile, isDouble) {
+    // 1) 미소유 빈 땅 도착
     if (tile.owner === null) {
       state.turnStage = 'DECIDE_BUY';
       state.pendingData = { tileId: tile.id, isDouble };
       if (isOnlineMode()) {
         await pushOnlineGameState({
-          ticker: `🏠 ${player.name}님이 [${tile.name}] 구매를 고민 중입니다...`
+          ticker: `🏗️ ${player.name}님이 [${tile.name}] 건설을 선택 중입니다...`
         });
       }
       await promptBuyLand(player, tile);
       return;
     }
 
+    // 2) 내 소유 땅 재방문
     if (tile.owner === player.idx) {
-      if (!tile.isLandmark) {
-        tile.isLandmark = true;
-        playSfx('landmark');
-        renderPlayerHuds();
-        updateBoardTilesUI();
-        const newToll = calculateToll(tile);
-        const lmTitle = tile.isTourist ? '관광지 랜드마크!' : '랜드마크 완성!';
-        const msg = `👑 [${tile.name}] ${lmTitle} (통행료 ${newToll}만 원 · 인수불가)`;
-        spawnFloatingText(getTileEl(tile.id), `👑 ${lmTitle}`, 'special');
-        setTicker(msg);
+      if (tile.isTourist) {
+        if (!tile.isLandmark) {
+          tile.isLandmark = true;
+          tile.buildLevel = 4;
+          playSfx('landmark');
+          renderPlayerHuds();
+          updateBoardTilesUI();
+          const newToll = calculateToll(tile);
+          const msg = `👑 관광지 [${tile.name}] 명소 랜드마크 완성! (통행료 ${newToll}만 원)`;
+          spawnFloatingText(getTileEl(tile.id), '👑 명소 완성!', 'special');
+          setTicker(msg);
+          if (isOnlineMode()) {
+            await pushOnlineGameState({
+              popups: [{ targetType: 'tile', targetId: tile.id, text: '👑 명소 완성!', variant: 'special' }],
+              ticker: msg
+            });
+          }
+          await showSimpleNoticeModal({
+            badge: '관광지 명소 완성',
+            emoji: '👑',
+            title: `${tile.name} 명소 업그레이드!`,
+            desc: `관광지 재방문으로 통행료가 ${newToll}만 원(2.5배)으로 상승했습니다!`
+          });
+        } else {
+          const msg = `🏝️ 내 관광지 [${tile.name}]에서 여유롭게 쉬어갑니다.`;
+          setTicker(msg);
+          spawnFloatingText(getTileEl(tile.id), '🏝️ 내 명소', 'plus');
+          if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
+          await sleep(350);
+        }
+        return;
+      }
 
+      // 일반 땅 재방문: 4단계 랜드마크 미완성 상태면 증축/랜드마크 모달 오픈
+      if (!tile.isLandmark && (tile.buildLevel || 0) < 4) {
+        state.turnStage = 'DECIDE_UPGRADE';
+        state.pendingData = { tileId: tile.id, isDouble };
         if (isOnlineMode()) {
           await pushOnlineGameState({
-            popups: [{ targetType: 'tile', targetId: tile.id, text: `👑 ${lmTitle}`, variant: 'special' }],
-            ticker: msg
+            ticker: `🏗️ ${player.name}님이 [${tile.name}] 증축을 선택 중입니다...`
           });
         }
-
-        await showSimpleNoticeModal({
-          badge: '거점 업그레이드',
-          emoji: '👑',
-          title: `${tile.name} ${lmTitle}`,
-          desc: `내 땅 재방문으로 별 3개 랜드마크 완성! 통행료가 ${newToll}만 원(2.5배)으로 올랐습니다.`
-        });
+        await promptUpgradeBuild(player, tile);
       } else {
         const msg = `👑 내 랜드마크 [${tile.name}]에서 커피 한 잔의 여유!`;
         setTicker(msg);
@@ -2951,6 +3311,7 @@
       return;
     }
 
+    // 3) 상대방 땅 도착: 통행료 지불 -> 파산 체크 -> 3단계 이하 일반 땅이면 1.5배 인수 & 즉시 증축 가능
     const owner = state.players[tile.owner];
     const toll = calculateToll(tile);
 
@@ -3003,7 +3364,7 @@
       if (await checkAndHandleBankruptcy({ shake: true, popups })) return;
     }
 
-    if (!tile.isTourist && !tile.isLandmark && player.cash >= calculateTakeoverCost(tile)) {
+    if (!tile.isTourist && !tile.isLandmark && (tile.buildLevel || 0) <= 3 && player.cash >= calculateTakeoverCost(tile)) {
       state.turnStage = 'DECIDE_TAKEOVER';
       state.pendingData = { tileId: tile.id, isDouble };
       if (isOnlineMode()) {
@@ -3011,7 +3372,7 @@
           ticker: `⚔️ ${player.name}님이 [${tile.name}] 인수를 고민 중입니다...`
         });
       }
-      await promptTakeoverLand(player, tile);
+      await promptTakeoverLand(player, tile, isDouble);
     }
   }
 
@@ -3109,6 +3470,7 @@
     const soldTile = state.tiles[soldTileId];
     const refund = calculateSellRefund(soldTile);
     soldTile.owner = null;
+    soldTile.buildLevel = 0;
     soldTile.isLandmark = false;
     soldTile.isFestival = false;
     player.cash += refund;
@@ -3554,6 +3916,9 @@
 
     el.rollActionBtn.disabled = true;
     el.rollActionBtn.classList.remove('pulse-ready');
+    el.actionModal.classList.add('hidden');
+    el.buildModal.classList.add('hidden');
+    el.chanceModal.classList.add('hidden');
     el.receiptDate.textContent = res.endedAtStr || nowDateString();
     el.receiptTurns.textContent = `총 ${state.turnCount} 턴`;
     el.receiptEndReason.textContent = res.reasonLabel || '💥 파산 승 (첫 파산 발생)';
@@ -3636,6 +4001,9 @@
     }
     state = null;
     el.receiptModal.classList.add('hidden');
+    el.buildModal.classList.add('hidden');
+    el.actionModal.classList.add('hidden');
+    closeTileDetailSheet();
     showScreen('lobby');
   }
 
@@ -3937,6 +4305,8 @@
       }
       state = null;
       el.confirmModal.classList.add('hidden');
+      el.buildModal.classList.add('hidden');
+      el.actionModal.classList.add('hidden');
       el.receiptModal.classList.add('hidden');
       closeTileDetailSheet();
       showScreen('lobby');
