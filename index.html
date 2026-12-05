@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>☕ 커피브루마블 - 오늘의 커피 & 저녁 내기 한판!</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,12 +23,12 @@
   <section id="lobbyScreen" class="screen lobby-screen active">
     <div class="lobby-card">
       <header class="lobby-header">
-        <div class="cafe-badge">JINAN COFFEE BREW TABLE GAME</div>
-        <h1 class="lobby-title">☕ 커피브루마블</h1>
+        <div class="cafe-badge">☕ COFFEE BREW BOARD GAME</div>
+        <h1 class="lobby-title">커피브루마블</h1>
         <p class="lobby-subtitle">오늘의 커피 &amp; 저녁 내기 한판! <span class="speed-pill">⚡ 5분 순삭</span></p>
       </header>
 
-      <!-- 대전 모드 선택 탭: 로컬 대전 vs 온라인 대전 -->
+      <!-- 대전 모드 선택 탭 -->
       <div id="modeSelector" class="mode-switch-bar" role="tablist" aria-label="대전 모드 선택">
         <button type="button" id="modeLocalBtn" class="mode-switch-btn active" data-mode="local">
           📱 로컬 대전 <span class="mode-sub">(한 기기)</span>
@@ -41,30 +41,30 @@
       <!-- [A] 로컬 대전 설정 패널 -->
       <div id="localSetupPanel" class="mode-panel">
         <div class="setup-section">
-          <h2 class="setup-label">1. 오늘의 내기 종목 선택</h2>
+          <h2 class="setup-label">1. 오늘의 내기 종목</h2>
           <div id="betSelector" class="bet-grid">
             <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
               <span class="bet-icon">☕</span>
-              <span class="bet-name">아메리카노 쏘기</span>
+              <span class="bet-name">아메리카노</span>
             </button>
             <button type="button" class="bet-btn" data-bet="🥪 브런치/디저트 쏘기">
               <span class="bet-icon">🥪</span>
-              <span class="bet-name">브런치/디저트 쏘기</span>
+              <span class="bet-name">브런치·디저트</span>
             </button>
             <button type="button" class="bet-btn" data-bet="🍖 오늘 저녁 쏘기">
               <span class="bet-icon">🍖</span>
-              <span class="bet-name">오늘 저녁 쏘기</span>
+              <span class="bet-name">오늘 저녁</span>
             </button>
             <button type="button" class="bet-btn" data-bet="🧹 설거지/심부름 내기">
               <span class="bet-icon">🧹</span>
-              <span class="bet-name">설거지/심부름 내기</span>
+              <span class="bet-name">설거지·심부름</span>
             </button>
           </div>
         </div>
 
         <div class="setup-section">
           <div class="setup-row-header">
-            <h2 class="setup-label">2. 플레이 인원 &amp; 캐릭터 선택</h2>
+            <h2 class="setup-label">2. 인원 &amp; 귀여운 말 선택</h2>
             <div id="playerCountSelector" class="count-tabs">
               <button type="button" class="count-btn" data-count="2">2인</button>
               <button type="button" class="count-btn selected" data-count="3">3인</button>
@@ -76,79 +76,74 @@
 
         <footer class="lobby-footer">
           <div class="rule-hint">
-            💡 전원 <strong>100% 동일 스펙</strong> · <strong>라인/트리플/관광지 독점</strong> 또는 <strong>첫 파산</strong> 시 즉시 종료!
+            🫘 시작 원두 <strong>100만</strong> 동일 스펙 · <strong>독점 3종</strong> 또는 <strong>첫 파산</strong> 즉시 종료!
           </div>
-          <button id="startGameBtn" type="button" class="start-btn">
-            🎲 로컬 내기 게임 시작하기!
+          <button id="startGameBtn" type="button" class="start-btn jelly-btn">
+            🎲 내기 게임 시작하기!
           </button>
         </footer>
       </div>
 
       <!-- [B] 온라인 대전 설정 패널 -->
       <div id="onlineSetupPanel" class="mode-panel hidden">
-        <!-- Supabase 연결 상태 & 재접속 배너 -->
         <div class="online-status-bar">
           <span id="supabaseStatusBadge" class="db-status-pill">🔌 연결 확인 중...</span>
-          <button type="button" id="openDbConfigBtn" class="mini-config-btn">⚙️ DB 키 설정 / 안내</button>
+          <button type="button" id="openDbConfigBtn" class="mini-config-btn">⚙️ 서버 설정</button>
         </div>
 
-        <!-- 이전 진행 중이던 방 복귀 배너 -->
         <div id="reconnectBanner" class="reconnect-banner hidden">
           <div class="reconnect-text">
-            🔄 최근 접속한 방 <strong id="reconnectCodeLabel">0000</strong> 기록이 남아 있습니다.
+            🔄 최근 방 <strong id="reconnectCodeLabel">0000</strong>에 다시 들어갈까요?
           </div>
           <div class="reconnect-actions">
-            <button type="button" id="reconnectRoomBtn" class="reconnect-btn primary">즉시 복귀</button>
+            <button type="button" id="reconnectRoomBtn" class="reconnect-btn primary">복귀</button>
             <button type="button" id="dismissReconnectBtn" class="reconnect-btn secondary">닫기</button>
           </div>
         </div>
 
-        <!-- DB 미설정 시 폴백 안내 박스 -->
         <div id="dbFallbackNotice" class="db-fallback-box hidden">
-          <div class="db-fallback-title">⚠️ 아직 Supabase DB 키가 입력되지 않았습니다</div>
+          <div class="db-fallback-title">⚠️ 온라인 DB 키가 설정되지 않았습니다</div>
           <p class="db-fallback-desc">
-            <code>config.js</code> 상단에 <code>SUPABASE_URL</code>과 <code>SUPABASE_ANON_KEY</code>를 넣거나
-            <strong>[⚙️ DB 키 설정 / 안내]</strong> 버튼에서 키를 입력하면 실시간 온라인 대전이 활성화됩니다.
+            <code>config.js</code> 또는 <strong>[⚙️ 서버 설정]</strong>에서 키를 입력하면 온라인 대전이 켜집니다.
           </p>
           <button type="button" id="fallbackToLocalBtn" class="fallback-local-btn">
-            📱 지금은 로컬 대전(한 기기)으로 바로 테스트하기
+            📱 로컬 대전으로 바로 플레이
           </button>
         </div>
 
-        <!-- 방 만들기 / 방 참가하기 서브 탭 -->
         <div class="online-subtabs">
           <button type="button" id="subtabCreateBtn" class="online-subtab active" data-subtab="create">
-            🏠 방 만들기 (방장)
+            🏠 방 만들기
           </button>
           <button type="button" id="subtabJoinBtn" class="online-subtab" data-subtab="join">
-            🔑 방 참가하기 (코드 입력)
+            🔑 코드 입장
           </button>
         </div>
 
-        <!-- 1) 방 만들기 패널 -->
+        <!-- 방 만들기 -->
         <div id="onlineCreateBox" class="setup-section online-form-box">
-          <h2 class="setup-label">1. 오늘의 내기 종목 &amp; 최대 인원</h2>
+          <h2 class="setup-label">1. 내기 종목 선택</h2>
           <div id="onlineBetSelector" class="bet-grid">
             <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
               <span class="bet-icon">☕</span>
-              <span class="bet-name">아메리카노 쏘기</span>
+              <span class="bet-name">아메리카노</span>
             </button>
             <button type="button" class="bet-btn" data-bet="🥪 브런치/디저트 쏘기">
               <span class="bet-icon">🥪</span>
-              <span class="bet-name">브런치/디저트 쏘기</span>
+              <span class="bet-name">브런치·디저트</span>
             </button>
             <button type="button" class="bet-btn" data-bet="🍖 오늘 저녁 쏘기">
               <span class="bet-icon">🍖</span>
-              <span class="bet-name">오늘 저녁 쏘기</span>
+              <span class="bet-name">오늘 저녁</span>
             </button>
             <button type="button" class="bet-btn" data-bet="🧹 설거지/심부름 내기">
               <span class="bet-icon">🧹</span>
-              <span class="bet-name">설거지/심부름 내기</span>
+              <span class="bet-name">설거지·심부름</span>
             </button>
           </div>
 
-          <div class="setup-row-header mt-12">
-            <h2 class="setup-label">2. 최대 인원 선택</h2>
+          <div class="setup-row-header mt-10">
+            <h2 class="setup-label">2. 최대 인원</h2>
             <div id="onlineMaxCountSelector" class="count-tabs">
               <button type="button" class="count-btn" data-count="2">2인</button>
               <button type="button" class="count-btn" data-count="3">3인</button>
@@ -156,9 +151,9 @@
             </div>
           </div>
 
-          <div class="online-profile-box mt-12">
+          <div class="online-profile-box mt-10">
             <div class="setup-row-header">
-              <h2 class="setup-label">3. 방장 캐릭터 &amp; 닉네임</h2>
+              <h2 class="setup-label">3. 내 말 &amp; 닉네임</h2>
               <input
                 type="text"
                 id="hostNameInput"
@@ -171,14 +166,14 @@
             <div id="hostCharPicker" class="char-picker"></div>
           </div>
 
-          <button id="createRoomBtn" type="button" class="start-btn mt-12">
-            ✨ 4자리 방 코드 생성하기
+          <button id="createRoomBtn" type="button" class="start-btn jelly-btn mt-10">
+            ✨ 4자리 방 코드 만들기
           </button>
         </div>
 
-        <!-- 2) 방 참가하기 패널 -->
+        <!-- 방 참가하기 -->
         <div id="onlineJoinBox" class="setup-section online-form-box hidden">
-          <h2 class="setup-label">1. 4자리 숫자 방 코드 입력</h2>
+          <h2 class="setup-label">1. 4자리 방 코드 입력</h2>
           <div class="room-code-input-wrap">
             <input
               type="text"
@@ -187,28 +182,28 @@
               inputmode="numeric"
               pattern="[0-9]*"
               maxlength="4"
-              placeholder="5821"
+              placeholder="4829"
               aria-label="4자리 방 코드 입력"
             />
           </div>
 
-          <div class="online-profile-box mt-12">
+          <div class="online-profile-box mt-10">
             <div class="setup-row-header">
-              <h2 class="setup-label">2. 내 캐릭터 &amp; 닉네임 선택</h2>
+              <h2 class="setup-label">2. 내 말 &amp; 닉네임</h2>
               <input
                 type="text"
                 id="guestNameInput"
                 class="p-name-input online-name-input"
                 maxlength="10"
-                value="진안 흑돼지"
+                value="라떼컵"
                 placeholder="닉네임 입력"
               />
             </div>
             <div id="guestCharPicker" class="char-picker"></div>
           </div>
 
-          <button id="joinRoomBtn" type="button" class="start-btn mt-12">
-            🚀 방 입장하기
+          <button id="joinRoomBtn" type="button" class="start-btn jelly-btn mt-10">
+            🚀 대기실 입장하기
           </button>
         </div>
       </div>
@@ -220,143 +215,174 @@
     <div class="lobby-card waiting-card">
       <header class="waiting-header">
         <div class="cafe-badge">ONLINE WAITING ROOM</div>
-        <h2 class="waiting-title">🌐 온라인 대전 대기실</h2>
+        <h2 class="waiting-title">🌐 온라인 대기실</h2>
         <div id="waitingBetBadge" class="active-bet-badge">☕ 아메리카노 쏘기</div>
       </header>
 
-      <!-- 4자리 방 코드 카드 -->
       <div class="room-code-showcase">
-        <div class="room-code-caption">친구들에게 아래 4자리 방 코드를 알려주세요!</div>
+        <div class="room-code-caption">함께할 일행에게 4자리 방 코드를 알려주세요</div>
         <div class="room-code-row">
-          <span id="waitingRoomCode" class="room-code-digits">5821</span>
-          <button type="button" id="copyRoomCodeBtn" class="copy-code-btn">📋 코드 복사</button>
+          <span id="waitingRoomCode" class="room-code-digits">4829</span>
+          <button type="button" id="copyRoomCodeBtn" class="copy-code-btn jelly-btn-sm">📋 복사</button>
         </div>
-        <div id="waitingCountStatus" class="waiting-count-status">참가자 1 / 4명 (방 인원이 다 차면 자동 시작!)</div>
+        <div id="waitingCountStatus" class="waiting-count-status">참가자 1 / 4명</div>
       </div>
 
-      <!-- 실시간 참가자 슬롯 현황 -->
       <div id="waitingSlotsGrid" class="waiting-slots-grid"></div>
 
-      <!-- 내 캐릭터 빠른 변경 -->
       <div class="setup-section compact-section">
-        <div class="setup-label small-label">내 캐릭터 변경 (비어있는 캐릭터 선택 가능)</div>
+        <div class="setup-label small-label">내 말 바꾸기</div>
         <div id="waitingCharSwitch" class="char-picker"></div>
       </div>
 
       <footer class="waiting-footer">
         <div id="guestWaitingMsg" class="rule-hint hidden">
-          ⏳ 방장이 <strong>[게임 시작]</strong>을 누르거나 방 인원이 모두 차면 동시에 게임이 시작됩니다!
+          ⏳ 방장이 <strong>[게임 시작]</strong>을 누르면 동시에 시작됩니다!
         </div>
         <div class="waiting-btn-row">
-          <button type="button" id="leaveWaitingBtn" class="modal-btn secondary">🚪 방 나가기</button>
-          <button type="button" id="hostStartOnlineBtn" class="start-btn host-start-btn" disabled>
-            🎲 게임 시작하기 (최소 2인)
+          <button type="button" id="leaveWaitingBtn" class="modal-btn secondary">나가기</button>
+          <button type="button" id="hostStartOnlineBtn" class="start-btn host-start-btn jelly-btn" disabled>
+            🎲 게임 시작하기
           </button>
         </div>
       </footer>
     </div>
   </section>
 
-  <!-- ================= 2. 메인 보드게임 화면 ================= -->
+  <!-- ================= 2. 메인 보드게임 화면 (100dvh 1화면 고정 구조) ================= -->
   <main id="gameScreen" class="screen game-screen">
-    <div id="gameContainer" class="game-layout">
-      <!-- 상단 바 & 플레이어 현황 패널 -->
-      <aside class="hud-panel">
-        <div class="top-bar">
-          <div class="brand-mini">
-            <span class="brand-logo">☕ 커피브루마블</span>
-            <span id="activeBetBadge" class="active-bet-badge">☕ 아메리카노 쏘기</span>
-          </div>
-          <div class="top-meta">
-            <div class="meta-left-group">
-              <span id="turnCounterBadge" class="turn-badge">1턴</span>
-              <span id="onlineRoomBadge" class="online-room-badge hidden">🌐 방 0000</span>
-            </div>
-            <button id="backToLobbyBtn" type="button" class="icon-btn" title="로비로 돌아가기">🏠 로비</button>
-          </div>
+    <div id="gameContainer" class="game-viewport">
+
+      <!-- [상단 바 Top Bar: 최대 높이 48px 컴팩트 구성] -->
+      <header class="compact-top-bar">
+        <div class="top-left-cluster">
+          <span id="turnCounterBadge" class="top-pill turn-pill">1턴</span>
+          <span id="onlineRoomBadge" class="top-pill room-pill hidden">🌐 0000</span>
+          <span id="activeBetBadge" class="top-pill bet-mini-pill" title="오늘의 내기 종목">☕ 아메리카노</span>
         </div>
 
-        <!-- 플레이어 상태 카드 리스트 -->
-        <div id="playerHudList" class="player-hud-list"></div>
-      </aside>
+        <div class="top-right-cluster">
+          <div class="top-asset-chip" title="현재 보유 원두 자산">
+            <span class="bean-ico">🫘</span>
+            <strong id="topMyAssetText">100만</strong>
+          </div>
+          <button id="soundToggleBtn" type="button" class="top-icon-btn" aria-label="효과음 켜기/끄기" title="사운드 켜기/끄기">
+            🔊
+          </button>
+          <button id="backToLobbyBtn" type="button" class="top-icon-btn" aria-label="설정 및 나가기" title="나가기">
+            ⚙️
+          </button>
+        </div>
+      </header>
 
-      <!-- 5x5 16칸 시계방향 보드판 -->
-      <section class="board-wrapper">
-        <div id="boardGrid" class="board-grid">
-          <!-- JS에서 0~15번 타일 렌더링 -->
+      <!-- [중앙 보드 영역 Center Board: 정사각형 보드 + 중앙 이너 스테이지 무대] -->
+      <section class="center-board-area">
+        <div id="boardSquareBox" class="board-square-box">
+          <div id="boardGrid" class="board-grid">
+            <!-- JS에서 0~15번 컴팩트 타일 렌더링 -->
 
-          <!-- 보드 중앙 스테이지 (3x3 영역) -->
-          <div class="center-stage">
-            <div class="center-watermark">COFFEE BREW · JINAN</div>
-
-            <!-- 현재 턴 & 상태 배너 -->
-            <div id="turnBanner" class="turn-banner">
-              <span id="turnAvatar" class="turn-avatar">🐿️</span>
-              <div class="turn-info">
-                <div id="turnTitle" class="turn-title">1P 힙망이의 차례</div>
-                <div id="turnSubtext" class="turn-subtext">게이지 타이밍에 맞춰 터치하세요!</div>
-              </div>
-              <span id="doubleBadge" class="double-badge hidden">🔥 DOUBLE!</span>
-            </div>
-
-            <!-- 주사위 2개 연출 영역 -->
-            <div class="dice-stage">
-              <div id="die1" class="die" data-face="1">
-                <div class="pip-grid"></div>
-              </div>
-              <div id="die2" class="die" data-face="6">
-                <div class="pip-grid"></div>
-              </div>
-              <div id="diceSumBubble" class="dice-sum-bubble hidden">7</div>
-            </div>
-
-            <!-- 게이지 바 & 조작 영역 (근거리 / 중거리 / 원거리 3구간 조준) -->
-            <div id="diceControlBox" class="dice-control-box">
-              <div id="gaugeTrack" class="gauge-track" role="button" tabindex="0" aria-label="주사위 거리 조준 게이지">
-                <div class="gauge-zone zone-short">근거리 2~5</div>
-                <div class="gauge-zone zone-mid">중거리 6~8</div>
-                <div class="gauge-zone zone-long">원거리 9~12</div>
-                <div class="gauge-Cursor-wrap">
-                  <div id="gaugeFill" class="gauge-fill"></div>
-                  <div id="gaugeCursor" class="gauge-cursor">🎲</div>
+            <!-- 보드 중앙 빈 공간 무대 (3x3 Inner Stage) -->
+            <div class="center-stage">
+              <!-- 현재 턴 안내 말풍선 -->
+              <div id="turnBanner" class="turn-speech-bubble">
+                <span id="turnAvatar" class="turn-avatar">🐿️</span>
+                <div class="turn-speech-body">
+                  <div class="turn-title-line">
+                    <span id="turnTitle" class="turn-title">힙망이 차례</span>
+                    <span id="doubleBadge" class="double-badge hidden">DOUBLE!</span>
+                  </div>
+                  <div id="turnSubtext" class="turn-subtext">주사위를 굴려 출발하세요!</div>
                 </div>
               </div>
-              <button id="rollActionBtn" type="button" class="roll-btn">
-                🎯 거리 조준 STOP!
-              </button>
-            </div>
 
-            <!-- 선택 모드 안내 박스 (축제 / 커피부릉 셔틀 작동 시 표시) -->
-            <div id="boardSelectPrompt" class="board-select-prompt hidden">
-              <div id="selectPromptText" class="select-prompt-text">이동할 칸을 보드판에서 직접 터치하세요!</div>
-            </div>
+              <!-- 주사위 굴림 애니메이션 무대 -->
+              <div class="dice-stage">
+                <div id="die1" class="die" data-face="1">
+                  <div class="pip-grid"></div>
+                </div>
+                <div id="die2" class="die" data-face="6">
+                  <div class="pip-grid"></div>
+                </div>
+                <div id="diceSumBubble" class="dice-sum-bubble hidden">7</div>
+              </div>
 
-            <!-- 한 줄 실시간 로그 -->
-            <div id="eventTicker" class="event-ticker">
-              ☕ 커피브루마블에 오신 것을 환영합니다!
+              <!-- 칸 선택 안내 배너 (축제 / 셔틀 / 도시체인지 / 매각 시 활성화) -->
+              <div id="boardSelectPrompt" class="board-select-prompt hidden">
+                <span id="selectPromptText" class="select-prompt-text">원하는 칸을 터치하세요!</span>
+              </div>
+
+              <!-- 한 줄 미니 이벤트 말풍선 -->
+              <div id="eventTicker" class="event-ticker">
+                💡 칸을 터치하면 통행료·상세 정보를 볼 수 있어요!
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- 보드 위 플레이어 말 레이어 -->
-        <div id="tokensLayer" class="tokens-layer"></div>
+          <!-- 플레이어 말(토큰) 바운스 레이어 -->
+          <div id="tokensLayer" class="tokens-layer"></div>
+        </div>
       </section>
+
+      <!-- [하단 컨트롤 독 Bottom Dock: 4인 미니 뱃지 + 큼직한 펄스 주사위 버튼] -->
+      <footer class="bottom-dock">
+        <!-- 플레이어 미니 프로필 뱃지 (최대 4인) -->
+        <div id="playerHudList" class="player-mini-strip"></div>
+
+        <!-- 거리 조준 게이지 & 큼직한 주사위 굴리기 버튼 -->
+        <div id="diceControlBox" class="dock-dice-controls">
+          <div id="gaugeTrack" class="gauge-track" role="button" tabindex="0" aria-label="주사위 거리 게이지">
+            <div class="gauge-zone zone-short">근 2~5</div>
+            <div class="gauge-zone zone-mid">중 6~8</div>
+            <div class="gauge-zone zone-long">원 9~12</div>
+            <div class="gauge-Cursor-wrap">
+              <div id="gaugeFill" class="gauge-fill"></div>
+              <div id="gaugeCursor" class="gauge-cursor">🫘</div>
+            </div>
+          </div>
+          <button id="rollActionBtn" type="button" class="roll-btn jelly-btn pulse-ready">
+            🎲 주사위 굴리기
+          </button>
+        </div>
+      </footer>
+
     </div>
   </main>
 
-  <!-- ================= 3. 액션 모달 (땅 구매 / 인수 / 일반 알림) ================= -->
-  <div id="actionModal" class="modal-backdrop hidden">
-    <div id="actionModalCard" class="modal-card">
+  <!-- ================= 2-2. 칸 상세 정보 바텀시트 (칸 터치 시 슬라이드업) ================= -->
+  <div id="tileSheetBackdrop" class="sheet-backdrop hidden">
+    <div id="tileDetailSheet" class="bottom-sheet" role="dialog" aria-modal="true">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div id="sheetEmoji" class="sheet-icon-box">🍎</div>
+        <div class="sheet-title-wrap">
+          <span id="sheetBadge" class="sheet-line-badge">1라인 · 특산물</span>
+          <h3 id="sheetTitle" class="sheet-title">진안 사과밭</h3>
+        </div>
+        <button type="button" id="closeTileSheetBtn" class="sheet-close-btn" aria-label="닫기">✕</button>
+      </div>
+      <p id="sheetStory" class="sheet-story">아삭하고 달콤한 진안 고랭지 사과 과수원입니다.</p>
+      <div id="sheetStatsGrid" class="sheet-stats-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================= 3. 도착 액션 바텀시트/모달 (구매 / 인수 / 고립 탈출) ================= -->
+  <div id="actionModal" class="modal-backdrop bottom-align-mobile hidden">
+    <div id="actionModalCard" class="modal-card action-sheet-card">
+      <div class="sheet-handle mobile-only-handle"></div>
       <div id="modalBadge" class="modal-badge">토지 도착</div>
-      <div id="modalEmoji" class="modal-emoji">🍎</div>
-      <h3 id="modalTitle" class="modal-title">진안 사과밭</h3>
-      <p id="modalDesc" class="modal-desc">땅을 구매하고 기본 건물을 세울까요?</p>
+      <div class="action-card-top">
+        <div id="modalEmoji" class="modal-emoji">🍎</div>
+        <div class="action-card-titles">
+          <h3 id="modalTitle" class="modal-title">진안 사과밭</h3>
+          <p id="modalDesc" class="modal-desc">땅을 구매하고 건물을 세울까요?</p>
+        </div>
+      </div>
       <div id="modalPriceBox" class="modal-price-box"></div>
       <div id="modalActions" class="modal-actions"></div>
     </div>
   </div>
 
-  <!-- ================= 4. 황금열쇠(복불복 찬스) 카드 모달 ================= -->
+  <!-- ================= 4. 황금열쇠(복불복 찬스) 카드 팝업 ================= -->
   <div id="chanceModal" class="modal-backdrop hidden">
     <div class="chance-scene">
       <div id="chanceCard" class="chance-card">
@@ -364,14 +390,14 @@
           <div class="chance-ribbon">COFFEE BREW CHANCE</div>
           <div class="chance-key-icon">🗝️</div>
           <div class="chance-front-title">복불복 황금열쇠</div>
-          <div class="chance-front-sub">카드를 여는 중...</div>
+          <div class="chance-front-sub">두근두근 카드를 여는 중...</div>
         </div>
         <div class="chance-face chance-back">
-          <div class="chance-ribbon">GOLDEN KEY CARD</div>
+          <div class="chance-ribbon">LUCKY CHANCE CARD</div>
           <div id="chanceResultIcon" class="chance-result-icon">🎁</div>
-          <h3 id="chanceResultTitle" class="chance-result-title">보너스 당첨!</h3>
-          <p id="chanceResultDesc" class="chance-result-desc">축하합니다! +30만 원을 획득합니다.</p>
-          <button id="chanceConfirmBtn" type="button" class="modal-btn primary">확인</button>
+          <h3 id="chanceResultTitle" class="chance-result-title">진안군 지원금!</h3>
+          <p id="chanceResultDesc" class="chance-result-desc">현금 +30만 원을 수령합니다.</p>
+          <button id="chanceConfirmBtn" type="button" class="modal-btn primary jelly-btn">확인</button>
         </div>
       </div>
     </div>
@@ -390,7 +416,7 @@
 
           <div class="receipt-meta-row">
             <span>발행일시</span>
-            <span id="receiptDate">2026.12.05 10:30</span>
+            <span id="receiptDate">2026.12.05 15:10</span>
           </div>
           <div class="receipt-meta-row">
             <span>총 플레이 턴 수</span>
@@ -410,21 +436,21 @@
 
           <div class="receipt-loser-card">
             <div class="stamp-badge">결제 당첨!</div>
-            <div id="receiptLoserAvatar" class="receipt-loser-avatar">🐗</div>
+            <div id="receiptLoserAvatar" class="receipt-loser-avatar">🐿️</div>
             <div id="receiptLoserLabel" class="receipt-loser-label">첫 파산자 (오늘의 물주)</div>
-            <div id="receiptLoserName" class="receipt-loser-name">2P 진안 흑돼지</div>
+            <div id="receiptLoserName" class="receipt-loser-name">2P 라떼컵</div>
             <div id="receiptLoserCash" class="receipt-loser-cash">최종 잔액: -12만 원 (파산)</div>
           </div>
 
           <div class="receipt-divider">--------------------------------</div>
 
-          <div class="receipt-standings-title">[최종 생존자 자산 내역]</div>
+          <div class="receipt-standings-title">[최종 플레이어 자산 내역]</div>
           <div id="receiptStandings" class="receipt-standings"></div>
 
           <div class="receipt-divider">================================</div>
           <div class="receipt-total-row">
             <span>결제 담당</span>
-            <strong id="receiptPayerShort">2P 진안 흑돼지</strong>
+            <strong id="receiptPayerShort">2P 라떼컵</strong>
           </div>
           <div class="receipt-thanks">맛있게 잘 먹겠습니다! ☕✨</div>
           <div class="receipt-store-sub">3분 동안 입력이 없으면 처음 화면으로 돌아갑니다.</div>
@@ -437,8 +463,8 @@
           </div>
 
           <div class="receipt-actions">
-            <button id="restartSameBtn" type="button" class="receipt-btn primary">🔄 다시 한 판 하기</button>
-            <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">⚙️ 로비 / 방 나가기</button>
+            <button id="restartSameBtn" type="button" class="receipt-btn primary jelly-btn">🔄 다시 한 판 하기</button>
+            <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">🏠 로비로</button>
           </div>
         </div>
 
@@ -447,59 +473,46 @@
     </div>
   </div>
 
-  <!-- ================= 6. 로비 이동 확인 모달 ================= -->
+  <!-- ================= 6. 설정 / 로비 이동 확인 모달 ================= -->
   <div id="confirmModal" class="modal-backdrop hidden">
     <div class="modal-card compact">
       <div class="modal-emoji">☕</div>
       <h3 id="modalTitleConfirm" class="modal-title">게임을 나가실까요?</h3>
       <p id="modalDescConfirm" class="modal-desc">로비 화면으로 돌아갑니다.</p>
       <div class="modal-actions">
-        <button id="cancelLeaveBtn" type="button" class="modal-btn secondary">계속 플레이</button>
-        <button id="confirmLeaveBtn" type="button" class="modal-btn danger">로비로 이동</button>
+        <button id="cancelLeaveBtn" type="button" class="modal-btn secondary">계속하기</button>
+        <button id="confirmLeaveBtn" type="button" class="modal-btn danger">나가기</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= 7. Supabase DB 연결 설정 / 안내 모달 ================= -->
+  <!-- ================= 7. Supabase DB 연결 설정 모달 ================= -->
   <div id="dbConfigModal" class="modal-backdrop hidden">
     <div class="modal-card db-modal-card">
-      <div class="modal-badge">SUPABASE REALTIME SETUP</div>
-      <h3 class="modal-title">⚙️ 온라인 DB 연결 설정</h3>
+      <div class="modal-badge">SUPABASE REALTIME</div>
+      <h3 class="modal-title">⚙️ 온라인 서버 연결 설정</h3>
       <p class="modal-desc left-align">
-        1. Supabase SQL Editor에서 <code>supabase_online_rooms.sql</code>을 실행해 테이블을 생성하세요.<br />
-        2. 배포용 고정 연결은 <code>config.js</code> 상단 <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>에 입력하면 모든 기기에 적용됩니다.<br />
-        3. 지금 이 기기에서 바로 테스트하려면 아래에 입력 후 저장하세요.
+        기본 연결 정보는 <code>config.js</code>에 적용되어 있습니다. 다른 프로젝트로 테스트할 때만 아래에 입력하세요.
       </p>
 
       <div class="db-input-group">
-        <label for="dbUrlInput">Supabase Project URL (또는 Project ID)</label>
-        <input
-          type="text"
-          id="dbUrlInput"
-          class="p-name-input"
-          placeholder="https://xxxx.supabase.co"
-        />
+        <label for="dbUrlInput">Supabase Project URL</label>
+        <input type="text" id="dbUrlInput" class="p-name-input" placeholder="https://xxxx.supabase.co" />
       </div>
 
       <div class="db-input-group">
-        <label for="dbKeyInput">Publishable Key (또는 anon public Key)</label>
-        <input
-          type="text"
-          id="dbKeyInput"
-          class="p-name-input"
-          placeholder="sb_publishable_... 또는 eyJ..."
-        />
+        <label for="dbKeyInput">Publishable / anon Key</label>
+        <input type="text" id="dbKeyInput" class="p-name-input" placeholder="sb_publishable_..." />
       </div>
 
       <div class="modal-actions">
-        <button id="resetDbConfigBtn" type="button" class="modal-btn secondary">초기화</button>
+        <button id="resetDbConfigBtn" type="button" class="modal-btn secondary">기본값 복원</button>
         <button id="closeDbConfigBtn" type="button" class="modal-btn secondary">닫기</button>
-        <button id="saveDbConfigBtn" type="button" class="modal-btn primary">저장 및 연결</button>
+        <button id="saveDbConfigBtn" type="button" class="modal-btn primary">저장</button>
       </div>
     </div>
   </div>
 
-  <!-- Supabase JS v2 CDN (오프라인 환경에서도 로컬 모드가 깨지지 않도록 안전 로드) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="game.js"></script>

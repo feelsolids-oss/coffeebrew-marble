@@ -1,140 +1,221 @@
 /**
- * ☕ 커피브루마블 (Coffee Brew Marble) — 오리지널 클린 밸런스 에디션
- * - 전원 100% 동일 스펙 & 무과금 순수 실력+운 밸런스
- * - 3구간 거리 조준 게이지(근거리 2~5 / 중거리 6~8 / 원거리 9~12) & 3연속 더블 폭설 고립행
- * - 4개 컬러 라인(일반 땅 8곳) + 인수불가 관광지 3곳 + 독점 승리 3종(라인/트리플/관광지)
- * - 클린 찬스카드 8종 & 로컬/온라인(Supabase Realtime) 완벽 호환
+ * ☕ 커피브루마블 (Coffee Brew Marble)
+ * - 모바일(100dvh 세로) & 태블릿(가로/세로) 1화면 반응형 UI 에디션
+ * - 오리지널 클린 밸런스 룰 + 클린 찬스카드 8종 + Supabase(marble_rooms) 실시간 멀티플레이
  */
 
 (() => {
   'use strict';
 
-  // ================= 캐릭터 일러스트 SVG (전원 100% 동일 스펙) =================
+  // ================= 귀여운 SD 미니 아이콘 / 아바타 6종 (전원 100% 동일 스펙) =================
   const CHARACTERS = [
     {
       id: 'squirrel',
       name: '힙망이',
-      desc: '다람쥐',
       svg: `<svg viewBox="0 0 64 64" width="1em" height="1em" style="display:block">
-        <circle cx="16" cy="18" r="10" fill="#B86B35"/>
-        <circle cx="48" cy="18" r="10" fill="#B86B35"/>
-        <circle cx="16" cy="18" r="5.5" fill="#F6C89F"/>
-        <circle cx="48" cy="18" r="5.5" fill="#F6C89F"/>
-        <ellipse cx="32" cy="36" rx="22" ry="20" fill="#D48446"/>
-        <ellipse cx="32" cy="41" rx="15" ry="13" fill="#FFF1DF"/>
-        <path d="M20 18 Q32 8 44 18 Z" fill="#5D371E"/>
-        <circle cx="24" cy="34" r="3.3" fill="#2A1810"/>
-        <circle cx="40" cy="34" r="3.3" fill="#2A1810"/>
+        <circle cx="16" cy="18" r="10" fill="#C67A43"/>
+        <circle cx="48" cy="18" r="10" fill="#C67A43"/>
+        <circle cx="16" cy="18" r="5.5" fill="#FAD2B0"/>
+        <circle cx="48" cy="18" r="5.5" fill="#FAD2B0"/>
+        <ellipse cx="32" cy="36" rx="22" ry="20" fill="#DF8F52"/>
+        <ellipse cx="32" cy="41" rx="15" ry="13" fill="#FFF4E6"/>
+        <path d="M19 18 Q32 7 45 18 Z" fill="#6B4226"/>
+        <circle cx="24" cy="34" r="3.2" fill="#2D1B12"/>
+        <circle cx="40" cy="34" r="3.2" fill="#2D1B12"/>
         <circle cx="25" cy="33" r="1.1" fill="#FFF"/>
         <circle cx="41" cy="33" r="1.1" fill="#FFF"/>
-        <ellipse cx="18" cy="39" rx="4" ry="2.5" fill="#FF8A80" opacity="0.75"/>
-        <ellipse cx="46" cy="39" rx="4" ry="2.5" fill="#FF8A80" opacity="0.75"/>
-        <ellipse cx="32" cy="38" rx="3.2" ry="2.3" fill="#4E2A14"/>
-        <path d="M28 43 Q32 47 36 43" stroke="#4E2A14" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <ellipse cx="18" cy="39" rx="4" ry="2.4" fill="#FF8E85" opacity="0.8"/>
+        <ellipse cx="46" cy="39" rx="4" ry="2.4" fill="#FF8E85" opacity="0.8"/>
+        <ellipse cx="32" cy="38" rx="3" ry="2.2" fill="#522E18"/>
+        <path d="M28 43 Q32 47 36 43" stroke="#522E18" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'cup',
+      name: '라떼컵',
+      svg: `<svg viewBox="0 0 64 64" width="1em" height="1em" style="display:block">
+        <path d="M46 25 H52 A7 7 0 0 1 52 39 H45" fill="none" stroke="#FF8A78" stroke-width="5" stroke-linecap="round"/>
+        <path d="M14 20 H48 V36 A17 17 0 0 1 31 53 H31 A17 17 0 0 1 14 36 Z" fill="#FFFDF9" stroke="#E5CFC0" stroke-width="2.5"/>
+        <ellipse cx="31" cy="20" rx="17" ry="6" fill="#D89A6C"/>
+        <path d="M27 19 C27 17 31 17 31 19 C31 17 35 17 35 19 C35 22 31 24 31 24 C31 24 27 22 27 19 Z" fill="#FFF7EE"/>
+        <circle cx="24" cy="35" r="2.8" fill="#3D281D"/>
+        <circle cx="38" cy="35" r="2.8" fill="#3D281D"/>
+        <ellipse cx="19.5" cy="39" rx="3.4" ry="2" fill="#FF968A" opacity="0.8"/>
+        <ellipse cx="42.5" cy="39" rx="3.4" ry="2" fill="#FF968A" opacity="0.8"/>
+        <path d="M27.5 40 Q31 43.5 34.5 40" stroke="#3D281D" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'bean',
+      name: '원두알',
+      svg: `<svg viewBox="0 0 64 64" width="1em" height="1em" style="display:block">
+        <ellipse cx="32" cy="34" rx="20" ry="23" transform="rotate(-10 32 34)" fill="#7A482A"/>
+        <path d="M31 12 Q25 25 33 34 Q39 43 31 56" stroke="#4B2814" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+        <circle cx="23" cy="32" r="3" fill="#FFF"/>
+        <circle cx="41" cy="30" r="3" fill="#FFF"/>
+        <circle cx="23.5" cy="32" r="1.8" fill="#23120A"/>
+        <circle cx="41.5" cy="30" r="1.8" fill="#23120A"/>
+        <ellipse cx="18" cy="37" rx="3.5" ry="2.1" fill="#FF8E85" opacity="0.85"/>
+        <ellipse cx="45" cy="35" rx="3.5" ry="2.1" fill="#FF8E85" opacity="0.85"/>
+        <path d="M28 40 Q32.5 43.5 36.5 39" stroke="#FFEAD9" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'pot',
+      name: '브루포트',
+      svg: `<svg viewBox="0 0 64 64" width="1em" height="1em" style="display:block">
+        <path d="M12 38 Q6 32 10 24" fill="none" stroke="#5EC6A6" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M47 26 L55 29" stroke="#3BA383" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="31" cy="14" r="4" fill="#F8C646"/>
+        <path d="M20 18 H42 L47 46 A8 8 0 0 1 39 54 H23 A8 8 0 0 1 15 46 Z" fill="#6FD4B5" stroke="#3BA383" stroke-width="2.2"/>
+        <rect x="19" y="16" width="24" height="5" rx="2.5" fill="#3BA383"/>
+        <circle cx="25" cy="35" r="2.8" fill="#233831"/>
+        <circle cx="37" cy="35" r="2.8" fill="#233831"/>
+        <ellipse cx="20.5" cy="39.5" rx="3.2" ry="2" fill="#FF968A" opacity="0.85"/>
+        <ellipse cx="41.5" cy="39.5" rx="3.2" ry="2" fill="#FF968A" opacity="0.85"/>
+        <path d="M28 41 Q31 44 34 41" stroke="#233831" stroke-width="2.2" fill="none" stroke-linecap="round"/>
       </svg>`
     },
     {
       id: 'boar',
-      name: '진안 흑돼지',
-      desc: '흑돼지',
+      name: '흑돼지',
       svg: `<svg viewBox="0 0 64 64" width="1em" height="1em" style="display:block">
-        <polygon points="10,24 16,8 26,18" fill="#37343A"/>
-        <polygon points="54,24 48,8 38,18" fill="#37343A"/>
-        <polygon points="14,21 17,12 23,18" fill="#F4979C"/>
-        <polygon points="50,21 47,12 41,18" fill="#F4979C"/>
-        <ellipse cx="32" cy="36" rx="23" ry="20" fill="#433F46"/>
-        <circle cx="23" cy="31" r="3.3" fill="#FFF"/>
-        <circle cx="41" cy="31" r="3.3" fill="#FFF"/>
-        <circle cx="23.5" cy="31" r="2" fill="#1B191C"/>
-        <circle cx="40.5" cy="31" r="2" fill="#1B191C"/>
-        <ellipse cx="16" cy="38" rx="4" ry="2.5" fill="#FF7B89" opacity="0.7"/>
-        <ellipse cx="48" cy="38" rx="4" ry="2.5" fill="#FF7B89" opacity="0.7"/>
-        <ellipse cx="32" cy="40" rx="9.5" ry="6.8" fill="#FF9EAB"/>
-        <ellipse cx="28.8" cy="40" rx="2" ry="2.8" fill="#6E2E37"/>
-        <ellipse cx="35.2" cy="40" rx="2" ry="2.8" fill="#6E2E37"/>
-      </svg>`
-    },
-    {
-      id: 'hanwoo',
-      name: '진안 한우',
-      desc: '한우',
-      svg: `<svg viewBox="0 0 64 64" width="1em" height="1em" style="display:block">
-        <path d="M16 18 Q10 8 18 7 Q20 12 22 16 Z" fill="#F2C97D" stroke="#B88736" stroke-width="1.5"/>
-        <path d="M48 18 Q54 8 46 7 Q44 12 42 16 Z" fill="#F2C97D" stroke="#B88736" stroke-width="1.5"/>
-        <ellipse cx="11" cy="26" rx="6" ry="4" transform="rotate(-20 11 26)" fill="#C97E42"/>
-        <ellipse cx="53" cy="26" rx="6" ry="4" transform="rotate(20 53 26)" fill="#C97E42"/>
-        <ellipse cx="32" cy="35" rx="21" ry="19" fill="#E39A5C"/>
-        <circle cx="23.5" cy="30" r="3.2" fill="#2A1810"/>
-        <circle cx="40.5" cy="30" r="3.2" fill="#2A1810"/>
-        <circle cx="24.5" cy="29" r="1.1" fill="#FFF"/>
-        <circle cx="41.5" cy="29" r="1.1" fill="#FFF"/>
-        <ellipse cx="32" cy="43" rx="13.5" ry="8.5" fill="#FFE3CC"/>
-        <circle cx="27.5" cy="42" r="2" fill="#6E3B20"/>
-        <circle cx="36.5" cy="42" r="2" fill="#6E3B20"/>
-        <path d="M28 47 Q32 50 36 47" stroke="#6E3B20" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <polygon points="11,24 16,9 26,18" fill="#46414A"/>
+        <polygon points="53,24 48,9 38,18" fill="#46414A"/>
+        <ellipse cx="32" cy="36" rx="22" ry="19.5" fill="#524C57"/>
+        <circle cx="23" cy="31" r="3.1" fill="#FFF"/>
+        <circle cx="41" cy="31" r="3.1" fill="#FFF"/>
+        <circle cx="23.5" cy="31" r="1.9" fill="#1E1B20"/>
+        <circle cx="40.5" cy="31" r="1.9" fill="#1E1B20"/>
+        <ellipse cx="16.5" cy="38" rx="3.8" ry="2.3" fill="#FF8B99" opacity="0.75"/>
+        <ellipse cx="47.5" cy="38" rx="3.8" ry="2.3" fill="#FF8B99" opacity="0.75"/>
+        <ellipse cx="32" cy="40" rx="9" ry="6.4" fill="#FFA6B2"/>
+        <ellipse cx="29" cy="40" rx="1.8" ry="2.6" fill="#6E2E37"/>
+        <ellipse cx="35" cy="40" rx="1.8" ry="2.6" fill="#6E2E37"/>
       </svg>`
     },
     {
       id: 'ginseng',
-      name: '진안 홍삼',
-      desc: '홍삼',
+      name: '홍삼군',
       svg: `<svg viewBox="0 0 64 64" width="1em" height="1em" style="display:block">
-        <ellipse cx="32" cy="11" rx="4.5" ry="7.5" fill="#2FA866"/>
-        <ellipse cx="23" cy="14" rx="4" ry="6.5" transform="rotate(-32 23 14)" fill="#3DC279"/>
-        <ellipse cx="41" cy="14" rx="4" ry="6.5" transform="rotate(32 41 14)" fill="#3DC279"/>
-        <path d="M16 34 Q16 19 32 19 Q48 19 48 34 Q48 51 39 55 L36 58 L32 53 L28 58 L25 55 Q16 51 16 34 Z" fill="#D94336"/>
-        <path d="M22 25 Q32 22 42 25" stroke="#F07367" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
-        <circle cx="25" cy="35" r="3.1" fill="#2B110E"/>
-        <circle cx="39" cy="35" r="3.1" fill="#2B110E"/>
-        <circle cx="26" cy="34" r="1.1" fill="#FFF"/>
-        <circle cx="40" cy="34" r="1.1" fill="#FFF"/>
-        <ellipse cx="19.5" cy="39.5" rx="3.5" ry="2.2" fill="#FF9E99" opacity="0.85"/>
-        <ellipse cx="44.5" cy="39.5" rx="3.5" ry="2.2" fill="#FF9E99" opacity="0.85"/>
-        <path d="M27.5 42 Q32 46.5 36.5 42" stroke="#FFF4F2" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="32" cy="11" rx="4.2" ry="7" fill="#38B26F"/>
+        <ellipse cx="23.5" cy="14" rx="3.8" ry="6" transform="rotate(-30 23.5 14)" fill="#4ECA86"/>
+        <ellipse cx="40.5" cy="14" rx="3.8" ry="6" transform="rotate(30 40.5 14)" fill="#4ECA86"/>
+        <path d="M17 34 Q17 19 32 19 Q47 19 47 34 Q47 50 38.5 54 L35.5 57 L32 52.5 L28.5 57 L25.5 54 Q17 50 17 34 Z" fill="#EB5A4E"/>
+        <circle cx="25.5" cy="35" r="2.9" fill="#2B110E"/>
+        <circle cx="38.5" cy="35" r="2.9" fill="#2B110E"/>
+        <ellipse cx="20" cy="39.5" rx="3.3" ry="2" fill="#FFACA6" opacity="0.9"/>
+        <ellipse cx="44" cy="39.5" rx="3.3" ry="2" fill="#FFACA6" opacity="0.9"/>
+        <path d="M28 42 Q32 45.8 36 42" stroke="#FFF4F2" stroke-width="2.3" fill="none" stroke-linecap="round"/>
       </svg>`
     }
   ];
 
+  // 파스텔 플레이어 테마 컬러 (코랄 / 민트 / 연보라 / 버터옐로우)
   const PLAYER_THEMES = [
-    { color: '#e5533d', soft: '#ffe6e2', label: '1P' },
-    { color: '#2f76e6', soft: '#e3eeff', label: '2P' },
-    { color: '#1ca664', soft: '#dff7eb', label: '3P' },
-    { color: '#9347e0', soft: '#f1e4ff', label: '4P' }
+    { color: '#ff7b68', soft: '#ffeae6', label: '1P' },
+    { color: '#45b995', soft: '#e3f9f1', label: '2P' },
+    { color: '#9577f5', soft: '#f0ebff', label: '3P' },
+    { color: '#eda820', soft: '#fff6d6', label: '4P' }
   ];
 
-  // ================= 4개 컬러 라인 & 관광지 3곳 정의 =================
+  // ================= 4개 컬러 라인 & 관광지 3곳 & 16칸 보드 데이터 =================
   const COLOR_LINES = [
-    { id: 1, name: '1라인(특산물/자연)', short: '1라인', tileIds: [1, 2] },
-    { id: 2, name: '2라인(수변/계곡)',   short: '2라인', tileIds: [6, 7] },
-    { id: 3, name: '3라인(힐링/명소)',   short: '3라인', tileIds: [9, 11] },
-    { id: 4, name: '4라인(브랜드/도심)', short: '4라인', tileIds: [13, 14] }
+    { id: 1, name: '1라인 · 특산물', short: '1라인', tileIds: [1, 2] },
+    { id: 2, name: '2라인 · 수변계곡', short: '2라인', tileIds: [6, 7] },
+    { id: 3, name: '3라인 · 힐링명소', short: '3라인', tileIds: [9, 11] },
+    { id: 4, name: '4라인 · 브루도심', short: '4라인', tileIds: [13, 14] }
   ];
 
   const TOURIST_TILE_IDS = [5, 10, 15];
   const SHUTTLE_TILE_ID = 3;
-  const ISLAND_BAIL = 20; // 폭설 고립 보석금 (만 원)
+  const ISLAND_BAIL = 20;
 
-  // 16칸 시계방향 보드판: 코너 4곳(0, 4, 8, 12) + 컬러라인 일반 땅 8곳 + 관광지(인수불가) 3곳 + 찬스 보너스칸(3)
+  // 보드에는 2~4글자 짧은 이름(shortName)만 깔끔하게 표시하고, 터치 시 상세 바텀시트에서 name과 story를 노출
   const BOARD_TEMPLATE = [
-    { id: 0,  row: 5, col: 1, type: 'start',    emoji: '🏁', name: '출발',           sub: '월급 +30만', corner: true },
-    { id: 1,  row: 4, col: 1, type: 'land',     emoji: '🍎', name: '진안 사과밭',     price: 10, line: 1, isTourist: false },
-    { id: 2,  row: 3, col: 1, type: 'land',     emoji: '🍉', name: '진안 수박밭',     price: 12, line: 1, isTourist: false },
-    { id: 3,  row: 2, col: 1, type: 'shuttle',  emoji: '🚚', name: '커피부릉 셔틀',   sub: '원하는 칸 이동' },
-    { id: 4,  row: 1, col: 1, type: 'island',   emoji: '⛄', name: '폭설 고립',       sub: '무인도·1턴휴식', corner: true },
-    { id: 5,  row: 1, col: 2, type: 'land',     emoji: '🌊', name: '용담댐',         price: 16, line: null, isTourist: true },
-    { id: 6,  row: 1, col: 3, type: 'land',     emoji: '🏞️', name: '운일암반일암',   price: 18, line: 2, isTourist: false },
-    { id: 7,  row: 1, col: 4, type: 'land',     emoji: '🌉', name: '구봉산 출렁다리', price: 20, line: 2, isTourist: false },
-    { id: 8,  row: 1, col: 5, type: 'festival', emoji: '🎉', name: '진안고원 축제',   sub: '내땅 통행x2', corner: true },
-    { id: 9,  row: 2, col: 5, type: 'land',     emoji: '♨️', name: '진안홍삼스파',   price: 22, line: 3, isTourist: false },
-    { id: 10, row: 3, col: 5, type: 'land',     emoji: '⛰️', name: '마이산 탑영제',   price: 25, line: null, isTourist: true },
-    { id: 11, row: 4, col: 5, type: 'land',     emoji: '🌲', name: '데미샘 휴양림',   price: 24, line: 3, isTourist: false },
-    { id: 12, row: 5, col: 5, type: 'chance',   emoji: '🎁', name: '복불복 찬스',     sub: '찬스카드 8종', corner: true },
-    { id: 13, row: 5, col: 4, type: 'land',     emoji: '🥪', name: '브루레이어스',   price: 28, line: 4, isTourist: false },
-    { id: 14, row: 5, col: 3, type: 'land',     emoji: '🥐', name: '브루 베이커리',   price: 30, line: 4, isTourist: false },
-    { id: 15, row: 5, col: 2, type: 'land',     emoji: '☕', name: '커피브루 본점',   price: 35, line: null, isTourist: true }
+    {
+      id: 0, row: 5, col: 1, type: 'start', emoji: '🏁',
+      shortName: '출발', name: '출발점 (START)', corner: true,
+      story: '한 바퀴를 돌아 지나가거나 도착할 때마다 따뜻한 원두 월급 +30만 원을 받습니다.'
+    },
+    {
+      id: 1, row: 4, col: 1, type: 'land', emoji: '🍎',
+      shortName: '사과밭', name: '진안 사과밭', price: 10, line: 1, isTourist: false,
+      story: '일교차 큰 진안 고원에서 자란 아삭하고 달콤한 꿀사과 농원입니다.'
+    },
+    {
+      id: 2, row: 3, col: 1, type: 'land', emoji: '🍉',
+      shortName: '수박밭', name: '진안 수박밭', price: 12, line: 1, isTourist: false,
+      story: '여름철 시원한 과즙이 가득한 진안 고원 명품 수박 단지입니다.'
+    },
+    {
+      id: 3, row: 2, col: 1, type: 'shuttle', emoji: '🚚',
+      shortName: '부릉셔틀', name: '커피부릉 셔틀',
+      story: '도착 즉시 보드판 위 원하는 칸을 골라 부릉부릉 날아갈 수 있는 특급 셔틀입니다!'
+    },
+    {
+      id: 4, row: 1, col: 1, type: 'island', emoji: '⛄',
+      shortName: '폭설고립', name: '폭설 고립 (무인도)', corner: true,
+      story: '고원의 눈보라에 잠시 발이 묶였습니다. 다음 턴에 보석금(20만)을 내거나 더블로 탈출하세요!'
+    },
+    {
+      id: 5, row: 1, col: 2, type: 'land', emoji: '🌊',
+      shortName: '용담댐', name: '용담댐 · 관광지', price: 16, line: null, isTourist: true,
+      story: '푸른 물결이 반짝이는 진안 대표 호수! 한 번 구매하면 상대가 인수할 수 없는 핵심 관광지입니다.'
+    },
+    {
+      id: 6, row: 1, col: 3, type: 'land', emoji: '🏞️',
+      shortName: '운일암', name: '운일암반일암', price: 18, line: 2, isTourist: false,
+      story: '기암괴석과 맑은 계곡물이 어우러진 시원한 힐링 협곡입니다.'
+    },
+    {
+      id: 7, row: 1, col: 4, type: 'land', emoji: '🌉',
+      shortName: '구봉산', name: '구봉산 출렁다리', price: 20, line: 2, isTourist: false,
+      story: '아홉 봉우리 사이를 아찔하게 가로지르는 진안의 파노라마 전망 명소입니다.'
+    },
+    {
+      id: 8, row: 1, col: 5, type: 'festival', emoji: '🎉',
+      shortName: '고원축제', name: '진안고원 축제', corner: true,
+      story: '신나는 축제가 열립니다! 내 땅 중 한 곳을 골라 통행료를 2배로 끌어올리세요.'
+    },
+    {
+      id: 9, row: 2, col: 5, type: 'land', emoji: '♨️',
+      shortName: '홍삼스파', name: '진안홍삼스파', price: 22, line: 3, isTourist: false,
+      story: '마이산을 바라보며 따뜻한 홍삼 노천탕을 즐기는 프리미엄 스파입니다.'
+    },
+    {
+      id: 10, row: 3, col: 5, type: 'land', emoji: '⛰️',
+      shortName: '마이산', name: '마이산 탑영제 · 관광지', price: 25, line: null, isTourist: true,
+      story: '신비로운 돌탑과 호수가 어우러진 진안의 상징! 상대가 절대 빼앗을 수 없는 관광지 거점입니다.'
+    },
+    {
+      id: 11, row: 4, col: 5, type: 'land', emoji: '🌲',
+      shortName: '데미샘', name: '데미샘 자연휴양림', price: 24, line: 3, isTourist: false,
+      story: '섬진강 발원지의 피톤치드 가득한 숲속 휴양림입니다.'
+    },
+    {
+      id: 12, row: 5, col: 5, type: 'chance', emoji: '🗝️',
+      shortName: '황금열쇠', name: '복불복 황금열쇠', corner: true,
+      story: '판세를 뒤흔드는 8종의 클린 찬스카드 중 1장을 뽑습니다!'
+    },
+    {
+      id: 13, row: 5, col: 4, type: 'land', emoji: '🥪',
+      shortName: '레이어스', name: '브루레이어스', price: 28, line: 4, isTourist: false,
+      story: '갓 구운 수제 브런치와 디저트 향기가 가득한 인기 플래그십 공간입니다.'
+    },
+    {
+      id: 14, row: 5, col: 3, type: 'land', emoji: '🥐',
+      shortName: '베이커리', name: '브루 베이커리', price: 30, line: 4, isTourist: false,
+      story: '겉바속촉 크루아상과 고소한 스페셜티 페어링이 빛나는 베이커리 라운지입니다.'
+    },
+    {
+      id: 15, row: 5, col: 2, type: 'land', emoji: '☕',
+      shortName: '커피브루', name: '커피브루 본점 · 관광지', price: 35, line: null, isTourist: true,
+      story: '진안 로스터리의 자존심이자 최고가 명소! 한 번 점령하면 인수할 수 없는 최강 거점입니다.'
+    }
   ];
 
-  // ================= 클린 찬스카드(복불복) 8종 =================
+  // 클린 찬스카드 8종
   const CHANCE_CARDS = [
     {
       id: 'bonus',
@@ -144,9 +225,9 @@
     },
     {
       id: 'free_pass',
-      icon: '🎫',
+      icon: '🛡️',
       title: '무료 통행권!',
-      desc: '남의 땅에 도착했을 때 통행료 1회를 자동으로 면제받는 티켓을 획득합니다.'
+      desc: '남의 땅에 도착했을 때 통행료 1회를 자동 면제받는 방패 아이템을 획득합니다.'
     },
     {
       id: 'city_change',
@@ -164,7 +245,7 @@
       id: 'hold_festival',
       icon: '🎉',
       title: '진안 축제 개최!',
-      desc: '내 땅 중 1곳을 골라 통행료 2배(🎉x2 축제 배지)를 적용합니다!'
+      desc: '내 땅 중 1곳을 골라 통행료 2배(🎉 FESTIVAL) 효과를 부여합니다!'
     },
     {
       id: 'go_start',
@@ -176,13 +257,13 @@
       id: 'go_island',
       icon: '⛄',
       title: '폭설 고립 이동!',
-      desc: '갑작스러운 폭설 주의보! 폭설 고립(4번) 칸으로 즉시 이동합니다. (다음 턴에 보석금 20만 탈출 또는 더블 도전)'
+      desc: '갑작스러운 폭설 주의보! 폭설 고립(4번) 칸으로 이동합니다. (다음 턴 보석금/더블 선택)'
     },
     {
       id: 'fair_dinner',
       icon: '🍻',
       title: '상생 회식비!',
-      desc: '현재 총자산 1등 플레이어가 나머지 플레이어들에게 각 15만 원씩 회식비를 나눠 줍니다! (1등 현금이 부족하면 가진 만큼만)'
+      desc: '현재 총자산 1등 플레이어가 나머지 플레이어들에게 각 15만 원씩 회식비를 분배합니다!'
     }
   ];
 
@@ -194,6 +275,81 @@
     5: [0, 2, 4, 6, 8],
     6: [0, 2, 3, 5, 6, 8]
   };
+
+  // ================= Web Audio 귀여운 보드게임 효과음 신디사이저 =================
+  const SOUND_STORAGE_KEY = 'coffeebrew_sound_enabled_v1';
+  let soundEnabled = true;
+  try {
+    const savedSnd = localStorage.getItem(SOUND_STORAGE_KEY);
+    if (savedSnd !== null) soundEnabled = savedSnd === '1';
+  } catch (_) {}
+
+  let audioCtx = null;
+
+  function ensureAudioCtx() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration = 0.09, type = 'sine', gainVal = 0.08, delay = 0) {
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+    } catch (_) {}
+  }
+
+  function playSfx(kind) {
+    if (!soundEnabled) return;
+    switch (kind) {
+      case 'tap':
+        playTone(580, 0.06, 'triangle', 0.07);
+        break;
+      case 'step':
+        playTone(480, 0.055, 'sine', 0.06);
+        playTone(680, 0.05, 'sine', 0.05, 0.03);
+        break;
+      case 'buy':
+        playTone(523.25, 0.09, 'triangle', 0.08);
+        playTone(659.25, 0.12, 'triangle', 0.08, 0.07);
+        break;
+      case 'landmark':
+        playTone(523.25, 0.09, 'triangle', 0.09);
+        playTone(659.25, 0.09, 'triangle', 0.09, 0.08);
+        playTone(783.99, 0.16, 'triangle', 0.1, 0.16);
+        break;
+      case 'pay':
+        playTone(300, 0.12, 'sawtooth', 0.06);
+        playTone(210, 0.16, 'sawtooth', 0.06, 0.09);
+        break;
+      case 'chance':
+        playTone(660, 0.08, 'sine', 0.07);
+        playTone(880, 0.14, 'sine', 0.07, 0.08);
+        break;
+      case 'win':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          playTone(f, 0.16, 'triangle', 0.09, idx * 0.09);
+        });
+        break;
+    }
+  }
 
   // ================= 설정 & 클라이언트 ID =================
   const CFG = window.COFFEEBREW_CONFIG || {
@@ -233,15 +389,15 @@
     playerCount: 3,
     slots: [
       { charId: 'squirrel', customName: '' },
-      { charId: 'boar', customName: '' },
-      { charId: 'hanwoo', customName: '' },
-      { charId: 'ginseng', customName: '' }
+      { charId: 'cup', customName: '' },
+      { charId: 'bean', customName: '' },
+      { charId: 'pot', customName: '' }
     ],
     onlineBet: '☕ 아메리카노 쏘기',
     onlineMaxPlayers: 4,
     hostCharId: 'squirrel',
     hostCustomName: '',
-    guestCharId: 'boar',
+    guestCharId: 'cup',
     guestCustomName: ''
   };
 
@@ -253,6 +409,7 @@
   let onlineCtx = {
     roomCode: null,
     hostClientId: null,
+    roomMeta: null,
     version: 0,
     lastFxSeq: 0,
     lastRollSeq: 0,
@@ -261,12 +418,15 @@
   };
 
   let gaugeRAF = null;
-  let gaugeValue = 15;
+  let gaugeValue = 18;
   let gaugeDir = 1;
   let lastFrameTime = 0;
   let boardSelectionResolver = null;
   let confettiRAF = null;
   let toastTimer = null;
+
+  const RECEIPT_IDLE_RESET_MS = 3 * 60 * 1000;
+  let receiptIdleTimer = null;
 
   // ================= DOM 참조 =================
   const el = {
@@ -320,12 +480,16 @@
     leaveWaitingBtn: document.getElementById('leaveWaitingBtn'),
     hostStartOnlineBtn: document.getElementById('hostStartOnlineBtn'),
 
+    // 메인 상단 바 (48px 이하 컴팩트)
     activeBetBadge: document.getElementById('activeBetBadge'),
     turnCounterBadge: document.getElementById('turnCounterBadge'),
     onlineRoomBadge: document.getElementById('onlineRoomBadge'),
+    topMyAssetText: document.getElementById('topMyAssetText'),
+    soundToggleBtn: document.getElementById('soundToggleBtn'),
     backToLobbyBtn: document.getElementById('backToLobbyBtn'),
-    playerHudList: document.getElementById('playerHudList'),
 
+    // 중앙 보드 & 하단 독
+    boardSquareBox: document.getElementById('boardSquareBox'),
     boardGrid: document.getElementById('boardGrid'),
     tokensLayer: document.getElementById('tokensLayer'),
     turnBanner: document.getElementById('turnBanner'),
@@ -337,6 +501,7 @@
     die1: document.getElementById('die1'),
     die2: document.getElementById('die2'),
     diceSumBubble: document.getElementById('diceSumBubble'),
+    playerHudList: document.getElementById('playerHudList'),
     diceControlBox: document.getElementById('diceControlBox'),
     gaugeTrack: document.getElementById('gaugeTrack'),
     gaugeFill: document.getElementById('gaugeFill'),
@@ -346,6 +511,17 @@
     selectPromptText: document.getElementById('selectPromptText'),
     eventTicker: document.getElementById('eventTicker'),
 
+    // 칸 상세 바텀시트
+    tileSheetBackdrop: document.getElementById('tileSheetBackdrop'),
+    tileDetailSheet: document.getElementById('tileDetailSheet'),
+    sheetEmoji: document.getElementById('sheetEmoji'),
+    sheetBadge: document.getElementById('sheetBadge'),
+    sheetTitle: document.getElementById('sheetTitle'),
+    sheetStory: document.getElementById('sheetStory'),
+    sheetStatsGrid: document.getElementById('sheetStatsGrid'),
+    closeTileSheetBtn: document.getElementById('closeTileSheetBtn'),
+
+    // 모달
     actionModal: document.getElementById('actionModal'),
     modalBadge: document.getElementById('modalBadge'),
     modalEmoji: document.getElementById('modalEmoji'),
@@ -396,7 +572,7 @@
   // ================= 공통 계산 & 독점 현황 유틸리티 =================
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  function showToast(message, duration = 2800) {
+  function showToast(message, duration = 2600) {
     if (!el.toastBanner) return;
     el.toastBanner.textContent = message;
     el.toastBanner.classList.remove('hidden');
@@ -444,7 +620,6 @@
     return state.players.findIndex((p) => p.clientId === myClientId);
   }
 
-  // 클린 밸런스 통행료: 기본 1배, 랜드마크 2.5배, 축제 개최 땅 2배 (캐릭터 간 패시브 차이 0%)
   function calculateToll(tile) {
     if (!state || tile.type !== 'land' || tile.owner === null) return 0;
     const baseMult = tile.isLandmark ? 2.5 : 1.0;
@@ -468,7 +643,6 @@
     return p.cash + landValue;
   }
 
-  // 플레이어별 3대 독점 진행도 계산 (라인 독점 / 트리플 독점 / 관광지 독점)
   function getPlayerMonopolyStats(playerIdx) {
     const touristCount = TOURIST_TILE_IDS.filter((id) => state.tiles[id].owner === playerIdx).length;
 
@@ -491,6 +665,11 @@
       }
     });
 
+    const hasImminentWarning =
+      touristCount === TOURIST_TILE_IDS.length - 1 ||
+      occupiedLines === 2 ||
+      bestLineInfo.owned === bestLineInfo.total - 1;
+
     return {
       touristCount,
       touristTotal: TOURIST_TILE_IDS.length,
@@ -498,11 +677,11 @@
       occupiedLineIds,
       tripleTarget: 3,
       completedLine,
-      bestLineInfo
+      bestLineInfo,
+      hasImminentWarning
     };
   }
 
-  // 가중치 기반 거리 조준 주사위 생성 (근거리 2~5 / 중거리 6~8 / 원거리 9~12 + 약간의 오차 변수)
   function rollWeightedDicePair(zone) {
     const bounds = {
       short: [2, 5],
@@ -517,12 +696,9 @@
     for (let d1 = 1; d1 <= 6; d1++) {
       for (let d2 = 1; d2 <= 6; d2++) {
         const s = d1 + d2;
-        let w = 0.35; // 기본 변수 확률
-        if (s >= minSum && s <= maxSum) {
-          w = 6.0; // 조준 구간 높은 가중치
-        } else if (s === minSum - 1 || s === maxSum + 1) {
-          w = 1.8; // ±1칸 인접 오차
-        }
+        let w = 0.35;
+        if (s >= minSum && s <= maxSum) w = 6.0;
+        else if (s === minSum - 1 || s === maxSum + 1) w = 1.8;
         candidates.push({ d1, d2, w });
         totalWeight += w;
       }
@@ -531,9 +707,7 @@
     let pick = Math.random() * totalWeight;
     for (const item of candidates) {
       pick -= item.w;
-      if (pick <= 0) {
-        return [item.d1, item.d2];
-      }
+      if (pick <= 0) return [item.d1, item.d2];
     }
     return [3, 4];
   }
@@ -544,7 +718,113 @@
     return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
   }
 
-  // ================= 세션 저장소 (새로고침 / 화면 꺼짐 복구용) =================
+  // ================= 칸 상세 바텀시트 & 플레이어 상세 바텀시트 =================
+  function openTileDetailSheet(tileId) {
+    if (!state) return;
+    const tile = state.tiles[tileId];
+    if (!tile) return;
+
+    playSfx('tap');
+    el.sheetEmoji.textContent = tile.emoji;
+    el.sheetTitle.textContent = tile.name;
+    el.sheetStory.textContent = tile.story || '';
+
+    if (tile.type === 'land') {
+      const lineObj = COLOR_LINES.find((l) => l.id === tile.line);
+      el.sheetBadge.textContent = tile.isTourist
+        ? '🏝️ 관광지 거점 (인수불가)'
+        : (lineObj ? lineObj.name : '일반 땅');
+
+      const ownerText = tile.owner !== null && state.players[tile.owner]
+        ? `${state.players[tile.owner].tag} ${state.players[tile.owner].name}${tile.isLandmark ? ' (👑랜드마크)' : ''}`
+        : '미소유 (구매 가능)';
+
+      const currentToll = tile.owner !== null ? `${calculateToll(tile)}만 원${tile.isFestival ? ' (🎉x2)' : ''}` : `${tile.price}만 원 (기본)`;
+      const landmarkToll = `${Math.round(tile.price * 2.5)}만 원`;
+      const takeoverText = tile.isTourist
+        ? '🔒 관광지 인수불가'
+        : (tile.isLandmark ? '👑 랜드마크 인수불가' : `${calculateTakeoverCost(tile)}만 원 (1.5배)`);
+
+      el.sheetStatsGrid.innerHTML = `
+        <div class="sheet-stat-box">
+          <span class="sheet-stat-label">현재 소유자</span>
+          <span class="sheet-stat-val">${ownerText}</span>
+        </div>
+        <div class="sheet-stat-box">
+          <span class="sheet-stat-label">기본 땅값</span>
+          <span class="sheet-stat-val">🫘 ${tile.price}만 원</span>
+        </div>
+        <div class="sheet-stat-box">
+          <span class="sheet-stat-label">현재 통행료</span>
+          <span class="sheet-stat-val">💸 ${currentToll}</span>
+        </div>
+        <div class="sheet-stat-box">
+          <span class="sheet-stat-label">인수 / 랜드마크(${landmarkToll})</span>
+          <span class="sheet-stat-val">${takeoverText}</span>
+        </div>
+      `;
+    } else {
+      el.sheetBadge.textContent = tile.corner ? '⭐ 코너 특수칸' : '✨ 스페셜 칸';
+      const ruleSummary = {
+        start: ['보너스 효과', '지나갈 때마다 +30만 원'],
+        shuttle: ['특수 효과', '원하는 칸 즉시 선택 이동'],
+        island: ['탈출 조건', '보석금 20만 원 또는 더블'],
+        festival: ['축제 효과', '내 땅 1곳 통행료 2배'],
+        chance: ['카드 구성', '클린 찬스카드 8종 랜덤']
+      }[tile.type] || ['효과', '특수 이벤트 발동'];
+
+      el.sheetStatsGrid.innerHTML = `
+        <div class="sheet-stat-box" style="grid-column: 1 / -1;">
+          <span class="sheet-stat-label">${ruleSummary[0]}</span>
+          <span class="sheet-stat-val">${ruleSummary[1]}</span>
+        </div>
+      `;
+    }
+
+    el.tileSheetBackdrop.classList.remove('hidden');
+  }
+
+  function openPlayerDetailSheet(playerIdx) {
+    if (!state || !state.players[playerIdx]) return;
+    const p = state.players[playerIdx];
+    const mStats = getPlayerMonopolyStats(playerIdx);
+    const ownedLands = state.tiles.filter((t) => t.type === 'land' && t.owner === playerIdx);
+
+    playSfx('tap');
+    el.sheetEmoji.innerHTML = p.svg;
+    el.sheetBadge.textContent = `${p.tag} 플레이어 상세 현황`;
+    el.sheetTitle.textContent = p.name;
+    el.sheetStory.textContent = ownedLands.length > 0
+      ? `보유 거점: ${ownedLands.map((t) => `${t.shortName}${t.isLandmark ? '👑' : ''}`).join(', ')}`
+      : '아직 보유한 땅이 없습니다.';
+
+    el.sheetStatsGrid.innerHTML = `
+      <div class="sheet-stat-box">
+        <span class="sheet-stat-label">보유 현금 / 총자산</span>
+        <span class="sheet-stat-val">🫘 ${p.cash}만 / 총 ${calculateTotalAssets(playerIdx)}만</span>
+      </div>
+      <div class="sheet-stat-box">
+        <span class="sheet-stat-label">보유 아이템 · 상태</span>
+        <span class="sheet-stat-val">${p.shields > 0 ? `🛡️ 무료통행 x${p.shields}` : '없음'}${p.islandTurns > 0 ? ' · ⛄고립' : ''}</span>
+      </div>
+      <div class="sheet-stat-box">
+        <span class="sheet-stat-label">관광지 독점 진행도</span>
+        <span class="sheet-stat-val">🏝️ ${mStats.touristCount} / ${mStats.touristTotal}곳</span>
+      </div>
+      <div class="sheet-stat-box">
+        <span class="sheet-stat-label">트리플 / 라인 독점</span>
+        <span class="sheet-stat-val">🌈 ${Math.min(3, mStats.occupiedLines)}/3 · 🏁 ${mStats.bestLineInfo.short} ${mStats.bestLineInfo.owned}/${mStats.bestLineInfo.total}</span>
+      </div>
+    `;
+
+    el.tileSheetBackdrop.classList.remove('hidden');
+  }
+
+  function closeTileDetailSheet() {
+    el.tileSheetBackdrop.classList.add('hidden');
+  }
+
+  // ================= 세션 저장소 & Supabase 초기화 =================
   function saveActiveOnlineSession(roomCode) {
     try {
       localStorage.setItem(
@@ -578,7 +858,6 @@
     } catch (_) {}
   }
 
-  // ================= Supabase 초기화 & 연결 관리 =================
   function initSupabaseClient() {
     const creds = CFG.getEffectiveCredentials();
     if (!creds.isConfigured) {
@@ -588,7 +867,7 @@
     }
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
       supabaseClient = null;
-      updateDbStatusUI(false, '🟠 네트워크 오프라인 (로컬 플레이 가능)');
+      updateDbStatusUI(false, '🟠 오프라인 (로컬 플레이 가능)');
       return false;
     }
     try {
@@ -596,12 +875,12 @@
         auth: { persistSession: false },
         realtime: { params: { eventsPerSecond: 20 } }
       });
-      updateDbStatusUI(true, '🟢 온라인 서버 연결 준비됨');
+      updateDbStatusUI(true, '🟢 온라인 서버 연결됨');
       return true;
     } catch (err) {
       console.error('Supabase init error:', err);
       supabaseClient = null;
-      updateDbStatusUI(false, '🟠 DB 연결 설정 오류');
+      updateDbStatusUI(false, '🟠 DB 설정 오류');
       return false;
     }
   }
@@ -635,7 +914,7 @@
     pop.style.left = `${rect.left + rect.width / 2}px`;
     pop.style.top = `${rect.top + rect.height * 0.35 + offsetY}px`;
     el.fxLayer.appendChild(pop);
-    setTimeout(() => pop.remove(), 1400);
+    setTimeout(() => pop.remove(), 1300);
   }
 
   function playSerializedPopup(p) {
@@ -680,7 +959,12 @@
     });
   }
 
-  // ================= 1. 로비 UI (로컬 & 온라인) =================
+  function updateSoundBtnUI() {
+    if (!el.soundToggleBtn) return;
+    el.soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+  }
+
+  // ================= 1. 로비 UI =================
   function renderLobbyPlayerSetup() {
     el.playerSetupList.innerHTML = '';
     for (let i = 0; i < lobbyConfig.playerCount; i++) {
@@ -731,6 +1015,7 @@
 
     el.playerSetupList.querySelectorAll('.char-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
+        playSfx('tap');
         const idx = Number(btn.dataset.slotIdx);
         const targetCharId = btn.dataset.charId;
         const prevCharId = lobbyConfig.slots[idx].charId;
@@ -759,7 +1044,10 @@
     `).join('');
 
     containerEl.querySelectorAll('.char-chip').forEach((btn) => {
-      btn.addEventListener('click', () => onPick(btn.dataset.charId));
+      btn.addEventListener('click', () => {
+        playSfx('tap');
+        onPick(btn.dataset.charId);
+      });
     });
   }
 
@@ -805,9 +1093,8 @@
     el.onlineJoinBox.classList.toggle('hidden', subtab !== 'join');
   }
 
-  // ================= 2. 온라인 방 생성 / 참가 / 대기실 & 실시간 구독 =================
+  // ================= 2. marble_rooms 어댑터 & 온라인 방 관리 =================
   function buildPlayingGameState(lobbyPlayers) {
-    // 모든 플레이어 시작 자금 100만, 동일 스펙 초기화
     const players = lobbyPlayers.map((lp, i) => {
       const ch = getCharacter(lp.charId);
       const theme = PLAYER_THEMES[i];
@@ -849,19 +1136,14 @@
         seq: 1,
         actorClientId: '',
         move: null,
-        teleportPos: null,
         shake: false,
         popups: [],
-        ticker: '☕ 오리지널 클린 밸런스 내기 한판이 시작되었습니다!'
+        ticker: '💡 칸을 터치하면 통행료와 상세 정보를 볼 수 있어요!'
       },
       result: null
     };
   }
 
-  // ================= marble_rooms 테이블 어댑터 =================
-  // marble_rooms 컬럼: room_code, status, game_state(jsonb), updated_at
-  // 방장/내기 종목/최대 인원/버전 같은 방 정보는 game_state._meta 안에 함께 저장한다.
-  // 앱 내부에서는 { room_code, status, host_client_id, bet_title, max_players, version, game_state } 형태로 다룬다.
   function fromDbRow(dbRow) {
     if (!dbRow) return null;
     const rawGs = dbRow.game_state || {};
@@ -939,16 +1221,14 @@
 
       if (error) throw error;
       if (!data) return code;
-
-      const ageMs = Date.now() - new Date(data.updated_at).getTime();
-      if (ageMs > 12 * 60 * 60 * 1000) return code;
+      if (Date.now() - new Date(data.updated_at).getTime() > 12 * 60 * 60 * 1000) return code;
     }
     return String(Math.floor(1000 + Math.random() * 9000));
   }
 
   async function handleCreateOnlineRoom() {
     if (!supabaseClient && !initSupabaseClient()) {
-      showToast('⚠️ 먼저 Supabase DB 키를 설정해 주세요! (로컬 대전은 바로 플레이 가능)');
+      showToast('⚠️ 먼저 온라인 서버 키를 확인해 주세요!');
       el.dbFallbackNotice.classList.remove('hidden');
       return;
     }
@@ -981,23 +1261,22 @@
       };
 
       const data = await dbInsertRoom(payload);
-
       saveActiveOnlineSession(roomCode);
       await connectToOnlineRoom(roomCode, data);
-      showToast(`✨ 방 [${roomCode}] 생성 완료! 친구들을 초대하세요.`);
+      showToast(`✨ 방 [${roomCode}] 생성 완료!`);
     } catch (err) {
       console.error('Create room error:', err);
-      showToast('❌ 방 생성 실패: 테이블(supabase_online_rooms.sql) 실행 여부를 확인해 주세요.');
+      showToast('❌ 방 생성 중 오류가 발생했습니다.');
     } finally {
       el.createRoomBtn.disabled = false;
-      el.createRoomBtn.textContent = '✨ 4자리 방 코드 생성하기';
+      el.createRoomBtn.textContent = '✨ 4자리 방 코드 만들기';
     }
   }
 
   async function handleJoinOnlineRoom(prefilledCode = null, isSilentReconnect = false) {
     if (!supabaseClient && !initSupabaseClient()) {
       if (!isSilentReconnect) {
-        showToast('⚠️ 먼저 Supabase DB 키를 설정해 주세요! (로컬 대전은 바로 플레이 가능)');
+        showToast('⚠️ 먼저 온라인 서버 키를 확인해 주세요!');
         el.dbFallbackNotice.classList.remove('hidden');
       }
       return false;
@@ -1005,7 +1284,7 @@
 
     const code = String(prefilledCode || el.joinRoomCodeInput.value || '').trim();
     if (!/^[0-9]{4}$/.test(code)) {
-      if (!isSilentReconnect) showToast('🔑 숫자 4자리 방 코드를 정확히 입력해 주세요!');
+      if (!isSilentReconnect) showToast('🔑 숫자 4자리 방 코드를 입력해 주세요!');
       return false;
     }
 
@@ -1014,7 +1293,6 @@
 
     try {
       const room = await dbFetchRoom(code);
-
       if (!room) {
         if (isSilentReconnect) clearActiveOnlineSession();
         else showToast(`❌ 방 [${code}]을(를) 찾을 수 없습니다.`);
@@ -1025,13 +1303,10 @@
       const lobbyPlayers = Array.isArray(gs.lobbyPlayers) ? [...gs.lobbyPlayers] : [];
       const inGamePlayers = Array.isArray(gs.players) ? gs.players : [];
 
-      const alreadyInLobby = lobbyPlayers.some((p) => p.clientId === myClientId);
-      const alreadyInGame = inGamePlayers.some((p) => p.clientId === myClientId);
-
-      if (alreadyInLobby || alreadyInGame) {
+      if (lobbyPlayers.some((p) => p.clientId === myClientId) || inGamePlayers.some((p) => p.clientId === myClientId)) {
         saveActiveOnlineSession(code);
         await connectToOnlineRoom(code, room);
-        showToast(`🔄 방 [${code}]에 다시 복귀했습니다!`);
+        showToast(`🔄 방 [${code}]에 복귀했습니다!`);
         return true;
       }
 
@@ -1041,7 +1316,7 @@
       }
 
       if (room.status !== 'waiting') {
-        showToast('⚠️ 이미 게임이 시작되었거나 종료된 방입니다.');
+        showToast('⚠️ 이미 진행 중이거나 종료된 방입니다.');
         return false;
       }
       if (lobbyPlayers.length >= room.max_players) {
@@ -1090,11 +1365,8 @@
       await connectToOnlineRoom(code, updatedRoom);
       broadcastRoomRow(updatedRoom);
 
-      if (autoSwitched) {
-        showToast(`💡 캐릭터가 겹쳐 [${guestChar.name}](으)로 입장했습니다!`);
-      } else {
-        showToast(`🎉 방 [${code}]에 입장했습니다!`);
-      }
+      if (autoSwitched) showToast(`💡 캐릭터 중복으로 [${guestChar.name}](으)로 입장했습니다!`);
+      else showToast(`🎉 방 [${code}]에 입장했습니다!`);
       return true;
     } catch (err) {
       console.error('Join room error:', err);
@@ -1102,7 +1374,7 @@
       return false;
     } finally {
       el.joinRoomBtn.disabled = false;
-      el.joinRoomBtn.textContent = '🚀 방 입장하기';
+      el.joinRoomBtn.textContent = '🚀 대기실 입장하기';
     }
   }
 
@@ -1112,6 +1384,11 @@
     onlineCtx = {
       roomCode,
       hostClientId: initialRow.host_client_id,
+      roomMeta: {
+        hostClientId: initialRow.host_client_id,
+        betTitle: initialRow.bet_title,
+        maxPlayers: initialRow.max_players
+      },
       version: 0,
       lastFxSeq: 0,
       lastRollSeq: 0,
@@ -1197,7 +1474,7 @@
 
     el.waitingBetBadge.textContent = row.bet_title;
     el.waitingRoomCode.textContent = row.room_code;
-    el.waitingCountStatus.textContent = `참가자 ${lobbyPlayers.length} / ${maxP}명 (인원이 다 차거나 방장이 시작하면 즉시 출발!)`;
+    el.waitingCountStatus.textContent = `참가자 ${lobbyPlayers.length} / ${maxP}명`;
 
     const cardsHtml = [];
     for (let i = 0; i < maxP; i++) {
@@ -1216,7 +1493,7 @@
               <div class="waiting-slot-top">
                 <span class="p-tag" style="background:${theme.color}">${theme.label}</span>
                 ${isSlotHost ? '<span class="host-pill">👑 방장</span>' : ''}
-                ${isMe ? '<span class="me-pill">나 (ME)</span>' : ''}
+                ${isMe ? '<span class="me-pill">나</span>' : ''}
               </div>
               <div class="waiting-slot-name">${p.name}</div>
             </div>
@@ -1228,9 +1505,9 @@
             <div class="waiting-slot-avatar">☕</div>
             <div class="waiting-slot-info">
               <div class="waiting-slot-top">
-                <span class="p-tag" style="background:#bfb1a0">${theme.label}</span>
+                <span class="p-tag" style="background:#c4b6a5">${theme.label}</span>
               </div>
-              <div class="waiting-slot-name">참가자 대기 중...</div>
+              <div class="waiting-slot-name">대기 중...</div>
             </div>
           </div>
         `);
@@ -1250,16 +1527,19 @@
           type="button"
           class="char-chip ${isMine ? 'active' : ''}"
           data-char-id="${ch.id}"
-          ${disabled ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}
+          ${disabled ? 'disabled style="opacity:0.38;cursor:not-allowed"' : ''}
         >
           <span class="char-emoji">${ch.svg}</span>
-          <span class="char-label">${ch.name}${disabled ? '(사용중)' : ''}</span>
+          <span class="char-label">${ch.name}</span>
         </button>
       `;
     }).join('');
 
     el.waitingCharSwitch.querySelectorAll('.char-chip:not(:disabled)').forEach((btn) => {
-      btn.addEventListener('click', () => handleChangeMyWaitingCharacter(row, btn.dataset.charId));
+      btn.addEventListener('click', () => {
+        playSfx('tap');
+        handleChangeMyWaitingCharacter(row, btn.dataset.charId);
+      });
     });
 
     if (isHost) {
@@ -1268,8 +1548,8 @@
       const canStart = lobbyPlayers.length >= 2;
       el.hostStartOnlineBtn.disabled = !canStart;
       el.hostStartOnlineBtn.textContent = canStart
-        ? `🎲 게임 시작하기 (${lobbyPlayers.length}인 출발!)`
-        : '⏳ 최소 2명 이상 모여야 시작 가능';
+        ? `🎲 게임 시작하기 (${lobbyPlayers.length}인)`
+        : '⏳ 최소 2인 대기 중';
     } else {
       el.hostStartOnlineBtn.classList.add('hidden');
       el.guestWaitingMsg.classList.remove('hidden');
@@ -1288,26 +1568,20 @@
     const newChar = getCharacter(newCharId);
     const updatedName = lobbyPlayers[meIdx].name === prevDefaultName ? newChar.name : lobbyPlayers[meIdx].name;
 
-    lobbyPlayers[meIdx] = {
-      ...lobbyPlayers[meIdx],
-      charId: newCharId,
-      name: updatedName
-    };
+    lobbyPlayers[meIdx] = { ...lobbyPlayers[meIdx], charId: newCharId, name: updatedName };
 
-    let data = null;
     try {
-      data = await dbUpdateRoom({
+      const data = await dbUpdateRoom({
         ...latestRow,
         version: Number(latestRow.version || 1) + 1,
         game_state: { ...gs, lobbyPlayers }
       });
+      if (data) {
+        enqueueRoomRowUpdate(data, false);
+        broadcastRoomRow(data);
+      }
     } catch (err) {
       console.error('Character change error:', err);
-    }
-
-    if (data) {
-      enqueueRoomRowUpdate(data, false);
-      broadcastRoomRow(data);
     }
   }
 
@@ -1316,7 +1590,6 @@
     el.hostStartOnlineBtn.disabled = true;
     try {
       const room = await dbFetchRoom(onlineCtx.roomCode);
-
       if (!room) return;
       const lobbyPlayers = (room.game_state && room.game_state.lobbyPlayers) || [];
       if (lobbyPlayers.length < 2) {
@@ -1346,7 +1619,6 @@
     if (supabaseClient && code) {
       try {
         const room = await dbFetchRoom(code);
-
         if (room && room.status === 'waiting') {
           const gs = room.game_state || {};
           const remaining = (gs.lobbyPlayers || []).filter((p) => p.clientId !== myClientId);
@@ -1453,6 +1725,16 @@
     };
   }
 
+  function buildCurrentRoomMetaRow() {
+    const meta = onlineCtx.roomMeta || {};
+    return {
+      room_code: onlineCtx.roomCode,
+      host_client_id: meta.hostClientId || (state && state.hostClientId) || '',
+      bet_title: meta.betTitle || (state && state.betTitle) || '☕ 아메리카노 쏘기',
+      max_players: meta.maxPlayers || (state && state.players ? state.players.length : 4)
+    };
+  }
+
   async function pushOnlineGameState(fxPatch = {}, statusOverride = null) {
     if (!isOnlineMode() || !supabaseClient || !onlineCtx.roomCode) return;
 
@@ -1471,33 +1753,20 @@
     const nextStatus = statusOverride || (state.turnStage === 'GAME_OVER' ? 'finished' : 'playing');
     const serialized = serializeRuntimeStateForDb();
 
-    let data = null;
     try {
-      data = await dbUpdateRoom({
+      const data = await dbUpdateRoom({
         ...buildCurrentRoomMetaRow(),
         status: nextStatus,
         version: onlineCtx.version,
         game_state: serialized
       });
+      if (data) {
+        onlineCtx.version = Math.max(onlineCtx.version, Number(data.version));
+        broadcastRoomRow(data);
+      }
     } catch (error) {
       console.error('pushOnlineGameState error:', error);
-      return;
     }
-    if (data) {
-      onlineCtx.version = Math.max(onlineCtx.version, Number(data.version));
-      broadcastRoomRow(data);
-    }
-  }
-
-  // 현재 방의 메타 정보(방장 / 내기 종목 / 최대 인원)로 앱 형식 행 뼈대를 만든다.
-  function buildCurrentRoomMetaRow() {
-    const meta = onlineCtx.roomMeta || {};
-    return {
-      room_code: onlineCtx.roomCode,
-      host_client_id: meta.hostClientId || (state && state.hostClientId) || '',
-      bet_title: meta.betTitle || (state && state.betTitle) || '☕ 아메리카노 쏘기',
-      max_players: meta.maxPlayers || (state && state.players ? state.players.length : 4)
-    };
   }
 
   async function applyOnlineRoomRow(row, isInitialRestore = false) {
@@ -1519,6 +1788,7 @@
       el.receiptModal.classList.add('hidden');
       el.actionModal.classList.add('hidden');
       el.chanceModal.classList.add('hidden');
+      closeTileDetailSheet();
       showScreen('waiting');
       renderWaitingRoom(row);
       return;
@@ -1539,6 +1809,7 @@
       el.receiptModal.classList.add('hidden');
       el.actionModal.classList.add('hidden');
       el.chanceModal.classList.add('hidden');
+      closeTileDetailSheet();
 
       state = nextState;
       onlineCtx.lastFxSeq = incomingFx.seq || 0;
@@ -1559,7 +1830,6 @@
       return;
     }
 
-    // 관전자 화면 실시간 주사위/이동 애니메이션 재생
     if (isRemoteActor && !isInitialRestore) {
       if ((incomingDice.rollSeq || 0) > onlineCtx.lastRollSeq) {
         onlineCtx.lastRollSeq = incomingDice.rollSeq;
@@ -1588,6 +1858,7 @@
           for (let s = 1; s <= incomingFx.move.steps; s++) {
             mPlayer.pos = (mPlayer.pos + 1) % 16;
             state.activeTileLanding = mPlayer.pos;
+            playSfx('step');
             if (tokenEl) {
               tokenEl.classList.remove('hopping');
               void tokenEl.offsetWidth;
@@ -1596,9 +1867,9 @@
             positionAllTokens();
             updateBoardTilesUI();
             if (mPlayer.pos === 0) {
-              spawnFloatingText(getTileEl(0), '🏁 월급 +30만!', 'plus');
+              spawnFloatingText(getTileEl(0), '🏁 +30만!', 'plus');
             }
-            await sleep(170);
+            await sleep(165);
           }
         }
       }
@@ -1634,6 +1905,7 @@
     if (state.turnStage === 'GAME_OVER' || state.result) {
       state.phase = 'GAME_OVER';
       stopGaugeLoop();
+      el.rollActionBtn.classList.remove('pulse-ready');
       showReceiptScreen(state.result);
       return;
     }
@@ -1643,8 +1915,8 @@
 
     el.turnAvatar.innerHTML = currentP.svg;
     el.turnTitle.textContent = state.isExtraDoubleTurn
-      ? `🔥 ${currentP.tag} ${currentP.name} 한 번 더! (${state.consecutiveDoubles}연속 더블)`
-      : `${currentP.tag} ${currentP.name}의 차례`;
+      ? `🔥 ${currentP.name} 한 번 더!`
+      : `${currentP.tag} ${currentP.name} 차례`;
     el.doubleBadge.classList.toggle('hidden', !state.isExtraDoubleTurn);
 
     if (!isMyTurn()) {
@@ -1656,20 +1928,21 @@
       el.diceControlBox.classList.remove('hidden');
       el.gaugeTrack.classList.add('gauge-locked');
       el.rollActionBtn.disabled = true;
+      el.rollActionBtn.classList.remove('pulse-ready');
       el.rollActionBtn.textContent = `⏳ ${getCharacter(currentP.charId).name}님이 진행 중입니다...`;
 
       const stageDescriptions = {
-        READY_ROLL: `${currentP.name}님이 거리 조준 게이지를 맞추는 중입니다...`,
-        SELECT_FESTIVAL: `🎉 ${currentP.name}님이 진안 축제 개최 땅을 고르는 중입니다...`,
-        SELECT_CITY_SWAP: `🔄 ${currentP.name}님이 도시 체인지 맞교환 땅을 고르는 중입니다...`,
+        READY_ROLL: `${currentP.name}님이 주사위 게이지를 조준 중입니다...`,
+        SELECT_FESTIVAL: `🎉 ${currentP.name}님이 축제 땅을 고르는 중입니다...`,
+        SELECT_CITY_SWAP: `🔄 ${currentP.name}님이 교환할 땅을 고르는 중입니다...`,
         SELECT_FORCED_SALE: `🏦 ${currentP.name}님이 매각할 땅을 고르는 중입니다...`,
-        DECIDE_BUY: `🏠 ${currentP.name}님이 토지 구매 여부를 선택 중입니다...`,
-        DECIDE_TAKEOVER: `⚔️ ${currentP.name}님이 일반 땅 인수 여부를 선택 중입니다...`,
-        CHANCE_REVEAL: `🗝️ ${currentP.name}님이 복불복 찬스카드를 확인 중입니다...`,
-        SELECT_SHUTTLE: `🚚 ${currentP.name}님이 커피부릉 셔틀로 이동할 칸을 고르는 중입니다...`,
-        DECIDE_ISLAND: `⛄ ${currentP.name}님이 폭설 고립 탈출 방법(보석금 / 더블)을 고르는 중입니다...`
+        DECIDE_BUY: `🏠 ${currentP.name}님이 땅 구매를 고민 중입니다...`,
+        DECIDE_TAKEOVER: `⚔️ ${currentP.name}님이 땅 인수를 고민 중입니다...`,
+        CHANCE_REVEAL: `🗝️ ${currentP.name}님이 황금열쇠를 확인 중입니다...`,
+        SELECT_SHUTTLE: `🚚 ${currentP.name}님이 셔틀 이동 칸을 고르는 중입니다...`,
+        DECIDE_ISLAND: `⛄ ${currentP.name}님이 폭설 탈출 방법을 고르는 중입니다...`
       };
-      el.turnSubtext.textContent = stageDescriptions[state.turnStage] || `${currentP.name}님이 턴을 진행 중입니다...`;
+      el.turnSubtext.textContent = stageDescriptions[state.turnStage] || `${currentP.name}님이 진행 중입니다...`;
       return;
     }
 
@@ -1691,15 +1964,15 @@
       const pd = state.pendingData || {};
       const wasDouble = Boolean(pd.isDouble);
 
-      if (state.turnStage === 'SELECT_FESTIVAL') {
-        await executeFestivalChoice(player);
-        await finishTurnAfterArrival(player, wasDouble, false);
-        return;
-      }
       if (state.turnStage === 'SELECT_SHUTTLE') {
         await executeShuttleMove(player, wasDouble);
         if (!state || state.phase === 'GAME_OVER') return;
         await finishTurnAfterArrival(player, wasDouble, player.pos === 4);
+        return;
+      }
+      if (state.turnStage === 'SELECT_FESTIVAL') {
+        await executeFestivalChoice(player);
+        await finishTurnAfterArrival(player, wasDouble, false);
         return;
       }
       if (state.turnStage === 'SELECT_FORCED_SALE') {
@@ -1733,18 +2006,28 @@
     }
   }
 
-  // ================= 4. 로컬 & 온라인 공용 보드 렌더링 =================
+  // ================= 4. 컴팩트 보드판 & 상단바 & 하단 독 렌더링 =================
   function setupGameTopHeader() {
-    el.activeBetBadge.textContent = state.betTitle;
+    const shortBet = state.betTitle.replace(' 쏘기', '').replace(' 내기', '');
+    el.activeBetBadge.textContent = shortBet;
     if (state.mode === 'online') {
-      const myIdx = getMyPlayerIdx();
-      const myTag = myIdx >= 0 ? state.players[myIdx].tag : '관전';
-      el.onlineRoomBadge.textContent = `🌐 방 ${state.roomCode} · 나: ${myTag}`;
+      el.onlineRoomBadge.textContent = `🌐 ${state.roomCode}`;
       el.onlineRoomBadge.classList.remove('hidden');
-      el.backToLobbyBtn.textContent = '🚪 나가기';
     } else {
       el.onlineRoomBadge.classList.add('hidden');
-      el.backToLobbyBtn.textContent = '🏠 로비';
+    }
+    updateTopAssetBadge();
+  }
+
+  function updateTopAssetBadge() {
+    if (!state || !el.topMyAssetText) return;
+    if (state.mode === 'online') {
+      const myIdx = getMyPlayerIdx();
+      const targetP = myIdx >= 0 ? state.players[myIdx] : state.players[state.currentIdx];
+      if (targetP) el.topMyAssetText.textContent = `${targetP.cash}만`;
+    } else {
+      const curP = state.players[state.currentIdx];
+      if (curP) el.topMyAssetText.textContent = `${curP.tag} ${curP.cash}만`;
     }
   }
 
@@ -1756,6 +2039,7 @@
     el.actionModal.classList.add('hidden');
     el.chanceModal.classList.add('hidden');
     el.confirmModal.classList.add('hidden');
+    closeTileDetailSheet();
 
     const players = [];
     for (let i = 0; i < lobbyConfig.playerCount; i++) {
@@ -1816,6 +2100,7 @@
     });
   }
 
+  // 다이어트된 아기자기한 타일 렌더링 (아이콘 + 2~4글자 이름 + 소유자 컬러띠 + 건물 컵/별 단계)
   function renderBoardTiles() {
     el.boardGrid.querySelectorAll('.board-tile').forEach((node) => node.remove());
 
@@ -1833,41 +2118,24 @@
       div.style.gridRow = String(tile.row);
       div.style.gridColumn = String(tile.col);
 
-      if (tile.type === 'land') {
-        const lineBadgeHtml = tile.isTourist
-          ? '<span class="tile-line-pill tourist">🏝️관광지</span>'
-          : `<span class="tile-line-pill l${tile.line}">${tile.line}라인</span>`;
-
-        div.innerHTML = `
-          <div class="tile-owner-bar">
-            <span class="tile-owner-name">${tile.isTourist ? '명소(인수불가)' : '빈 땅'}</span>
-            <span class="tile-building"></span>
-          </div>
-          ${lineBadgeHtml}
-          <span class="tile-Festival-tag hidden">🎉FESTIVAL</span>
-          <div class="tile-icon-wrap">
-            <span class="tile-emoji">${tile.emoji}</span>
-          </div>
-          <div class="tile-name">${tile.name}</div>
-          <div class="tile-price">땅 ${tile.price}만</div>
-        `;
-      } else {
-        div.innerHTML = `
-          <span class="tile-num">${tile.id}</span>
-          <div class="tile-icon-wrap">
-            <span class="tile-emoji">${tile.emoji}</span>
-          </div>
-          <div class="tile-name">${tile.name}</div>
-          <div class="tile-price">${tile.sub || ''}</div>
-        `;
-      }
+      div.innerHTML = `
+        <div class="tile-owner-ribbon"></div>
+        <span class="tile-fest-dot hidden" title="축제 통행료 2배">🎉</span>
+        <div class="tile-emoji">${tile.emoji}</div>
+        <div class="tile-short-name">${tile.shortName}</div>
+        <div class="tile-tier-stars"></div>
+      `;
 
       div.addEventListener('click', () => {
         if (state && state.phase === 'SELECT_TILE' && isMyTurn() && boardSelectionResolver) {
           if (div.classList.contains('tile-selectable')) {
+            playSfx('tap');
             boardSelectionResolver(tile.id);
           }
+          return;
         }
+        // 평상시 칸을 터치하면 깔끔한 하단 상세 바텀시트 오픈!
+        openTileDetailSheet(tile.id);
       });
 
       el.boardGrid.appendChild(div);
@@ -1881,96 +2149,93 @@
       if (!div) return;
       div.classList.toggle('active-landing', state.activeTileLanding === tile.id);
 
-      if (tile.type === 'land') {
-        const ownerBarName = div.querySelector('.tile-owner-name');
-        const buildingSpan = div.querySelector('.tile-building');
-        const priceSpan = div.querySelector('.tile-price');
-        const festTag = div.querySelector('.tile-Festival-tag');
+      const festDot = div.querySelector('.tile-fest-dot');
+      const tierEl = div.querySelector('.tile-tier-stars');
 
+      if (tile.type === 'land') {
         if (tile.owner !== null && state.players[tile.owner]) {
           const owner = state.players[tile.owner];
           div.classList.add('owned-tile');
           div.style.setProperty('--owner-color', owner.color);
           div.style.setProperty('--owner-soft', owner.soft);
-          ownerBarName.textContent = tile.isTourist ? `${owner.tag} 🔒` : `${owner.tag}`;
-          buildingSpan.textContent = tile.isLandmark ? '👑' : (tile.isTourist ? '🏝️' : '🏠');
-          priceSpan.textContent = `통행 ${calculateToll(tile)}만`;
+
+          // 건물 단계 (별/컵 1~3개 직관 표시)
+          if (tile.isLandmark) {
+            tierEl.textContent = '👑⭐⭐⭐';
+          } else if (tile.isTourist) {
+            tierEl.textContent = '🏝️⭐⭐';
+          } else {
+            tierEl.textContent = '☕⭐';
+          }
         } else {
           div.classList.remove('owned-tile');
           div.style.removeProperty('--owner-color');
           div.style.removeProperty('--owner-soft');
-          ownerBarName.textContent = tile.isTourist ? '명소(인수불가)' : '빈 땅';
-          buildingSpan.textContent = '';
-          priceSpan.textContent = `땅 ${tile.price}만`;
+          tierEl.textContent = tile.isTourist ? '🏝️명소' : '';
         }
-
-        festTag.classList.toggle('hidden', !tile.isFestival);
+        festDot.classList.toggle('hidden', !tile.isFestival);
+      } else {
+        const cornerHints = {
+          start: '+30만',
+          shuttle: '즉시이동',
+          island: '휴식',
+          festival: 'x2배',
+          chance: '찬스'
+        };
+        tierEl.textContent = cornerHints[tile.type] || '';
       }
     });
   }
 
-  // 플레이어 현황판 + 실시간 독점 진행도(관광지 2/3, 트리플 2/3, 라인 1/2) 표시
+  // 하단 독 4인 미니 프로필 뱃지 렌더링 (터치 시 상세 독점/보유 현황 시트 표시)
   function renderPlayerHuds() {
     if (!state) return;
     el.turnCounterBadge.textContent = `${state.turnCount}턴`;
+    updateTopAssetBadge();
+
     const myIdx = getMyPlayerIdx();
 
     el.playerHudList.innerHTML = state.players.map((p, idx) => {
-      const landCount = state.tiles.filter((t) => t.type === 'land' && t.owner === idx).length;
-      const landmarkCount = state.tiles.filter((t) => t.type === 'land' && t.owner === idx && t.isLandmark).length;
       const isActive = idx === state.currentIdx;
       const isMe = state.mode === 'online' && idx === myIdx;
       const mStats = getPlayerMonopolyStats(idx);
 
-      const statusBadges = [];
-      if (isMe) statusBadges.push('<span class="me-pill">나</span>');
-      if (p.shields > 0) statusBadges.push(`<span class="status-pill shield">🛡️ 무료통행권 x${p.shields}</span>`);
-      if (p.islandTurns > 0) statusBadges.push('<span class="status-pill island">⛄ 고립중</span>');
-
-      // 독점 진행도 배지 3종
-      const touristImminent = mStats.touristCount === mStats.touristTotal - 1;
-      const tripleImminent = mStats.occupiedLines === mStats.tripleTarget - 1;
-      const lineImminent = mStats.bestLineInfo.owned === mStats.bestLineInfo.total - 1;
-
-      const monoHtml = `
-        <div class="monopoly-tracker">
-          <span class="mono-chip ${touristImminent ? 'imminent' : ''}">
-            🏝️관광지 ${mStats.touristCount}/${mStats.touristTotal}${touristImminent ? '⚠️' : ''}
-          </span>
-          <span class="mono-chip ${tripleImminent ? 'imminent' : ''}">
-            🌈트리플 ${Math.min(3, mStats.occupiedLines)}/3${tripleImminent ? '⚠️' : ''}
-          </span>
-          <span class="mono-chip ${lineImminent ? 'imminent' : ''}">
-            🏁${mStats.bestLineInfo.short} ${mStats.bestLineInfo.owned}/${mStats.bestLineInfo.total}${lineImminent ? '⚠️' : ''}
-          </span>
-          ${mStats.occupiedLineIds.length > 0
-            ? `<span class="mono-chip">📍점령 ${mStats.occupiedLineIds.join('·')}라인</span>`
-            : ''}
-        </div>
-      `;
+      let cornerPill = '';
+      if (mStats.hasImminentWarning) {
+        cornerPill = '<span class="mini-alert-dot">⚠️독점임박</span>';
+      } else if (p.shields > 0) {
+        cornerPill = `<span class="mini-alert-dot">🛡️x${p.shields}</span>`;
+      } else if (p.islandTurns > 0) {
+        cornerPill = '<span class="mini-alert-dot">⛄</span>';
+      }
 
       return `
         <div
           class="player-hud-card ${isActive ? 'active-turn' : ''}"
           data-player-idx="${idx}"
           style="--p-color:${p.color}; --p-soft:${p.soft}"
+          title="터치하여 보유 땅·독점 진행도 보기"
         >
-          <div class="hud-avatar-box">
+          ${cornerPill}
+          <div class="mini-avatar-wrap">
             ${p.svg}
-            <span class="hud-turn-dot">${p.tag}</span>
+            <span class="mini-p-dot">${p.tag}</span>
           </div>
-          <div class="hud-main">
-            <div class="hud-name-row">
-              <span class="hud-name">${p.name}</span>
-              <span class="hud-land-count">🏠 ${landCount}${landmarkCount > 0 ? ` · 👑${landmarkCount}` : ''}</span>
+          <div class="mini-info">
+            <div class="mini-name-line">
+              <span class="mini-name">${isMe ? `나·${p.name}` : p.name}</span>
             </div>
-            <div class="hud-cash ${p.cash <= 25 ? 'low-cash' : ''}">${formatMoney(p.cash)}</div>
-            ${monoHtml}
-            ${statusBadges.length ? `<div class="hud-badges">${statusBadges.join('')}</div>` : ''}
+            <div class="mini-cash ${p.cash <= 25 ? 'low-cash' : ''}">🫘 ${p.cash}만</div>
           </div>
         </div>
       `;
     }).join('');
+
+    el.playerHudList.querySelectorAll('.player-hud-card').forEach((cardEl) => {
+      cardEl.addEventListener('click', () => {
+        openPlayerDetailSheet(Number(cardEl.dataset.playerIdx));
+      });
+    });
   }
 
   function renderTokens(recreate = false) {
@@ -2006,9 +2271,9 @@
 
     const multiOffsets = {
       1: [[0, 0]],
-      2: [[-10, 4], [10, 4]],
-      3: [[-11, -5], [11, -5], [0, 10]],
-      4: [[-11, -7], [11, -7], [-11, 10], [11, 10]]
+      2: [[-8, 3], [8, 3]],
+      3: [[-9, -4], [9, -4], [0, 8]],
+      4: [[-9, -6], [9, -6], [-9, 8], [9, 8]]
     };
 
     Object.entries(groups).forEach(([tileIdStr, pList]) => {
@@ -2029,7 +2294,7 @@
     });
   }
 
-  // ================= 5. 3구간 거리 조준 게이지 & 3연속 더블 처리 =================
+  // ================= 5. 거리 조준 게이지 & 펄스 주사위 컨트롤 =================
   function startGaugeLoop() {
     stopGaugeLoop();
     lastFrameTime = performance.now();
@@ -2037,12 +2302,12 @@
     const tick = (now) => {
       const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
       lastFrameTime = now;
-      gaugeValue += gaugeDir * 142 * dt;
-      if (gaugeValue >= 97) {
-        gaugeValue = 97;
+      gaugeValue += gaugeDir * 140 * dt;
+      if (gaugeValue >= 96) {
+        gaugeValue = 96;
         gaugeDir = -1;
-      } else if (gaugeValue <= 3) {
-        gaugeValue = 3;
+      } else if (gaugeValue <= 4) {
+        gaugeValue = 4;
         gaugeDir = 1;
       }
       el.gaugeFill.style.width = `${gaugeValue}%`;
@@ -2071,8 +2336,8 @@
 
     el.turnAvatar.innerHTML = player.svg;
     el.turnTitle.textContent = isExtraDoubleTurn
-      ? `🔥 ${player.tag} ${player.name} 한 번 더! (${state.consecutiveDoubles}연속 더블)`
-      : `${player.tag} ${player.name}의 차례`;
+      ? `🔥 ${player.name} 한 번 더!`
+      : `${player.tag} ${player.name} 차례`;
     el.doubleBadge.classList.toggle('hidden', !isExtraDoubleTurn);
     el.diceSumBubble.classList.add('hidden');
 
@@ -2081,14 +2346,14 @@
       return;
     }
 
-    // 폭설 고립 상태로 턴 시작: [보석금 20만 내고 바로 출발] 또는 [더블 노리기(실패 시 1턴 휴식)] 선택
+    // 폭설 고립 보석금(20만) vs 더블 노리기 선택
     if (player.islandTurns > 0) {
       onlineCtx.isBusyActing = true;
       try {
         state.turnStage = 'DECIDE_ISLAND';
         if (isOnlineMode()) {
           await pushOnlineGameState({
-            ticker: `⛄ ${player.name}님이 폭설 고립 탈출 방법을 고르는 중입니다...`
+            ticker: `⛄ ${player.name}님이 폭설 탈출 방법을 선택 중입니다...`
           });
         }
 
@@ -2098,13 +2363,13 @@
           emoji: '⛄',
           title: '어떻게 탈출할까요?',
           desc: canPayBail
-            ? `보석금 ${ISLAND_BAIL}만 원을 내고 바로 주사위를 굴리거나, 더블을 노려 무료 탈출을 시도하세요. (더블 실패 시 이번 턴은 휴식)`
-            : `보석금(${ISLAND_BAIL}만 원)이 부족합니다. 더블을 노려 탈출을 시도하세요. (실패 시 이번 턴은 휴식)`,
+            ? `보석금 ${ISLAND_BAIL}만 원을 내고 바로 출발하거나, 주사위 더블에 도전하세요!`
+            : `보석금(${ISLAND_BAIL}만 원)이 부족합니다. 더블을 노려 탈출에 도전하세요!`,
           rows: [
             ['보석금', `${ISLAND_BAIL}만 원`],
-            ['내 보유 현금', `${player.cash}만 원`]
+            ['보유 원두', `${player.cash}만 원`]
           ],
-          primaryText: canPayBail ? `💸 보석금 내고 출발` : '보석금 부족',
+          primaryText: canPayBail ? '💸 20만 내고 출발' : '보석금 부족',
           primaryDisabled: !canPayBail,
           secondaryText: '🎲 더블 노리기'
         });
@@ -2114,13 +2379,14 @@
         if (payBail && canPayBail) {
           player.cash -= ISLAND_BAIL;
           player.islandTurns = 0;
+          playSfx('pay');
           renderPlayerHuds();
-          const bailMsg = `💸 ${player.name}님이 보석금 ${ISLAND_BAIL}만 원을 내고 폭설 고립에서 탈출했습니다!`;
+          const bailMsg = `💸 ${player.name}님이 보석금 ${ISLAND_BAIL}만 원으로 즉시 탈출했습니다!`;
           const popups = [
-            { targetType: 'tile', targetId: 4, text: '💸 보석금 탈출!', variant: 'special' },
+            { targetType: 'tile', targetId: 4, text: '💸 탈출!', variant: 'special' },
             { targetType: 'player', targetId: player.idx, text: `-${ISLAND_BAIL}만`, variant: 'minus' }
           ];
-          spawnFloatingText(getTileEl(4), '💸 보석금 탈출!', 'special');
+          spawnFloatingText(getTileEl(4), '💸 탈출!', 'special');
           spawnFloatingText(getPlayerCardEl(player.idx), `-${ISLAND_BAIL}만`, 'minus');
           setTicker(bailMsg);
           if (isOnlineMode()) {
@@ -2136,17 +2402,14 @@
     el.diceControlBox.classList.remove('hidden');
     el.boardSelectPrompt.classList.add('hidden');
     el.rollActionBtn.disabled = false;
+    el.rollActionBtn.classList.add('pulse-ready');
 
     if (player.islandTurns > 0) {
-      el.turnSubtext.textContent = '⛄ 폭설 고립 중! 더블이 나오면 즉시 탈출합니다!';
-      el.rollActionBtn.textContent = '⛄ 탈출 주사위 STOP!';
-      setTicker(`⛄ ${player.name}님 고립 중! 더블을 노려보세요!`);
+      el.turnSubtext.textContent = '더블이 나오면 폭설에서 즉시 탈출해요!';
+      el.rollActionBtn.textContent = '🎲 탈출 주사위 굴리기!';
     } else {
-      el.turnSubtext.textContent = '원하는 거리 구간(근 2~5 / 중 6~8 / 원 9~12)에서 STOP!';
-      el.rollActionBtn.textContent = '🎯 거리 조준 STOP!';
-      if (!isExtraDoubleTurn) {
-        setTicker(`🎲 ${player.tag} ${player.name}님, 파워 게이지 구간에 맞춰 멈춰주세요!`);
-      }
+      el.turnSubtext.textContent = '원하는 거리 구간에 맞춰 버튼을 누르세요!';
+      el.rollActionBtn.textContent = '🎲 주사위 굴리기!';
     }
 
     state.turnStage = 'READY_ROLL';
@@ -2160,24 +2423,25 @@
     onlineCtx.isBusyActing = true;
     stopGaugeLoop();
     el.rollActionBtn.disabled = true;
+    el.rollActionBtn.classList.remove('pulse-ready');
+    playSfx('tap');
 
     try {
       const player = state.players[state.currentIdx];
 
-      // 3구간 거리 조준 판정 (0~33.3%: 근거리 / 33.3~66.7%: 중거리 / 66.7~100%: 원거리)
       let aimZone = 'mid';
-      let aimLabel = '🎯 중거리(6~8) 조준!';
+      let aimLabel = '중거리(6~8)';
       if (gaugeValue < 33.34) {
         aimZone = 'short';
-        aimLabel = '🎯 근거리(2~5) 조준!';
-        spawnFloatingText(el.gaugeTrack, aimLabel, 'plus');
+        aimLabel = '근거리(2~5)';
+        spawnFloatingText(el.gaugeTrack, '🎯 근거리!', 'plus');
       } else if (gaugeValue < 66.67) {
         aimZone = 'mid';
-        spawnFloatingText(el.gaugeTrack, aimLabel, 'special');
+        spawnFloatingText(el.gaugeTrack, '🎯 중거리!', 'special');
       } else {
         aimZone = 'long';
-        aimLabel = '🎯 원거리(9~12) 조준!';
-        spawnFloatingText(el.gaugeTrack, aimLabel, 'special');
+        aimLabel = '원거리(9~12)';
+        spawnFloatingText(el.gaugeTrack, '🎯 원거리!', 'special');
       }
 
       const [d1, d2] = rollWeightedDicePair(aimZone);
@@ -2198,10 +2462,10 @@
       el.doubleBadge.classList.add('hidden');
       el.diceSumBubble.classList.add('hidden');
 
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 6; i++) {
         renderDieFace(el.die1, Math.floor(Math.random() * 6) + 1);
         renderDieFace(el.die2, Math.floor(Math.random() * 6) + 1);
-        await sleep(58);
+        await sleep(56);
       }
 
       el.die1.classList.remove('rolling');
@@ -2214,29 +2478,28 @@
 
       if (isDouble) {
         el.doubleBadge.classList.remove('hidden');
-        spawnFloatingText(el.die1, '✨ 더블!', 'special');
+        spawnFloatingText(el.die1, '✨ DOUBLE!', 'special');
       }
 
-      await sleep(280);
+      await sleep(260);
 
-      // [폭설 고립 상태 처리]
       if (player.islandTurns > 0) {
         if (isDouble) {
           player.islandTurns = 0;
           renderPlayerHuds();
-          const msg = `🔥 더블(${d1},${d2})! ${player.name}님이 폭설 고립에서 즉시 탈출합니다!`;
+          const msg = `🔥 더블(${d1},${d2})! ${player.name}님이 폭설에서 탈출합니다!`;
           setTicker(msg);
-          spawnFloatingText(getTileEl(player.pos), '⛄ 탈출 성공!', 'plus');
+          spawnFloatingText(getTileEl(player.pos), '⛄ 탈출!', 'plus');
 
           const fromPos = player.pos;
-          await sleep(320);
+          await sleep(280);
           await movePlayerSteps(player, sum);
           if (!state || state.phase === 'GAME_OVER') return;
 
           if (isOnlineMode()) {
             await pushOnlineGameState({
               move: { playerIdx: player.idx, fromPos, steps: sum },
-              popups: [{ targetType: 'tile', targetId: fromPos, text: '⛄ 탈출 성공!', variant: 'plus' }],
+              popups: [{ targetType: 'tile', targetId: fromPos, text: '⛄ 탈출!', variant: 'plus' }],
               ticker: msg
             });
           }
@@ -2248,7 +2511,7 @@
         } else {
           player.islandTurns = 0;
           renderPlayerHuds();
-          const msg = `⛄ (${d1},${d2}) 더블 실패! ${player.name}님은 따뜻한 커피 마시며 이번 턴을 쉽니다.`;
+          const msg = `⛄ (${d1},${d2}) 더블 실패! 이번 턴은 따뜻하게 쉬어갑니다.`;
           setTicker(msg);
           spawnFloatingText(getTileEl(player.pos), '⛄ 1턴 휴식', 'special');
 
@@ -2259,48 +2522,48 @@
             });
           }
 
-          await sleep(820);
+          await sleep(780);
           await finishTurnAfterArrival(player, false, true);
           return;
         }
       }
 
-      // [3연속 더블 과속 규칙]: 연속 더블 3회 달성 시 이동하지 않고 즉시 폭설 고립(4번)으로 강제 이동!
+      // 3연속 더블 폭설 고립 직행
       if (isDouble && state.consecutiveDoubles >= 2) {
         state.consecutiveDoubles = 0;
         player.pos = 4;
         player.islandTurns = 1;
         state.activeTileLanding = 4;
+        playSfx('pay');
         triggerScreenShake();
         positionAllTokens();
         updateBoardTilesUI();
         renderPlayerHuds();
 
-        const tripleDoubleMsg = `🚨 3연속 더블! ${player.name}님이 과속으로 폭설 고립(무인도)으로 직행합니다!`;
+        const tripleDoubleMsg = `🚨 3연속 더블! ${player.name}님이 폭설 고립 칸으로 직행합니다!`;
         setTicker(tripleDoubleMsg);
-        spawnFloatingText(getTileEl(4), '🚨 3연속 더블 고립!', 'minus');
+        spawnFloatingText(getTileEl(4), '🚨 3연속 더블!', 'minus');
 
         if (isOnlineMode()) {
           await pushOnlineGameState({
             shake: true,
-            popups: [{ targetType: 'tile', targetId: 4, text: '🚨 3연속 더블 고립!', variant: 'minus' }],
+            popups: [{ targetType: 'tile', targetId: 4, text: '🚨 3연속 더블!', variant: 'minus' }],
             ticker: tripleDoubleMsg
           });
         }
 
         await showSimpleNoticeModal({
-          badge: '3연속 더블 과속!',
+          badge: '3연속 더블!',
           emoji: '🚨',
-          title: '폭설 고립(무인도) 직행!',
-          desc: '연속 3번 더블이 나와 폭설 고립(4번) 칸으로 즉시 이동하며 턴이 종료됩니다!'
+          title: '폭설 고립 직행!',
+          desc: '연속 3번 더블이 나와 폭설 고립(4번) 칸으로 이동하며 턴이 종료됩니다.'
         });
 
         await advanceToNextPlayer();
         return;
       }
 
-      // [일반 이동]
-      const moveMsg = `🎲 ${player.name} [${aimLabel.replace('🎯 ', '')}] → ${d1}+${d2}=${sum}칸 이동!${isDouble ? ' (더블!)' : ''}`;
+      const moveMsg = `🎲 ${player.name} (${aimLabel}) → ${d1}+${d2}=${sum}칸 이동!`;
       setTicker(moveMsg);
       const fromPos = player.pos;
       await movePlayerSteps(player, sum);
@@ -2331,13 +2594,13 @@
       state.isExtraDoubleTurn = true;
       state.turnStage = 'READY_ROLL';
       state.pendingData = null;
-      const bonusMsg = `🔥 더블 보너스(${state.consecutiveDoubles}/2)! ${player.name}님이 한 번 더 굴립니다! (3연속 시 무인도행)`;
+      const bonusMsg = `🔥 DOUBLE! ${player.name}님 한 번 더 굴리세요! (${state.consecutiveDoubles}/2)`;
       setTicker(bonusMsg);
 
       if (isOnlineMode()) {
         await pushOnlineGameState({ ticker: bonusMsg });
       }
-      await sleep(350);
+      await sleep(320);
       prepareTurn(true);
     } else {
       await advanceToNextPlayer();
@@ -2351,6 +2614,7 @@
     for (let s = 1; s <= steps; s++) {
       player.pos = (player.pos + 1) % 16;
       state.activeTileLanding = player.pos;
+      playSfx('step');
 
       if (tokenEl) {
         tokenEl.classList.remove('hopping');
@@ -2362,18 +2626,19 @@
 
       if (player.pos === 0) {
         player.cash += 30;
+        playSfx('buy');
         renderPlayerHuds();
-        spawnFloatingText(getTileEl(0), '🏁 월급 +30만!', 'plus');
+        spawnFloatingText(getTileEl(0), '🏁 +30만!', 'plus');
         spawnFloatingText(getPlayerCardEl(player.idx), '+30만', 'plus');
-        setTicker(`🏁 ${player.name}님이 출발지를 지나 월급 +30만 원을 수령했습니다!`);
+        setTicker(`🏁 ${player.name}님 출발지 통과! 월급 +30만 원!`);
       }
 
-      await sleep(190);
+      await sleep(195);
     }
-    await sleep(120);
+    await sleep(110);
   }
 
-  // ================= 6. 칸 도착 이벤트 & 일반 땅 / 관광지(인수불가) 처리 =================
+  // ================= 6. 칸 도착 이벤트 & 상세 바텀시트 액션 =================
   async function executeFestivalChoice(player) {
     const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
     if (myLands.length === 0) return;
@@ -2381,13 +2646,13 @@
     state.turnStage = 'SELECT_FESTIVAL';
     if (isOnlineMode()) {
       await pushOnlineGameState({
-        ticker: `🎉 ${player.name}님이 진안 축제를 개최할 내 땅을 선택 중입니다!`
+        ticker: `🎉 ${player.name}님이 축제를 열 땅을 선택 중입니다!`
       });
     }
 
     const chosenTileId = await promptBoardTileSelection(
       myLands.map((t) => t.id),
-      '🎉 진안 축제 개최! 통행료 2배(🎉x2)를 적용할 내 땅을 터치하세요!'
+      '🎉 통행료 2배 축제를 열 [내 땅]을 터치하세요!'
     );
     if (!state || state.phase === 'GAME_OVER') return;
 
@@ -2395,27 +2660,27 @@
     const targetLand = state.tiles[chosenTileId];
     targetLand.isFestival = true;
     state.pendingData = null;
+    playSfx('landmark');
     updateBoardTilesUI();
 
-    const msg = `🎉 [${targetLand.name}] 축제 개최! 통행료가 2배(${calculateToll(targetLand)}만 원)가 되었습니다!`;
-    spawnFloatingText(getTileEl(chosenTileId), '🎉 통행료 x2!', 'special');
+    const msg = `🎉 [${targetLand.name}] 축제 개최! 통행료 ${calculateToll(targetLand)}만 원!`;
+    spawnFloatingText(getTileEl(chosenTileId), '🎉 FESTIVAL x2!', 'special');
     setTicker(msg);
 
     if (isOnlineMode()) {
       await pushOnlineGameState({
-        popups: [{ targetType: 'tile', targetId: chosenTileId, text: '🎉 통행료 x2!', variant: 'special' }],
+        popups: [{ targetType: 'tile', targetId: chosenTileId, text: '🎉 FESTIVAL x2!', variant: 'special' }],
         ticker: msg
       });
     }
-    await sleep(480);
+    await sleep(450);
   }
 
-  // 커피부릉 셔틀: 도착 즉시 원하는 칸을 골라 시계방향으로 이동 (출발지를 지나면 월급 +30만) 후 그 칸 효과 발동
   async function executeShuttleMove(player, isDouble) {
     state.turnStage = 'SELECT_SHUTTLE';
     state.pendingData = { isDouble };
 
-    const boardMsg = `🚚 ${player.name}님이 커피부릉 셔틀에 탑승! 이동할 칸을 고르는 중...`;
+    const boardMsg = `🚚 ${player.name}님 부릉셔틀 탑승! 이동할 칸을 고르세요!`;
     spawnFloatingText(getTileEl(SHUTTLE_TILE_ID), '🚚 셔틀 탑승!', 'plus');
     setTicker(boardMsg);
     if (isOnlineMode()) {
@@ -2427,7 +2692,7 @@
 
     const targetId = await promptBoardTileSelection(
       state.tiles.filter((t) => t.id !== SHUTTLE_TILE_ID).map((t) => t.id),
-      '🚚 커피부릉 셔틀! 바로 이동할 칸을 터치하세요! (출발지를 지나면 월급 +30만)'
+      '🚚 이동하고 싶은 칸을 직접 터치하세요!'
     );
     if (!state || state.phase === 'GAME_OVER') return;
 
@@ -2437,7 +2702,7 @@
     if (!state || state.phase === 'GAME_OVER') return;
 
     state.pendingData = null;
-    const arriveMsg = `🚚 ${player.name}님이 셔틀을 타고 [${state.tiles[player.pos].name}](으)로 이동했습니다!`;
+    const arriveMsg = `🚚 ${player.name}님이 [${state.tiles[player.pos].name}](으)로 이동했습니다!`;
     setTicker(arriveMsg);
     if (isOnlineMode()) {
       await pushOnlineGameState({
@@ -2455,15 +2720,15 @@
 
     switch (tile.type) {
       case 'start': {
-        setTicker(`🏁 ${player.name}님이 출발지에 안착했습니다!`);
-        await sleep(280);
+        setTicker(`🏁 ${player.name}님이 출발점에 도착했습니다!`);
+        await sleep(260);
         break;
       }
 
       case 'island': {
         player.islandTurns = 1;
         renderPlayerHuds();
-        const msg = `⛄ 폭설 고립! ${player.name}님이 무인도에 갇혔습니다. (1턴 휴식 / 더블 탈출)`;
+        const msg = `⛄ ${player.name}님이 폭설 고립 칸에 갇혔습니다!`;
         spawnFloatingText(getTileEl(4), '⛄ 폭설 고립!', 'special');
         setTicker(msg);
 
@@ -2478,7 +2743,7 @@
           badge: '코너 특수칸',
           emoji: '⛄',
           title: '폭설 고립 (무인도)',
-          desc: '진안 고원 폭설에 갇혔습니다! 다음 턴 시작 시 [보석금 20만 원 내고 바로 출발] 또는 [더블 노리기(실패 시 휴식)] 중 하나를 고를 수 있어요.'
+          desc: '다음 턴에 [보석금 20만 원 탈출] 또는 [주사위 더블 도전]을 선택할 수 있어요.'
         });
         break;
       }
@@ -2486,7 +2751,7 @@
       case 'festival': {
         const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
         if (myLands.length === 0) {
-          const msg = `🎉 ${player.name}님이 진안고원 축제에 도착했지만 보유한 땅이 없습니다.`;
+          const msg = `🎉 진안고원 축제에 도착했지만 아직 보유한 땅이 없어요.`;
           setTicker(msg);
           spawnFloatingText(getTileEl(8), '보유 땅 없음', 'special');
           if (isOnlineMode()) {
@@ -2495,7 +2760,7 @@
               ticker: msg
             });
           }
-          await sleep(520);
+          await sleep(480);
         } else {
           state.pendingData = { isDouble };
           await executeFestivalChoice(player);
@@ -2523,7 +2788,7 @@
   async function promptBuyLand(player, tile) {
     const canBuy = player.cash >= tile.price;
     const categoryLabel = tile.isTourist
-      ? '🏝️ 관광지 명소 (인수불가 거점)'
+      ? '🏝️ 관광지 명소 (인수불가)'
       : `🏠 ${tile.line}라인 일반 땅`;
 
     const buyDecision = await showDecisionModal({
@@ -2531,19 +2796,17 @@
       emoji: tile.emoji,
       title: tile.name,
       desc: canBuy
-        ? (tile.isTourist
-            ? '인수불가 특수 거점 [관광지]를 구매할까요? (3곳 모두 모으면 관광지 독점 승리!)'
-            : '땅을 구매하고 기본 건물(🏠)을 건설할까요?')
-        : '보유 현금이 부족하여 구매할 수 없습니다.',
+        ? tile.story
+        : '보유 원두가 부족하여 구매할 수 없습니다.',
       rows: [
-        ['구매 가격', `${tile.price}만 원`],
-        ['기본 통행료 (1배)', `${tile.price}만 원`],
-        ['특징', tile.isTourist ? '🔒 상대방 인수 불가' : '재방문 시 랜드마크 승격'],
-        ['내 보유 현금', `${player.cash}만 원`]
+        ['땅 구매 가격', `🫘 ${tile.price}만 원`],
+        ['기본 통행료 / 랜드마크', `${tile.price}만 / ${Math.round(tile.price * 2.5)}만`],
+        ['거점 특징', tile.isTourist ? '🔒 상대방 인수 불가' : '재방문 시 👑랜드마크'],
+        ['내 보유 원두', `${player.cash}만 원`]
       ],
-      primaryText: canBuy ? `${tile.isTourist ? '🏝️' : '🏠'} 구매하기 (${tile.price}만)` : '현금 부족',
+      primaryText: canBuy ? `구매하기 (${tile.price}만)` : '잔액 부족',
       primaryDisabled: !canBuy,
-      secondaryText: '그냥 지나가기'
+      secondaryText: '패스'
     });
 
     state.pendingData = null;
@@ -2552,11 +2815,12 @@
       player.cash -= tile.price;
       tile.owner = player.idx;
       tile.isLandmark = false;
+      playSfx('buy');
       renderPlayerHuds();
       updateBoardTilesUI();
 
-      const buildPopText = tile.isTourist ? '🏝️ 관광지 점령!' : '🏠 건물 건설!';
-      const msg = `${tile.isTourist ? '🏝️' : '🏠'} ${player.name}님이 [${tile.name}]을(를) 구매했습니다!`;
+      const buildPopText = tile.isTourist ? '🏝️ 명소 점령!' : '☕ 건물 건설!';
+      const msg = `${tile.isTourist ? '🏝️' : '🏠'} ${player.name}님이 [${tile.name}] 구매 완료!`;
       spawnFloatingText(getTileEl(tile.id), buildPopText, 'plus');
       spawnFloatingText(getPlayerCardEl(player.idx), `-${tile.price}만`, 'minus');
       setTicker(msg);
@@ -2566,18 +2830,16 @@
         { targetType: 'player', targetId: player.idx, text: `-${tile.price}만`, variant: 'minus' }
       ];
 
-      // 구매 즉시 독점 승리 3종 달성 여부 검사!
       if (await checkAndHandleMonopolyVictory(player.idx, { popups })) return;
 
       if (isOnlineMode()) {
         await pushOnlineGameState({ popups, ticker: msg });
       }
-      await sleep(400);
+      await sleep(380);
     }
   }
 
   async function promptTakeoverLand(player, tile) {
-    // 관광지 및 랜드마크는 절대 인수 불가!
     if (tile.isTourist || tile.isLandmark) {
       state.pendingData = null;
       return;
@@ -2591,17 +2853,18 @@
     }
 
     const wantTakeover = await showDecisionModal({
-      badge: `${tile.line}라인 일반 땅 인수`,
-      emoji: '⚔️',
+      badge: `${tile.line}라인 인수 찬스`,
+      emoji: tile.emoji,
       title: `${tile.name} 인수하기`,
-      desc: `${owner.name}님의 일반 땅을 땅값의 1.5배(${takeoverCost}만 원)로 인수할까요?`,
+      desc: `${owner.name}님의 매장을 1.5배 가격으로 인수해 내 땅으로 만들까요?`,
       rows: [
-        ['인수 비용 (1.5배)', `${takeoverCost}만 원`],
-        ['인수 후 내 잔액', `${player.cash - takeoverCost}만 원`]
+        ['인수 비용 (1.5배)', `⚔️ ${takeoverCost}만 원`],
+        ['인수 후 통행료', `💸 ${tile.price}만 원`],
+        ['인수 후 남은 원두', `${player.cash - takeoverCost}만 원`]
       ],
-      primaryText: `⚔️ 인수하기 (${takeoverCost}만)`,
+      primaryText: `⚔️ 인수 (${takeoverCost}만)`,
       primaryDisabled: false,
-      secondaryText: '포기하기'
+      secondaryText: '지나가기'
     });
 
     state.pendingData = null;
@@ -2611,6 +2874,7 @@
       owner.cash += takeoverCost;
       tile.owner = player.idx;
       tile.isFestival = false;
+      playSfx('landmark');
       renderPlayerHuds();
       updateBoardTilesUI();
 
@@ -2625,18 +2889,16 @@
       spawnFloatingText(getPlayerCardEl(owner.idx), `+${takeoverCost}만`, 'plus');
       setTicker(msg);
 
-      // 인수로 인한 독점 승리 3종 즉시 판정!
       if (await checkAndHandleMonopolyVictory(player.idx, { popups })) return;
 
       if (isOnlineMode()) {
         await pushOnlineGameState({ popups, ticker: msg });
       }
-      await sleep(450);
+      await sleep(420);
     }
   }
 
   async function handleLandTile(player, tile, isDouble) {
-    // 1) 빈 땅(일반 땅 / 관광지) 구매
     if (tile.owner === null) {
       state.turnStage = 'DECIDE_BUY';
       state.pendingData = { tileId: tile.id, isDouble };
@@ -2649,15 +2911,15 @@
       return;
     }
 
-    // 2) 내 땅 재방문 시: 일반 랜드마크 또는 관광지 랜드마크(2.5배, 왕관 표시) 완성
     if (tile.owner === player.idx) {
       if (!tile.isLandmark) {
         tile.isLandmark = true;
+        playSfx('landmark');
         renderPlayerHuds();
         updateBoardTilesUI();
         const newToll = calculateToll(tile);
-        const lmTitle = tile.isTourist ? '관광지 랜드마크 완성!' : '랜드마크 업그레이드!';
-        const msg = `👑 [${tile.name}] ${lmTitle} (인수 불가 · 통행료 ${newToll}만 원)`;
+        const lmTitle = tile.isTourist ? '관광지 랜드마크!' : '랜드마크 완성!';
+        const msg = `👑 [${tile.name}] ${lmTitle} (통행료 ${newToll}만 원 · 인수불가)`;
         spawnFloatingText(getTileEl(tile.id), `👑 ${lmTitle}`, 'special');
         setTicker(msg);
 
@@ -2669,13 +2931,13 @@
         }
 
         await showSimpleNoticeModal({
-          badge: tile.isTourist ? '관광지 명소 완성' : '랜드마크 건설',
+          badge: '거점 업그레이드',
           emoji: '👑',
           title: `${tile.name} ${lmTitle}`,
-          desc: `내 거점에 재방문하여 통행료가 땅값의 2.5배(${newToll}만 원)로 상승했습니다!`
+          desc: `내 땅 재방문으로 별 3개 랜드마크 완성! 통행료가 ${newToll}만 원(2.5배)으로 올랐습니다.`
         });
       } else {
-        const msg = `👑 든든한 내 랜드마크 [${tile.name}]에서 쉬어갑니다.`;
+        const msg = `👑 내 랜드마크 [${tile.name}]에서 커피 한 잔의 여유!`;
         setTicker(msg);
         spawnFloatingText(getTileEl(tile.id), '👑 내 랜드마크', 'plus');
         if (isOnlineMode()) {
@@ -2684,42 +2946,43 @@
             ticker: msg
           });
         }
-        await sleep(400);
+        await sleep(360);
       }
       return;
     }
 
-    // 3) 남의 땅 도착 시: 무료 통행권 확인 -> 통행료 지불 -> 파산 체크 -> 일반 건물일 때만 인수 가능
     const owner = state.players[tile.owner];
     const toll = calculateToll(tile);
 
     if (player.shields > 0) {
       player.shields -= 1;
+      playSfx('buy');
       renderPlayerHuds();
-      const msg = `🎫 ${player.name}님이 [무료 통행권]으로 ${owner.name}님의 통행료 ${toll}만 원을 면제받았습니다!`;
-      spawnFloatingText(getTileEl(tile.id), '🎫 통행료 면제!', 'special');
-      spawnFloatingText(getPlayerCardEl(player.idx), '🎫 티켓 사용!', 'plus');
+      const msg = `🛡️ ${player.name}님이 무료 통행권으로 통행료 ${toll}만 원을 방어했습니다!`;
+      spawnFloatingText(getTileEl(tile.id), '🛡️ 통행료 면제!', 'special');
+      spawnFloatingText(getPlayerCardEl(player.idx), '🛡️ 방어!', 'plus');
       setTicker(msg);
 
       if (isOnlineMode()) {
         await pushOnlineGameState({
           popups: [
-            { targetType: 'tile', targetId: tile.id, text: '🎫 통행료 면제!', variant: 'special' },
-            { targetType: 'player', targetId: player.idx, text: '🎫 티켓 사용!', variant: 'plus' }
+            { targetType: 'tile', targetId: tile.id, text: '🛡️ 통행료 면제!', variant: 'special' },
+            { targetType: 'player', targetId: player.idx, text: '🛡️ 방어!', variant: 'plus' }
           ],
           ticker: msg
         });
       }
-      await sleep(700);
+      await sleep(650);
     } else {
       const actualTransfer = Math.max(0, Math.min(player.cash, toll));
       player.cash -= toll;
       owner.cash += actualTransfer;
 
+      playSfx('pay');
       triggerScreenShake();
       renderPlayerHuds();
 
-      const msg = `💥 ${player.name}님이 ${owner.name}님에게 [${tile.name}] 통행료 ${toll}만 원을 지불했습니다!${tile.isTourist ? ' (관광지 인수불가 🔒)' : ''}`;
+      const msg = `💥 ${player.name}님이 ${owner.name}님에게 [${tile.shortName}] 통행료 ${toll}만 원 지불!`;
       const popups = [
         { targetType: 'tile', targetId: tile.id, text: `💸 -${toll}만`, variant: 'minus' },
         { targetType: 'player', targetId: player.idx, text: `-${toll}만`, variant: 'minus' }
@@ -2736,11 +2999,10 @@
         await pushOnlineGameState({ shake: true, popups, ticker: msg });
       }
 
-      await sleep(750);
+      await sleep(720);
       if (await checkAndHandleBankruptcy({ shake: true, popups })) return;
     }
 
-    // 관광지와 랜드마크는 인수 불가, 일반 건물만 1.5배 인수 가능
     if (!tile.isTourist && !tile.isLandmark && player.cash >= calculateTakeoverCost(tile)) {
       state.turnStage = 'DECIDE_TAKEOVER';
       state.pendingData = { tileId: tile.id, isDouble };
@@ -2753,7 +3015,7 @@
     }
   }
 
-  // ================= 7. 클린 찬스카드(복불복) 8종 처리 =================
+  // ================= 7. 클린 찬스카드 8종 =================
   async function executeCityChangeChoice(player) {
     const myNormalLands = state.tiles.filter(
       (t) => t.type === 'land' && !t.isTourist && !t.isLandmark && t.owner === player.idx
@@ -2763,32 +3025,28 @@
     );
 
     if (myNormalLands.length === 0 || oppNormalLands.length === 0) {
-      const msg = `🔄 교환 가능한 일반 땅(랜드마크·관광지 제외)이 부족하여 도시 체인지를 넘어갑니다.`;
+      const msg = '🔄 맞교환할 일반 땅이 부족해 도시 체인지를 넘어갑니다.';
       setTicker(msg);
       spawnFloatingText(getTileEl(player.pos), '교환 대상 없음', 'special');
-      if (isOnlineMode()) {
-        await pushOnlineGameState({ ticker: msg });
-      }
-      await sleep(600);
+      if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
+      await sleep(550);
       return;
     }
 
     state.turnStage = 'SELECT_CITY_SWAP';
     if (isOnlineMode()) {
-      await pushOnlineGameState({
-        ticker: `🔄 ${player.name}님이 [도시 체인지]할 땅을 고르고 있습니다!`
-      });
+      await pushOnlineGameState({ ticker: `🔄 ${player.name}님이 도시 체인지 땅을 고르는 중입니다!` });
     }
 
     const myPickedId = await promptBoardTileSelection(
       myNormalLands.map((t) => t.id),
-      '🔄 도시 체인지 (1/2): 상대에게 건네줄 [내 일반 땅]을 터치하세요!'
+      '🔄 (1/2) 건네줄 [내 일반 땅]을 터치하세요!'
     );
     if (!state || state.phase === 'GAME_OVER') return;
 
     const oppPickedId = await promptBoardTileSelection(
       oppNormalLands.map((t) => t.id),
-      '🔄 도시 체인지 (2/2): 맞교환으로 가져올 [상대 일반 땅]을 터치하세요!'
+      '🔄 (2/2) 가져올 [상대 일반 땅]을 터치하세요!'
     );
     if (!state || state.phase === 'GAME_OVER') return;
 
@@ -2803,52 +3061,48 @@
     oppLand.isFestival = false;
     state.pendingData = null;
 
+    playSfx('landmark');
     renderPlayerHuds();
     updateBoardTilesUI();
     triggerScreenShake();
 
-    const msg = `🔄 도시 체인지! ${player.name}님의 [${myLand.name}] ↔ ${oppPlayer.name}님의 [${oppLand.name}] 맞교환!`;
+    const msg = `🔄 도시 체인지! [${myLand.shortName}] ↔ [${oppLand.shortName}] 맞교환!`;
     const popups = [
-      { targetType: 'tile', targetId: myLand.id, text: `🔄 ${oppPlayer.tag} 소유!`, variant: 'special' },
-      { targetType: 'tile', targetId: oppLand.id, text: `🔄 ${player.tag} 소유!`, variant: 'plus' }
+      { targetType: 'tile', targetId: myLand.id, text: `🔄 ${oppPlayer.tag}`, variant: 'special' },
+      { targetType: 'tile', targetId: oppLand.id, text: `🔄 ${player.tag}`, variant: 'plus' }
     ];
-    spawnFloatingText(getTileEl(myLand.id), `🔄 ${oppPlayer.tag} 소유!`, 'special');
-    spawnFloatingText(getTileEl(oppLand.id), `🔄 ${player.tag} 소유!`, 'plus');
+    spawnFloatingText(getTileEl(myLand.id), `🔄 ${oppPlayer.tag}`, 'special');
+    spawnFloatingText(getTileEl(oppLand.id), `🔄 ${player.tag}`, 'plus');
     setTicker(msg);
 
-    // 교환 결과로 내가 독점 달성했는지, 혹은 상대가 독점 달성했는지 모두 검사!
     if (await checkAndHandleMonopolyVictory(player.idx, { shake: true, popups })) return;
     if (await checkAndHandleMonopolyVictory(oppOwnerIdx, { shake: true, popups })) return;
 
     if (isOnlineMode()) {
       await pushOnlineGameState({ shake: true, popups, ticker: msg });
     }
-    await sleep(650);
+    await sleep(600);
   }
 
   async function executeForcedSaleChoice(player) {
     const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
     if (myLands.length === 0) {
-      const msg = `🏦 ${player.name}님은 보유한 땅이 없어 강제 매각을 넘어갑니다.`;
+      const msg = `🏦 보유한 땅이 없어 강제 매각을 넘어갑니다.`;
       setTicker(msg);
       spawnFloatingText(getTileEl(player.pos), '보유 땅 없음', 'special');
-      if (isOnlineMode()) {
-        await pushOnlineGameState({ ticker: msg });
-      }
-      await sleep(550);
+      if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
+      await sleep(500);
       return;
     }
 
     state.turnStage = 'SELECT_FORCED_SALE';
     if (isOnlineMode()) {
-      await pushOnlineGameState({
-        ticker: `🏦 ${player.name}님이 은행에 매각할 땅(70% 환급)을 선택 중입니다!`
-      });
+      await pushOnlineGameState({ ticker: `🏦 ${player.name}님이 매각할 땅을 고르는 중입니다!` });
     }
 
     const soldTileId = await promptBoardTileSelection(
       myLands.map((t) => t.id),
-      '🏦 강제 매각: 땅값의 70%를 받고 현금화할 [내 땅]을 터치하세요!'
+      '🏦 70% 가격으로 팔 [내 땅]을 터치하세요!'
     );
     if (!state || state.phase === 'GAME_OVER') return;
 
@@ -2860,32 +3114,34 @@
     player.cash += refund;
     state.pendingData = null;
 
+    playSfx('buy');
     renderPlayerHuds();
     updateBoardTilesUI();
 
-    const msg = `🏦 ${player.name}님이 [${soldTile.name}]을(를) 매각해 현금 +${refund}만 원을 확보했습니다!`;
+    const msg = `🏦 [${soldTile.shortName}] 매각 완료! 급전 +${refund}만 원 확보!`;
     const popups = [
-      { targetType: 'tile', targetId: soldTile.id, text: `🏦 매각 (+${refund}만)`, variant: 'special' },
+      { targetType: 'tile', targetId: soldTile.id, text: `🏦 +${refund}만`, variant: 'special' },
       { targetType: 'player', targetId: player.idx, text: `+${refund}만`, variant: 'plus' }
     ];
-    spawnFloatingText(getTileEl(soldTile.id), `🏦 매각 (+${refund}만)`, 'special');
+    spawnFloatingText(getTileEl(soldTile.id), `🏦 +${refund}만`, 'special');
     spawnFloatingText(getPlayerCardEl(player.idx), `+${refund}만`, 'plus');
     setTicker(msg);
 
     if (isOnlineMode()) {
       await pushOnlineGameState({ popups, ticker: msg });
     }
-    await sleep(550);
+    await sleep(500);
   }
 
   async function handleChanceCard(player, isDouble) {
     state.phase = 'MODAL';
     state.turnStage = 'CHANCE_REVEAL';
     const card = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+    playSfx('chance');
 
     if (isOnlineMode()) {
       await pushOnlineGameState({
-        ticker: `🗝️ ${player.name}님이 찬스카드 [${card.icon} ${card.title}]을(를) 뽑았습니다!`
+        ticker: `🗝️ ${player.name}님이 [${card.icon} ${card.title}] 카드를 뽑았습니다!`
       });
     }
 
@@ -2895,11 +3151,12 @@
     el.chanceResultDesc.textContent = card.desc;
     el.chanceModal.classList.remove('hidden');
 
-    await sleep(380);
+    await sleep(360);
     el.chanceCard.classList.add('flipped');
 
     await new Promise((resolve) => {
       const onConfirm = () => {
+        playSfx('tap');
         el.chanceConfirmBtn.removeEventListener('click', onConfirm);
         resolve();
       };
@@ -2907,42 +3164,44 @@
     });
 
     el.chanceModal.classList.add('hidden');
-    await sleep(150);
+    await sleep(140);
 
     switch (card.id) {
       case 'bonus': {
         player.cash += 30;
+        playSfx('buy');
         renderPlayerHuds();
-        const msg = `💰 보너스 지원금! ${player.name}님이 +30만 원을 획득했습니다!`;
-        spawnFloatingText(getTileEl(player.pos), '+30만 지원!', 'plus');
+        const msg = `💰 진안군 지원금! ${player.name}님 +30만 원 획득!`;
+        spawnFloatingText(getTileEl(player.pos), '+30만!', 'plus');
         spawnFloatingText(getPlayerCardEl(player.idx), '+30만', 'plus');
         setTicker(msg);
         if (isOnlineMode()) {
           await pushOnlineGameState({
             popups: [
-              { targetType: 'tile', targetId: player.pos, text: '+30만 지원!', variant: 'plus' },
+              { targetType: 'tile', targetId: player.pos, text: '+30만!', variant: 'plus' },
               { targetType: 'player', targetId: player.idx, text: '+30만', variant: 'plus' }
             ],
             ticker: msg
           });
         }
-        await sleep(500);
+        await sleep(450);
         break;
       }
 
       case 'free_pass': {
         player.shields += 1;
+        playSfx('buy');
         renderPlayerHuds();
-        const msg = `🎫 ${player.name}님이 [무료 통행권]을 획득했습니다!`;
-        spawnFloatingText(getPlayerCardEl(player.idx), '🎫 무료통행 +1', 'special');
+        const msg = `🛡️ ${player.name}님이 [무료 통행권]을 획득했습니다!`;
+        spawnFloatingText(getPlayerCardEl(player.idx), '🛡️ 통행권 +1', 'special');
         setTicker(msg);
         if (isOnlineMode()) {
           await pushOnlineGameState({
-            popups: [{ targetType: 'player', targetId: player.idx, text: '🎫 무료통행 +1', variant: 'special' }],
+            popups: [{ targetType: 'player', targetId: player.idx, text: '🛡️ 통행권 +1', variant: 'special' }],
             ticker: msg
           });
         }
-        await sleep(450);
+        await sleep(420);
         break;
       }
 
@@ -2961,11 +3220,11 @@
       case 'hold_festival': {
         const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
         if (myLands.length === 0) {
-          const msg = `🎉 보유한 땅이 없어 축제를 개최하지 못했습니다.`;
+          const msg = '🎉 보유한 땅이 없어 축제를 열지 못했습니다.';
           setTicker(msg);
           spawnFloatingText(getTileEl(player.pos), '보유 땅 없음', 'special');
           if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
-          await sleep(500);
+          await sleep(450);
         } else {
           state.pendingData = { isDouble };
           await executeFestivalChoice(player);
@@ -2976,7 +3235,7 @@
       case 'go_start': {
         const fromPos = player.pos;
         const stepsToStart = (16 - fromPos) % 16 || 16;
-        const msg = `🏁 ${player.name}님이 출발지로 이동하여 월급 +30만 원을 수령합니다!`;
+        const msg = `🏁 ${player.name}님 출발지로 직행! 월급 +30만 원!`;
         setTicker(msg);
         await movePlayerSteps(player, stepsToStart);
         if (isOnlineMode()) {
@@ -2986,7 +3245,7 @@
             ticker: msg
           });
         }
-        await sleep(300);
+        await sleep(280);
         break;
       }
 
@@ -2994,11 +3253,12 @@
         player.pos = 4;
         player.islandTurns = 1;
         state.activeTileLanding = 4;
+        playSfx('pay');
         positionAllTokens();
         updateBoardTilesUI();
         renderPlayerHuds();
 
-        const msg = `⛄ 폭설 주의보! ${player.name}님이 폭설 고립(4번) 칸으로 이동했습니다.`;
+        const msg = `⛄ 폭설 주의보! ${player.name}님이 폭설 고립 칸으로 이동했습니다.`;
         spawnFloatingText(getTileEl(4), '⛄ 폭설 고립!', 'special');
         setTicker(msg);
         if (isOnlineMode()) {
@@ -3007,12 +3267,11 @@
             ticker: msg
           });
         }
-        await sleep(600);
+        await sleep(550);
         break;
       }
 
       case 'fair_dinner': {
-        // 총자산 1위(동률 시 보유 현금 1위)가 나머지에게 각 15만 원씩 분배. 현금이 모자라면 가진 만큼만 균등 분배해 파산은 유발하지 않음
         const ranked = state.players
           .map((p) => ({ p, assets: calculateTotalAssets(p.idx) }))
           .sort((a, b) => (b.assets - a.assets) || (b.p.cash - a.p.cash));
@@ -3024,17 +3283,17 @@
         const actualDonated = share * others.length;
 
         if (actualDonated <= 0) {
-          const msg = `🍻 1위 ${leader.name}님의 현금이 부족해 회식이 다음으로 미뤄졌습니다!`;
+          const msg = `🍻 1등 ${leader.name}님의 현금이 부족해 회식이 미뤄졌어요!`;
           setTicker(msg);
           spawnFloatingText(getTileEl(player.pos), '회식 패스!', 'special');
           if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
-          await sleep(550);
+          await sleep(500);
         } else {
           leader.cash -= actualDonated;
           const popups = [
-            { targetType: 'player', targetId: leader.idx, text: `-${actualDonated}만 쾌척!`, variant: 'minus' }
+            { targetType: 'player', targetId: leader.idx, text: `-${actualDonated}만`, variant: 'minus' }
           ];
-          spawnFloatingText(getPlayerCardEl(leader.idx), `-${actualDonated}만 쾌척!`, 'minus');
+          spawnFloatingText(getPlayerCardEl(leader.idx), `-${actualDonated}만`, 'minus');
 
           others.forEach((op) => {
             op.cash += share;
@@ -3042,25 +3301,28 @@
             popups.push({ targetType: 'player', targetId: op.idx, text: `+${share}만`, variant: 'plus' });
           });
 
+          playSfx('buy');
           triggerScreenShake();
           renderPlayerHuds();
-          const msg = `🍻 상생 회식비! 1등 ${leader.name}님이 나머지 플레이어들에게 ${share}만 원씩, 총 ${actualDonated}만 원을 나눴습니다!`;
+          const msg = `🍻 상생 회식비! 1등 ${leader.name}님이 각 ${share}만 원씩 쐈습니다!`;
           setTicker(msg);
 
           if (isOnlineMode()) {
             await pushOnlineGameState({ shake: true, popups, ticker: msg });
           }
-          await sleep(750);
+          await sleep(700);
         }
         break;
       }
     }
   }
 
-  // ================= 8. 보드 칸 선택 & 모달 헬퍼 =================
+  // ================= 8. 보드 칸 선택 & 액션 바텀시트 헬퍼 =================
   function promptBoardTileSelection(validTileIds, messageText) {
+    closeTileDetailSheet();
     state.phase = 'SELECT_TILE';
-    el.diceControlBox.classList.add('hidden');
+    el.rollActionBtn.disabled = true;
+    el.rollActionBtn.classList.remove('pulse-ready');
     el.boardSelectPrompt.classList.remove('hidden');
     el.selectPromptText.textContent = messageText;
 
@@ -3080,13 +3342,13 @@
           if (tileEl) tileEl.classList.remove('tile-selectable', 'tile-dimmed');
         });
         el.boardSelectPrompt.classList.add('hidden');
-        el.diceControlBox.classList.remove('hidden');
         resolve(pickedId);
       };
     });
   }
 
   function showDecisionModal({ badge, emoji, title, desc, rows = [], primaryText, primaryDisabled, secondaryText }) {
+    closeTileDetailSheet();
     state.phase = 'MODAL';
     el.modalBadge.textContent = badge;
     el.modalEmoji.textContent = emoji;
@@ -3110,6 +3372,7 @@
 
     return new Promise((resolve) => {
       const cleanup = (result) => {
+        playSfx('tap');
         el.actionModal.classList.add('hidden');
         resolve(result);
       };
@@ -3122,6 +3385,7 @@
   }
 
   function showSimpleNoticeModal({ badge, emoji, title, desc }) {
+    closeTileDetailSheet();
     state.phase = 'MODAL';
     el.modalBadge.textContent = badge;
     el.modalEmoji.textContent = emoji;
@@ -3135,13 +3399,14 @@
 
     return new Promise((resolve) => {
       document.getElementById('modalOkBtn').addEventListener('click', () => {
+        playSfx('tap');
         el.actionModal.classList.add('hidden');
         resolve();
       }, { once: true });
     });
   }
 
-  // ================= 9. 턴 전환 · 독점 승리 3종 · 첫 파산 · 영수증 결과창 =================
+  // ================= 9. 턴 전환 · 독점 승리 3종 · 파산 · 영수증 =================
   async function advanceToNextPlayer() {
     if (!state || state.phase === 'GAME_OVER') return;
     state.consecutiveDoubles = 0;
@@ -3165,7 +3430,6 @@
     }
   }
 
-  // 독점 승리 3종 판정 (관광지 독점 -> 라인 독점 -> 트리플 독점)
   async function checkAndHandleMonopolyVictory(candidateIdx, extraFx = {}) {
     if (!state || state.phase === 'GAME_OVER') return false;
     const stats = getPlayerMonopolyStats(candidateIdx);
@@ -3175,19 +3439,18 @@
 
     if (stats.touristCount >= stats.touristTotal) {
       reasonType = 'TOURIST_MONOPOLY';
-      reasonLabel = '🏝️ 관광지 독점 승리 (3대 명소 완성)';
+      reasonLabel = '🏝️ 관광지 독점 (3대 명소 완성)';
     } else if (stats.completedLine) {
       reasonType = 'LINE_MONOPOLY';
-      reasonLabel = `🏁 라인 독점 승리 (${stats.completedLine.name})`;
+      reasonLabel = `🏁 라인 독점 (${stats.completedLine.short} 완성)`;
     } else if (stats.occupiedLines >= stats.tripleTarget) {
       reasonType = 'TRIPLE_MONOPOLY';
-      reasonLabel = '🌈 트리플 독점 승리 (3개 라인 점령)';
+      reasonLabel = '🌈 트리플 독점 (3개 라인 점령)';
     }
 
     if (!reasonType) return false;
 
     const winner = state.players[candidateIdx];
-    // 독점 승리 시 나머지 플레이어 중 최저 총자산(동률 시 최저 현금) 플레이어가 오늘의 내기 당첨자!
     const others = state.players
       .filter((p) => p.idx !== winner.idx)
       .map((p) => ({ p, totalAssets: calculateTotalAssets(p.idx) }))
@@ -3209,8 +3472,9 @@
     state.pendingData = null;
     state.result = resultObj;
     stopGaugeLoop();
+    playSfx('win');
 
-    const endMsg = `🏆 ${winner.tag} ${winner.name}님 [${reasonLabel}] 달성! 최저 자산 ${loser.name}님이 내기 당첨!`;
+    const endMsg = `🏆 ${winner.name}님 [${reasonLabel}] 승리!`;
     setTicker(endMsg);
 
     if (isOnlineMode()) {
@@ -3224,7 +3488,7 @@
       );
     }
 
-    await sleep(450);
+    await sleep(420);
     showReceiptScreen(resultObj);
     return true;
   }
@@ -3257,8 +3521,9 @@
     state.pendingData = null;
     state.result = resultObj;
     stopGaugeLoop();
+    playSfx('win');
 
-    const endMsg = `🎉 게임 종료! 첫 파산자 [${loser.tag} ${loser.name}]님이 오늘의 내기 당첨!`;
+    const endMsg = `🎉 게임 종료! 첫 파산자 [${loser.name}]님 내기 당첨!`;
     setTicker(endMsg);
 
     if (isOnlineMode()) {
@@ -3277,6 +3542,7 @@
   }
 
   function showReceiptScreen(resultInfo) {
+    closeTileDetailSheet();
     const res = resultInfo || state.result || {};
     const loser = state.players[res.loserIdx !== undefined ? res.loserIdx : 0];
     if (!loser) return;
@@ -3287,6 +3553,7 @@
     const isMonopolyWin = res.reasonType && res.reasonType !== 'BANKRUPTCY';
 
     el.rollActionBtn.disabled = true;
+    el.rollActionBtn.classList.remove('pulse-ready');
     el.receiptDate.textContent = res.endedAtStr || nowDateString();
     el.receiptTurns.textContent = `총 ${state.turnCount} 턴`;
     el.receiptEndReason.textContent = res.reasonLabel || '💥 파산 승 (첫 파산 발생)';
@@ -3297,11 +3564,11 @@
     el.receiptPayerShort.textContent = `${loser.tag} ${loser.name}`;
 
     if (isMonopolyWin && winner) {
-      el.receiptLoserLabel.textContent = `독점 종료 · 최저 자산 꼴찌 (오늘의 물주)`;
+      el.receiptLoserLabel.textContent = '독점 패배 · 최저 자산 꼴찌 (오늘의 물주)';
       el.receiptLoserCash.textContent = `최종 총자산: ${calculateTotalAssets(loser.idx)}만 원 (현금 ${loser.cash}만)`;
     } else {
       el.receiptLoserLabel.textContent = '첫 파산자 (오늘의 물주)';
-      el.receiptLoserCash.textContent = `최종 현금: ${formatMoney(loser.cash)} (첫 파산!)`;
+      el.receiptLoserCash.textContent = `최종 잔액: ${formatMoney(loser.cash)} (첫 파산!)`;
     }
 
     const othersRanked = state.players
@@ -3328,13 +3595,13 @@
     if (isOnlineMode()) {
       const amHost = state.hostClientId === myClientId;
       el.restartSameBtn.disabled = !amHost;
-      el.restartSameBtn.textContent = amHost ? '🔄 같은 멤버로 다시 한 판!' : '⏳ 방장 재시작 대기 중';
+      el.restartSameBtn.textContent = amHost ? '🔄 다시 한 판 하기' : '⏳ 방장 대기 중';
       el.goLobbyFromReceiptBtn.textContent = '🚪 방 나가기';
       el.receiptGuestHint.classList.toggle('hidden', amHost);
     } else {
       el.restartSameBtn.disabled = false;
       el.restartSameBtn.textContent = '🔄 다시 한 판 하기';
-      el.goLobbyFromReceiptBtn.textContent = '⚙️ 설정 바꾸기';
+      el.goLobbyFromReceiptBtn.textContent = '🏠 로비로';
       el.receiptGuestHint.classList.add('hidden');
     }
 
@@ -3345,8 +3612,36 @@
     }
   }
 
+  function armReceiptIdleReset() {
+    if (receiptIdleTimer) clearTimeout(receiptIdleTimer);
+    receiptIdleTimer = setTimeout(() => {
+      receiptIdleTimer = null;
+      if (!el.receiptModal.classList.contains('hidden')) {
+        returnToLobbyFromReceipt();
+        showToast('⏰ 3분간 입력이 없어 초기 로비로 돌아왔습니다.');
+      }
+    }, RECEIPT_IDLE_RESET_MS);
+  }
+
+  function returnToLobbyFromReceipt() {
+    if (receiptIdleTimer) {
+      clearTimeout(receiptIdleTimer);
+      receiptIdleTimer = null;
+    }
+    stopConfetti();
+    if (isOnlineMode()) {
+      disconnectOnlineChannel();
+      clearActiveOnlineSession();
+      onlineCtx.roomCode = null;
+    }
+    state = null;
+    el.receiptModal.classList.add('hidden');
+    showScreen('lobby');
+  }
+
   async function handleRestartFromReceipt() {
     if (!state) return;
+    playSfx('tap');
     if (state.mode === 'local') {
       startLocalGame();
       return;
@@ -3373,10 +3668,10 @@
       el.gameScreen.classList.remove('active');
       await applyOnlineRoomRow(data, true);
       broadcastRoomRow(data);
-      showToast('🔄 같은 멤버로 새로운 내기 판이 시작되었습니다!');
+      showToast('🔄 같은 멤버로 새 게임이 시작되었습니다!');
     } catch (err) {
       console.error('Online restart error:', err);
-      showToast('❌ 재시작 처리 중 오류가 발생했습니다.');
+      showToast('❌ 재시작 중 오류가 발생했습니다.');
       el.restartSameBtn.disabled = false;
     }
   }
@@ -3389,17 +3684,17 @@
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
-    const colors = ['#e5533d', '#f5b427', '#249c74', '#2f76e6', '#9347e0', '#ff85a1'];
-    const particles = Array.from({ length: 110 }, () => ({
+    const colors = ['#ff7b68', '#f8c646', '#4ec49f', '#63abf9', '#9e82f7', '#ffa6b2'];
+    const particles = Array.from({ length: 100 }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * -canvas.height * 0.8 - 20,
-      w: Math.random() * 9 + 6,
+      w: Math.random() * 9 + 5,
       h: Math.random() * 5 + 4,
       color: colors[Math.floor(Math.random() * colors.length)],
-      vx: (Math.random() - 0.5) * 3.2,
-      vy: Math.random() * 3.5 + 2.4,
+      vx: (Math.random() - 0.5) * 3.0,
+      vy: Math.random() * 3.2 + 2.2,
       rot: Math.random() * Math.PI * 2,
-      vRot: (Math.random() - 0.5) * 0.22
+      vRot: (Math.random() - 0.5) * 0.2
     }));
 
     const render = () => {
@@ -3433,17 +3728,19 @@
     if (ctx) ctx.clearRect(0, 0, el.confettiCanvas.width, el.confettiCanvas.height);
   }
 
-  // ================= 11. 이벤트 바인딩 & 자동 복귀 =================
+  // ================= 11. 이벤트 바인딩 =================
   function bindEvents() {
     el.modeSelector.addEventListener('click', (e) => {
       const btn = e.target.closest('.mode-switch-btn');
       if (!btn) return;
+      playSfx('tap');
       switchLobbyMode(btn.dataset.mode);
     });
 
     el.betSelector.addEventListener('click', (e) => {
       const btn = e.target.closest('.bet-btn');
       if (!btn) return;
+      playSfx('tap');
       lobbyConfig.selectedBet = btn.dataset.bet;
       el.betSelector.querySelectorAll('.bet-btn').forEach((b) => b.classList.toggle('selected', b === btn));
     });
@@ -3451,20 +3748,31 @@
     el.playerCountSelector.addEventListener('click', (e) => {
       const btn = e.target.closest('.count-btn');
       if (!btn) return;
+      playSfx('tap');
       lobbyConfig.playerCount = Number(btn.dataset.count);
       el.playerCountSelector.querySelectorAll('.count-btn').forEach((b) => b.classList.toggle('selected', b === btn));
       renderLobbyPlayerSetup();
     });
 
-    el.startGameBtn.addEventListener('click', startLocalGame);
+    el.startGameBtn.addEventListener('click', () => {
+      playSfx('buy');
+      startLocalGame();
+    });
 
-    el.subtabCreateBtn.addEventListener('click', () => switchOnlineSubtab('create'));
-    el.subtabJoinBtn.addEventListener('click', () => switchOnlineSubtab('join'));
+    el.subtabCreateBtn.addEventListener('click', () => {
+      playSfx('tap');
+      switchOnlineSubtab('create');
+    });
+    el.subtabJoinBtn.addEventListener('click', () => {
+      playSfx('tap');
+      switchOnlineSubtab('join');
+    });
     el.fallbackToLocalBtn.addEventListener('click', () => switchLobbyMode('local'));
 
     el.onlineBetSelector.addEventListener('click', (e) => {
       const btn = e.target.closest('.bet-btn');
       if (!btn) return;
+      playSfx('tap');
       lobbyConfig.onlineBet = btn.dataset.bet;
       el.onlineBetSelector.querySelectorAll('.bet-btn').forEach((b) => b.classList.toggle('selected', b === btn));
     });
@@ -3472,6 +3780,7 @@
     el.onlineMaxCountSelector.addEventListener('click', (e) => {
       const btn = e.target.closest('.count-btn');
       if (!btn) return;
+      playSfx('tap');
       lobbyConfig.onlineMaxPlayers = Number(btn.dataset.count);
       el.onlineMaxCountSelector.querySelectorAll('.count-btn').forEach((b) => b.classList.toggle('selected', b === btn));
     });
@@ -3492,8 +3801,14 @@
       e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
     });
 
-    el.createRoomBtn.addEventListener('click', handleCreateOnlineRoom);
-    el.joinRoomBtn.addEventListener('click', () => handleJoinOnlineRoom(null, false));
+    el.createRoomBtn.addEventListener('click', () => {
+      playSfx('tap');
+      handleCreateOnlineRoom();
+    });
+    el.joinRoomBtn.addEventListener('click', () => {
+      playSfx('tap');
+      handleJoinOnlineRoom(null, false);
+    });
 
     el.reconnectRoomBtn.addEventListener('click', () => {
       const saved = getSavedOnlineSession();
@@ -3502,53 +3817,73 @@
     el.dismissReconnectBtn.addEventListener('click', clearActiveOnlineSession);
 
     el.copyRoomCodeBtn.addEventListener('click', async () => {
+      playSfx('tap');
       const code = el.waitingRoomCode.textContent.trim();
       try {
         await navigator.clipboard.writeText(code);
-        showToast(`📋 방 코드 [${code}]가 복사되었습니다!`);
+        showToast(`📋 방 코드 [${code}] 복사 완료!`);
       } catch (_) {
         showToast(`방 코드: ${code}`);
       }
     });
 
-    el.hostStartOnlineBtn.addEventListener('click', handleHostStartGame);
+    el.hostStartOnlineBtn.addEventListener('click', () => {
+      playSfx('buy');
+      handleHostStartGame();
+    });
     el.leaveWaitingBtn.addEventListener('click', handleLeaveWaitingRoom);
 
+    // 상단 바 사운드 토글
+    el.soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      try {
+        localStorage.setItem(SOUND_STORAGE_KEY, soundEnabled ? '1' : '0');
+      } catch (_) {}
+      updateSoundBtnUI();
+      if (soundEnabled) playSfx('tap');
+      showToast(soundEnabled ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐', 1400);
+    });
+
+    // 바텀시트 닫기
+    el.closeTileSheetBtn.addEventListener('click', closeTileDetailSheet);
+    el.tileSheetBackdrop.addEventListener('click', (e) => {
+      if (e.target === el.tileSheetBackdrop) closeTileDetailSheet();
+    });
+
+    // DB 설정 모달
     el.openDbConfigBtn.addEventListener('click', () => {
       const creds = CFG.getEffectiveCredentials();
       el.dbUrlInput.value = creds.url || '';
       el.dbKeyInput.value = creds.anonKey || '';
       el.dbConfigModal.classList.remove('hidden');
     });
-
-    el.closeDbConfigBtn.addEventListener('click', () => {
-      el.dbConfigModal.classList.add('hidden');
-    });
-
+    el.closeDbConfigBtn.addEventListener('click', () => el.dbConfigModal.classList.add('hidden'));
     el.resetDbConfigBtn.addEventListener('click', () => {
       CFG.clearRuntimeCredentials();
-      el.dbUrlInput.value = '';
-      el.dbKeyInput.value = '';
+      const creds = CFG.getEffectiveCredentials();
+      el.dbUrlInput.value = creds.url || '';
+      el.dbKeyInput.value = creds.anonKey || '';
       initSupabaseClient();
       refreshReconnectBanner();
-      showToast('브라우저 임시 DB 키가 초기화되었습니다.');
+      showToast('기본 서버 설정으로 복원되었습니다.');
     });
-
     el.saveDbConfigBtn.addEventListener('click', () => {
       const saved = CFG.saveRuntimeCredentials(el.dbUrlInput.value, el.dbKeyInput.value);
       if (!saved) {
-        showToast('⚠️ 올바른 Supabase URL과 Key를 입력해 주세요.');
+        showToast('⚠️ 올바른 URL과 Key를 입력해 주세요.');
         return;
       }
       const ok = initSupabaseClient();
       refreshReconnectBanner();
       el.dbConfigModal.classList.add('hidden');
-      if (ok) showToast('✅ Supabase 연결 설정이 저장되었습니다!');
+      if (ok) showToast('✅ 서버 연결이 저장되었습니다!');
     });
 
+    // 주사위 게이지 멈추기
     const onGaugeStopTrigger = (e) => {
       if (state && state.phase === 'READY_ROLL' && isMyTurn()) {
         e.preventDefault();
+        closeTileDetailSheet();
         handleStopAndRoll();
       }
     };
@@ -3559,6 +3894,7 @@
     window.addEventListener('keydown', (e) => {
       if ((e.code === 'Space' || e.code === 'Enter') && state && state.phase === 'READY_ROLL' && isMyTurn()) {
         e.preventDefault();
+        closeTileDetailSheet();
         handleStopAndRoll();
       }
     });
@@ -3579,20 +3915,18 @@
     });
 
     el.backToLobbyBtn.addEventListener('click', () => {
+      playSfx('tap');
       if (isOnlineMode()) {
         el.modalTitleConfirm.textContent = '온라인 방에서 나가실까요?';
-        el.modalDescConfirm.textContent = '방에서 나가 로비로 이동합니다. (방 코드를 알면 다시 복귀할 수 있습니다)';
+        el.modalDescConfirm.textContent = '방 코드를 알고 있으면 언제든 다시 들어올 수 있어요.';
       } else {
-        el.modalTitleConfirm.textContent = '게임을 중단할까요?';
-        el.modalDescConfirm.textContent = '현재 진행 중인 로컬 내기 판이 초기화되고 로비로 돌아갑니다.';
+        el.modalTitleConfirm.textContent = '게임을 나가실까요?';
+        el.modalDescConfirm.textContent = '진행 중인 판을 종료하고 로비로 돌아갑니다.';
       }
       el.confirmModal.classList.remove('hidden');
     });
 
-    el.cancelLeaveBtn.addEventListener('click', () => {
-      el.confirmModal.classList.add('hidden');
-    });
-
+    el.cancelLeaveBtn.addEventListener('click', () => el.confirmModal.classList.add('hidden'));
     el.confirmLeaveBtn.addEventListener('click', () => {
       stopGaugeLoop();
       stopConfetti();
@@ -3604,13 +3938,13 @@
       state = null;
       el.confirmModal.classList.add('hidden');
       el.receiptModal.classList.add('hidden');
+      closeTileDetailSheet();
       showScreen('lobby');
     });
 
     el.restartSameBtn.addEventListener('click', handleRestartFromReceipt);
     el.goLobbyFromReceiptBtn.addEventListener('click', returnToLobbyFromReceipt);
 
-    // 영수증 화면에서 터치/키 입력이 있으면 3분 자동 리셋 타이머를 다시 시작
     ['pointerdown', 'keydown'].forEach((evtName) => {
       document.addEventListener(evtName, () => {
         if (!el.receiptModal.classList.contains('hidden')) armReceiptIdleReset();
@@ -3618,38 +3952,6 @@
     });
   }
 
-  // ================= 영수증 3분 무입력 시 초기 로비 자동 리셋 =================
-  const RECEIPT_IDLE_RESET_MS = 3 * 60 * 1000;
-  let receiptIdleTimer = null;
-
-  function armReceiptIdleReset() {
-    if (receiptIdleTimer) clearTimeout(receiptIdleTimer);
-    receiptIdleTimer = setTimeout(() => {
-      receiptIdleTimer = null;
-      if (!el.receiptModal.classList.contains('hidden')) {
-        returnToLobbyFromReceipt();
-        showToast('⏰ 3분 동안 입력이 없어 처음 화면으로 돌아왔습니다.');
-      }
-    }, RECEIPT_IDLE_RESET_MS);
-  }
-
-  function returnToLobbyFromReceipt() {
-    if (receiptIdleTimer) {
-      clearTimeout(receiptIdleTimer);
-      receiptIdleTimer = null;
-    }
-    stopConfetti();
-    if (isOnlineMode()) {
-      disconnectOnlineChannel();
-      clearActiveOnlineSession();
-      onlineCtx.roomCode = null;
-    }
-    state = null;
-    el.receiptModal.classList.add('hidden');
-    showScreen('lobby');
-  }
-
-  // ?table=1 ~ ?table=6 으로 접속하면 온라인 닉네임을 'N번 테이블'로 자동 입력
   function applyTableNicknameFromUrl(params) {
     const tableNum = Number(params.get('table'));
     if (!Number.isInteger(tableNum) || tableNum < 1 || tableNum > 6) return;
@@ -3662,6 +3964,7 @@
 
   // ================= 부트스트랩 =================
   async function init() {
+    updateSoundBtnUI();
     initDicePips();
     renderLobbyPlayerSetup();
     renderOnlineProfilePickers();
