@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>☕ 커피브루마블 - 오늘의 커피 & 저녁 내기 한판!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Pretendard:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 폭죽 컨페티 캔버스 -->
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- 플로팅 이펙트 레이어 -->
+  <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+
+  <!-- ================= 1. 게임 로비 화면 ================= -->
+  <section id="lobbyScreen" class="screen lobby-screen active">
+    <div class="lobby-card">
+      <header class="lobby-header">
+        <div class="cafe-badge">JINAN COFFEE BREW TABLE GAME</div>
+        <h1 class="lobby-title">☕ 커피브루마블</h1>
+        <p class="lobby-subtitle">오늘의 커피 &amp; 저녁 내기 한판! <span class="speed-pill">⚡ 5분 순삭</span></p>
+      </header>
+
+      <!-- 내기 종목 선택 -->
+      <div class="setup-section">
+        <h2 class="setup-label">1. 오늘의 내기 종목 선택</h2>
+        <div id="betSelector" class="bet-grid">
+          <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
+            <span class="bet-icon">☕</span>
+            <span class="bet-name">아메리카노 쏘기</span>
+          </button>
+          <button type="button" class="bet-btn" data-bet="🥪 브런치/디저트 쏘기">
+            <span class="bet-icon">🥪</span>
+            <span class="bet-name">브런치/디저트 쏘기</span>
+          </button>
+          <button type="button" class="bet-btn" data-bet="🍖 오늘 저녁 쏘기">
+            <span class="bet-icon">🍖</span>
+            <span class="bet-name">오늘 저녁 쏘기</span>
+          </button>
+          <button type="button" class="bet-btn" data-bet="🧹 설거지/심부름 내기">
+            <span class="bet-icon">🧹</span>
+            <span class="bet-name">설거지/심부름 내기</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 플레이 인원 선택 -->
+      <div class="setup-section">
+        <div class="setup-row-header">
+          <h2 class="setup-label">2. 플레이 인원 &amp; 캐릭터 선택</h2>
+          <div id="playerCountSelector" class="count-tabs">
+            <button type="button" class="count-btn" data-count="2">2인</button>
+            <button type="button" class="count-btn selected" data-count="3">3인</button>
+            <button type="button" class="count-btn" data-count="4">4인</button>
+          </div>
+        </div>
+
+        <!-- 플레이어별 캐릭터/이름 설정 -->
+        <div id="playerSetupList" class="player-setup-grid"></div>
+      </div>
+
+      <footer class="lobby-footer">
+        <div class="rule-hint">
+          💡 초기 자금 <strong>100만 원</strong> · 내 땅 재방문 시 즉시 <strong>👑 랜드마크</strong> · <strong>첫 파산자</strong>가 오늘의 결제 당첨!
+        </div>
+        <button id="startGameBtn" type="button" class="start-btn">
+          🎲 내기 게임 시작하기!
+        </button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= 2. 메인 보드게임 화면 ================= -->
+  <main id="gameScreen" class="screen game-screen">
+    <div id="gameContainer" class="game-layout">
+      <!-- 상단 바 & 플레이어 현황 패널 -->
+      <aside class="hud-panel">
+        <div class="top-bar">
+          <div class="brand-mini">
+            <span class="brand-logo">☕ 커피브루마블</span>
+            <span id="activeBetBadge" class="active-bet-badge">☕ 아메리카노 쏘기</span>
+          </div>
+          <div class="top-meta">
+            <span id="turnCounterBadge" class="turn-badge">1턴</span>
+            <button id="backToLobbyBtn" type="button" class="icon-btn" title="로비로 돌아가기">🏠 로비</button>
+          </div>
+        </div>
+
+        <!-- 플레이어 상태 카드 리스트 -->
+        <div id="playerHudList" class="player-hud-list"></div>
+      </aside>
+
+      <!-- 5x5 16칸 시계방향 보드판 -->
+      <section class="board-wrapper">
+        <div id="boardGrid" class="board-grid">
+          <!-- JS에서 0~15번 타일 및 말 레이어 렌더링 -->
+
+          <!-- 보드 중앙 스테이지 (3x3 영역) -->
+          <div class="center-stage">
+            <div class="center-watermark">COFFEE BREW · JINAN</div>
+
+            <!-- 현재 턴 & 상태 배너 -->
+            <div id="turnBanner" class="turn-banner">
+              <span id="turnAvatar" class="turn-avatar">🐿️</span>
+              <div class="turn-info">
+                <div id="turnTitle" class="turn-title">1P 힙망이의 차례</div>
+                <div id="turnSubtext" class="turn-subtext">게이지 타이밍에 맞춰 터치하세요!</div>
+              </div>
+              <span id="doubleBadge" class="double-badge hidden">🔥 DOUBLE!</span>
+            </div>
+
+            <!-- 주사위 2개 연출 영역 -->
+            <div class="dice-stage">
+              <div id="die1" class="die" data-face="1">
+                <div class="pip-grid"></div>
+              </div>
+              <div id="die2" class="die" data-face="6">
+                <div class="pip-grid"></div>
+              </div>
+              <div id="diceSumBubble" class="dice-sum-bubble hidden">7</div>
+            </div>
+
+            <!-- 게이지 바 & 조작 영역 -->
+            <div id="diceControlBox" class="dice-control-box">
+              <div id="gaugeTrack" class="gauge-track" role="button" tabindex="0" aria-label="주사위 파워 게이지">
+                <div class="gauge-zone zone-low">약</div>
+                <div class="gauge-zone zone-mid">중</div>
+                <div class="gauge-zone zone-perfect">🔥 MAX</div>
+                <div class="gauge-zone zone-mid">중</div>
+                <div class="gauge-Cursor-wrap">
+                  <div id="gaugeFill" class="gauge-fill"></div>
+                  <div id="gaugeCursor" class="gauge-cursor">☕</div>
+                </div>
+              </div>
+              <button id="rollActionBtn" type="button" class="roll-btn">
+                🎯 타이밍 맞춰 STOP!
+              </button>
+            </div>
+
+            <!-- 선택 모드 안내 박스 (축제 / 커피부릉 셔틀 작동 시 표시) -->
+            <div id="boardSelectPrompt" class="board-select-prompt hidden">
+              <div id="selectPromptText" class="select-prompt-text">이동할 칸을 보드판에서 직접 터치하세요!</div>
+            </div>
+
+            <!-- 한 줄 실시간 로그 -->
+            <div id="eventTicker" class="event-ticker">
+              ☕ 커피브루마블에 오신 것을 환영합니다!
+            </div>
+          </div>
+        </div>
+
+        <!-- 보드 위 플레이어 말 레이어 -->
+        <div id="tokensLayer" class="tokens-layer"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= 3. 액션 모달 (땅 구매 / 인수 / 일반 알림) ================= -->
+  <div id="actionModal" class="modal-backdrop hidden">
+    <div id="actionModalCard" class="modal-card">
+      <div id="modalBadge" class="modal-badge">토지 도착</div>
+      <div id="modalEmoji" class="modal-emoji">🍎</div>
+      <h3 id="modalTitle" class="modal-title">진안 사과밭</h3>
+      <p id="modalDesc" class="modal-desc">땅을 구매하고 기본 건물을 세울까요?</p>
+      <div id="modalPriceBox" class="modal-price-box"></div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- ================= 4. 황금열쇠(복불복 찬스) 카드 모달 ================= -->
+  <div id="chanceModal" class="modal-backdrop hidden">
+    <div class="chance-scene">
+      <div id="chanceCard" class="chance-card">
+        <div class="chance-face chance-front">
+          <div class="chance-ribbon">COFFEE BREW CHANCE</div>
+          <div class="chance-key-icon">🗝️</div>
+          <div class="chance-front-title">복불복 황금열쇠</div>
+          <div class="chance-front-sub">카드를 여는 중...</div>
+        </div>
+        <div class="chance-face chance-back">
+          <div class="chance-ribbon">GOLDEN KEY CARD</div>
+          <div id="chanceResultIcon" class="chance-result-icon">🎁</div>
+          <h3 id="chanceResultTitle" class="chance-result-title">보너스 당첨!</h3>
+          <p id="chanceResultDesc" class="chance-result-desc">축하합니다! +30만 원을 획득합니다.</p>
+          <button id="chanceConfirmBtn" type="button" class="modal-btn primary">확인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 5. 결제 당첨 카페 영수증 모달 ================= -->
+  <div id="receiptModal" class="modal-backdrop receipt-backdrop hidden">
+    <div class="receipt-wrapper">
+      <div class="receipt-paper">
+        <div class="receipt-zigzag top"></div>
+
+        <div class="receipt-body">
+          <div class="receipt-store">COFFEE BREW</div>
+          <div class="receipt-store-sub">진안 고원 감성 로스터리 · 테이블 보드게임</div>
+          <div class="receipt-title-box">💸 커피브루마블 결제 당첨 영수증</div>
+
+          <div class="receipt-meta-row">
+            <span>발행일시</span>
+            <span id="receiptDate">2026.12.05 10:30</span>
+          </div>
+          <div class="receipt-meta-row">
+            <span>총 플레이 턴 수</span>
+            <span id="receiptTurns">12 턴</span>
+          </div>
+
+          <div class="receipt-divider">--------------------------------</div>
+
+          <div class="receipt-bet-section">
+            <span class="receipt-section-label">[오늘의 내기 종목]</span>
+            <strong id="receiptBetItem" class="receipt-bet-item">☕ 아메리카노 쏘기</strong>
+          </div>
+
+          <div class="receipt-loser-card">
+            <div class="stamp-badge">결제 당첨!</div>
+            <div id="receiptLoserAvatar" class="receipt-loser-avatar">🐗</div>
+            <div class="receipt-loser-label">첫 파산자 (오늘의 물주)</div>
+            <div id="receiptLoserName" class="receipt-loser-name">2P 진안 흑돼지</div>
+            <div id="receiptLoserCash" class="receipt-loser-cash">최종 잔액: -12만 원 (파산)</div>
+          </div>
+
+          <div class="receipt-divider">--------------------------------</div>
+
+          <div class="receipt-standings-title">[최종 생존자 자산 내역]</div>
+          <div id="receiptStandings" class="receipt-standings"></div>
+
+          <div class="receipt-divider">================================</div>
+          <div class="receipt-total-row">
+            <span>결제 담당</span>
+            <strong id="receiptPayerShort">2P 진안 흑돼지</strong>
+          </div>
+          <div class="receipt-thanks">맛있게 잘 먹겠습니다! ☕✨</div>
+
+          <div class="receipt-barcode" aria-hidden="true"></div>
+          <div class="receipt-barcode-num">8 802026 120588 7</div>
+
+          <div class="receipt-actions">
+            <button id="restartSameBtn" type="button" class="receipt-btn primary">🔄 다시 한 판 하기</button>
+            <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">⚙️ 설정 바꾸기</button>
+          </div>
+        </div>
+
+        <div class="receipt-zigzag bottom"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 로비 이동 확인 모달 -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-card compact">
+      <div class="modal-emoji">☕</div>
+      <h3 class="modal-title">게임을 중단할까요?</h3>
+      <p class="modal-desc">현재 진행 중인 내기 판이 초기화되고 로비로 돌아갑니다.</p>
+      <div class="modal-actions">
+        <button id="cancelLeaveBtn" type="button" class="modal-btn secondary">계속 플레이</button>
+        <button id="confirmLeaveBtn" type="button" class="modal-btn danger">로비로 이동</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
