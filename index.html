@@ -16,6 +16,9 @@
   <!-- 플로팅 이펙트 레이어 -->
   <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
 
+  <!-- 토스트 알림 -->
+  <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
   <!-- ================= 1. 게임 로비 화면 ================= -->
   <section id="lobbyScreen" class="screen lobby-screen active">
     <div class="lobby-card">
@@ -25,51 +28,231 @@
         <p class="lobby-subtitle">오늘의 커피 &amp; 저녁 내기 한판! <span class="speed-pill">⚡ 5분 순삭</span></p>
       </header>
 
-      <!-- 내기 종목 선택 -->
-      <div class="setup-section">
-        <h2 class="setup-label">1. 오늘의 내기 종목 선택</h2>
-        <div id="betSelector" class="bet-grid">
-          <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
-            <span class="bet-icon">☕</span>
-            <span class="bet-name">아메리카노 쏘기</span>
-          </button>
-          <button type="button" class="bet-btn" data-bet="🥪 브런치/디저트 쏘기">
-            <span class="bet-icon">🥪</span>
-            <span class="bet-name">브런치/디저트 쏘기</span>
-          </button>
-          <button type="button" class="bet-btn" data-bet="🍖 오늘 저녁 쏘기">
-            <span class="bet-icon">🍖</span>
-            <span class="bet-name">오늘 저녁 쏘기</span>
-          </button>
-          <button type="button" class="bet-btn" data-bet="🧹 설거지/심부름 내기">
-            <span class="bet-icon">🧹</span>
-            <span class="bet-name">설거지/심부름 내기</span>
-          </button>
-        </div>
+      <!-- 대전 모드 선택 탭: 로컬 대전 vs 온라인 대전 -->
+      <div id="modeSelector" class="mode-switch-bar" role="tablist" aria-label="대전 모드 선택">
+        <button type="button" id="modeLocalBtn" class="mode-switch-btn active" data-mode="local">
+          📱 로컬 대전 <span class="mode-sub">(한 기기)</span>
+        </button>
+        <button type="button" id="modeOnlineBtn" class="mode-switch-btn" data-mode="online">
+          🌐 온라인 대전 <span class="mode-sub">(방 코드)</span>
+        </button>
       </div>
 
-      <!-- 플레이 인원 선택 -->
-      <div class="setup-section">
-        <div class="setup-row-header">
-          <h2 class="setup-label">2. 플레이 인원 &amp; 캐릭터 선택</h2>
-          <div id="playerCountSelector" class="count-tabs">
-            <button type="button" class="count-btn" data-count="2">2인</button>
-            <button type="button" class="count-btn selected" data-count="3">3인</button>
-            <button type="button" class="count-btn" data-count="4">4인</button>
+      <!-- [A] 로컬 대전 설정 패널 -->
+      <div id="localSetupPanel" class="mode-panel">
+        <div class="setup-section">
+          <h2 class="setup-label">1. 오늘의 내기 종목 선택</h2>
+          <div id="betSelector" class="bet-grid">
+            <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
+              <span class="bet-icon">☕</span>
+              <span class="bet-name">아메리카노 쏘기</span>
+            </button>
+            <button type="button" class="bet-btn" data-bet="🥪 브런치/디저트 쏘기">
+              <span class="bet-icon">🥪</span>
+              <span class="bet-name">브런치/디저트 쏘기</span>
+            </button>
+            <button type="button" class="bet-btn" data-bet="🍖 오늘 저녁 쏘기">
+              <span class="bet-icon">🍖</span>
+              <span class="bet-name">오늘 저녁 쏘기</span>
+            </button>
+            <button type="button" class="bet-btn" data-bet="🧹 설거지/심부름 내기">
+              <span class="bet-icon">🧹</span>
+              <span class="bet-name">설거지/심부름 내기</span>
+            </button>
           </div>
         </div>
 
-        <!-- 플레이어별 캐릭터/이름 설정 -->
-        <div id="playerSetupList" class="player-setup-grid"></div>
+        <div class="setup-section">
+          <div class="setup-row-header">
+            <h2 class="setup-label">2. 플레이 인원 &amp; 캐릭터 선택</h2>
+            <div id="playerCountSelector" class="count-tabs">
+              <button type="button" class="count-btn" data-count="2">2인</button>
+              <button type="button" class="count-btn selected" data-count="3">3인</button>
+              <button type="button" class="count-btn" data-count="4">4인</button>
+            </div>
+          </div>
+          <div id="playerSetupList" class="player-setup-grid"></div>
+        </div>
+
+        <footer class="lobby-footer">
+          <div class="rule-hint">
+            💡 초기 자금 <strong>100만 원</strong> · 내 땅 재방문 시 즉시 <strong>👑 랜드마크</strong> · <strong>첫 파산자</strong>가 오늘의 결제 당첨!
+          </div>
+          <button id="startGameBtn" type="button" class="start-btn">
+            🎲 로컬 내기 게임 시작하기!
+          </button>
+        </footer>
       </div>
 
-      <footer class="lobby-footer">
-        <div class="rule-hint">
-          💡 초기 자금 <strong>100만 원</strong> · 내 땅 재방문 시 즉시 <strong>👑 랜드마크</strong> · <strong>첫 파산자</strong>가 오늘의 결제 당첨!
+      <!-- [B] 온라인 대전 설정 패널 -->
+      <div id="onlineSetupPanel" class="mode-panel hidden">
+        <!-- Supabase 연결 상태 & 재접속 배너 -->
+        <div class="online-status-bar">
+          <span id="supabaseStatusBadge" class="db-status-pill">🔌 연결 확인 중...</span>
+          <button type="button" id="openDbConfigBtn" class="mini-config-btn">⚙️ DB 키 설정 / 안내</button>
         </div>
-        <button id="startGameBtn" type="button" class="start-btn">
-          🎲 내기 게임 시작하기!
-        </button>
+
+        <!-- 이전 진행 중이던 방 복귀 배너 -->
+        <div id="reconnectBanner" class="reconnect-banner hidden">
+          <div class="reconnect-text">
+            🔄 최근 접속한 방 <strong id="reconnectCodeLabel">0000</strong> 기록이 남아 있습니다.
+          </div>
+          <div class="reconnect-actions">
+            <button type="button" id="reconnectRoomBtn" class="reconnect-btn primary">즉시 복귀</button>
+            <button type="button" id="dismissReconnectBtn" class="reconnect-btn secondary">닫기</button>
+          </div>
+        </div>
+
+        <!-- DB 미설정 시 폴백 안내 박스 -->
+        <div id="dbFallbackNotice" class="db-fallback-box hidden">
+          <div class="db-fallback-title">⚠️ 아직 Supabase DB 키가 입력되지 않았습니다</div>
+          <p class="db-fallback-desc">
+            <code>config.js</code> 상단에 <code>SUPABASE_URL</code>과 <code>SUPABASE_ANON_KEY</code>를 넣거나
+            <strong>[⚙️ DB 키 설정 / 안내]</strong> 버튼에서 키를 입력하면 실시간 온라인 대전이 활성화됩니다.
+          </p>
+          <button type="button" id="fallbackToLocalBtn" class="fallback-local-btn">
+            📱 지금은 로컬 대전(한 기기)으로 바로 테스트하기
+          </button>
+        </div>
+
+        <!-- 방 만들기 / 방 참가하기 서브 탭 -->
+        <div class="online-subtabs">
+          <button type="button" id="subtabCreateBtn" class="online-subtab active" data-subtab="create">
+            🏠 방 만들기 (방장)
+          </button>
+          <button type="button" id="subtabJoinBtn" class="online-subtab" data-subtab="join">
+            🔑 방 참가하기 (코드 입력)
+          </button>
+        </div>
+
+        <!-- 1) 방 만들기 패널 -->
+        <div id="onlineCreateBox" class="setup-section online-form-box">
+          <h2 class="setup-label">1. 오늘의 내기 종목 &amp; 최대 인원</h2>
+          <div id="onlineBetSelector" class="bet-grid">
+            <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
+              <span class="bet-icon">☕</span>
+              <span class="bet-name">아메리카노 쏘기</span>
+            </button>
+            <button type="button" class="bet-btn" data-bet="🥪 브런치/디저트 쏘기">
+              <span class="bet-icon">🥪</span>
+              <span class="bet-name">브런치/디저트 쏘기</span>
+            </button>
+            <button type="button" class="bet-btn" data-bet="🍖 오늘 저녁 쏘기">
+              <span class="bet-icon">🍖</span>
+              <span class="bet-name">오늘 저녁 쏘기</span>
+            </button>
+            <button type="button" class="bet-btn" data-bet="🧹 설거지/심부름 내기">
+              <span class="bet-icon">🧹</span>
+              <span class="bet-name">설거지/심부름 내기</span>
+            </button>
+          </div>
+
+          <div class="setup-row-header mt-12">
+            <h2 class="setup-label">2. 최대 인원 선택</h2>
+            <div id="onlineMaxCountSelector" class="count-tabs">
+              <button type="button" class="count-btn" data-count="2">2인</button>
+              <button type="button" class="count-btn" data-count="3">3인</button>
+              <button type="button" class="count-btn selected" data-count="4">4인</button>
+            </div>
+          </div>
+
+          <div class="online-profile-box mt-12">
+            <div class="setup-row-header">
+              <h2 class="setup-label">3. 방장 캐릭터 &amp; 닉네임</h2>
+              <input
+                type="text"
+                id="hostNameInput"
+                class="p-name-input online-name-input"
+                maxlength="10"
+                value="힙망이"
+                placeholder="닉네임 입력"
+              />
+            </div>
+            <div id="hostCharPicker" class="char-picker"></div>
+          </div>
+
+          <button id="createRoomBtn" type="button" class="start-btn mt-12">
+            ✨ 4자리 방 코드 생성하기
+          </button>
+        </div>
+
+        <!-- 2) 방 참가하기 패널 -->
+        <div id="onlineJoinBox" class="setup-section online-form-box hidden">
+          <h2 class="setup-label">1. 4자리 숫자 방 코드 입력</h2>
+          <div class="room-code-input-wrap">
+            <input
+              type="text"
+              id="joinRoomCodeInput"
+              class="room-code-input"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="4"
+              placeholder="5821"
+              aria-label="4자리 방 코드 입력"
+            />
+          </div>
+
+          <div class="online-profile-box mt-12">
+            <div class="setup-row-header">
+              <h2 class="setup-label">2. 내 캐릭터 &amp; 닉네임 선택</h2>
+              <input
+                type="text"
+                id="guestNameInput"
+                class="p-name-input online-name-input"
+                maxlength="10"
+                value="진안 흑돼지"
+                placeholder="닉네임 입력"
+              />
+            </div>
+            <div id="guestCharPicker" class="char-picker"></div>
+          </div>
+
+          <button id="joinRoomBtn" type="button" class="start-btn mt-12">
+            🚀 방 입장하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 1-2. 온라인 대기실 화면 ================= -->
+  <section id="waitingScreen" class="screen waiting-screen">
+    <div class="lobby-card waiting-card">
+      <header class="waiting-header">
+        <div class="cafe-badge">ONLINE WAITING ROOM</div>
+        <h2 class="waiting-title">🌐 온라인 대전 대기실</h2>
+        <div id="waitingBetBadge" class="active-bet-badge">☕ 아메리카노 쏘기</div>
+      </header>
+
+      <!-- 4자리 방 코드 카드 -->
+      <div class="room-code-showcase">
+        <div class="room-code-caption">친구들에게 아래 4자리 방 코드를 알려주세요!</div>
+        <div class="room-code-row">
+          <span id="waitingRoomCode" class="room-code-digits">5821</span>
+          <button type="button" id="copyRoomCodeBtn" class="copy-code-btn">📋 코드 복사</button>
+        </div>
+        <div id="waitingCountStatus" class="waiting-count-status">참가자 1 / 4명 (방 인원이 다 차면 자동 시작!)</div>
+      </div>
+
+      <!-- 실시간 참가자 슬롯 현황 -->
+      <div id="waitingSlotsGrid" class="waiting-slots-grid"></div>
+
+      <!-- 내 캐릭터 빠른 변경 -->
+      <div class="setup-section compact-section">
+        <div class="setup-label small-label">내 캐릭터 변경 (비어있는 캐릭터 선택 가능)</div>
+        <div id="waitingCharSwitch" class="char-picker"></div>
+      </div>
+
+      <footer class="waiting-footer">
+        <div id="guestWaitingMsg" class="rule-hint hidden">
+          ⏳ 방장이 <strong>[게임 시작]</strong>을 누르거나 방 인원이 모두 차면 동시에 게임이 시작됩니다!
+        </div>
+        <div class="waiting-btn-row">
+          <button type="button" id="leaveWaitingBtn" class="modal-btn secondary">🚪 방 나가기</button>
+          <button type="button" id="hostStartOnlineBtn" class="start-btn host-start-btn" disabled>
+            🎲 게임 시작하기 (최소 2인)
+          </button>
+        </div>
       </footer>
     </div>
   </section>
@@ -85,7 +268,10 @@
             <span id="activeBetBadge" class="active-bet-badge">☕ 아메리카노 쏘기</span>
           </div>
           <div class="top-meta">
-            <span id="turnCounterBadge" class="turn-badge">1턴</span>
+            <div class="meta-left-group">
+              <span id="turnCounterBadge" class="turn-badge">1턴</span>
+              <span id="onlineRoomBadge" class="online-room-badge hidden">🌐 방 0000</span>
+            </div>
             <button id="backToLobbyBtn" type="button" class="icon-btn" title="로비로 돌아가기">🏠 로비</button>
           </div>
         </div>
@@ -97,7 +283,7 @@
       <!-- 5x5 16칸 시계방향 보드판 -->
       <section class="board-wrapper">
         <div id="boardGrid" class="board-grid">
-          <!-- JS에서 0~15번 타일 및 말 레이어 렌더링 -->
+          <!-- JS에서 0~15번 타일 렌더링 -->
 
           <!-- 보드 중앙 스테이지 (3x3 영역) -->
           <div class="center-stage">
@@ -242,9 +428,13 @@
           <div class="receipt-barcode" aria-hidden="true"></div>
           <div class="receipt-barcode-num">8 802026 120588 7</div>
 
+          <div id="receiptGuestHint" class="receipt-guest-hint hidden">
+            방장이 [다시 한 판 하기]를 누르면 같은 방에서 새 게임이 시작됩니다!
+          </div>
+
           <div class="receipt-actions">
             <button id="restartSameBtn" type="button" class="receipt-btn primary">🔄 다시 한 판 하기</button>
-            <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">⚙️ 설정 바꾸기</button>
+            <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">⚙️ 로비 / 방 나가기</button>
           </div>
         </div>
 
@@ -253,12 +443,12 @@
     </div>
   </div>
 
-  <!-- 로비 이동 확인 모달 -->
+  <!-- ================= 6. 로비 이동 확인 모달 ================= -->
   <div id="confirmModal" class="modal-backdrop hidden">
     <div class="modal-card compact">
       <div class="modal-emoji">☕</div>
-      <h3 class="modal-title">게임을 중단할까요?</h3>
-      <p class="modal-desc">현재 진행 중인 내기 판이 초기화되고 로비로 돌아갑니다.</p>
+      <h3 id="modalTitleConfirm" class="modal-title">게임을 나가실까요?</h3>
+      <p id="modalDescConfirm" class="modal-desc">로비 화면으로 돌아갑니다.</p>
       <div class="modal-actions">
         <button id="cancelLeaveBtn" type="button" class="modal-btn secondary">계속 플레이</button>
         <button id="confirmLeaveBtn" type="button" class="modal-btn danger">로비로 이동</button>
@@ -266,6 +456,48 @@
     </div>
   </div>
 
+  <!-- ================= 7. Supabase DB 연결 설정 / 안내 모달 ================= -->
+  <div id="dbConfigModal" class="modal-backdrop hidden">
+    <div class="modal-card db-modal-card">
+      <div class="modal-badge">SUPABASE REALTIME SETUP</div>
+      <h3 class="modal-title">⚙️ 온라인 DB 연결 설정</h3>
+      <p class="modal-desc left-align">
+        1. Supabase SQL Editor에서 <code>supabase_online_rooms.sql</code>을 실행해 테이블을 생성하세요.<br />
+        2. 배포용 고정 연결은 <code>config.js</code> 상단 <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code>에 입력하면 모든 기기에 적용됩니다.<br />
+        3. 지금 이 기기에서 바로 테스트하려면 아래에 입력 후 저장하세요.
+      </p>
+
+      <div class="db-input-group">
+        <label for="dbUrlInput">Supabase Project URL (또는 Project ID)</label>
+        <input
+          type="text"
+          id="dbUrlInput"
+          class="p-name-input"
+          placeholder="https://xxxx.supabase.co"
+        />
+      </div>
+
+      <div class="db-input-group">
+        <label for="dbKeyInput">Publishable Key (또는 anon public Key)</label>
+        <input
+          type="text"
+          id="dbKeyInput"
+          class="p-name-input"
+          placeholder="sb_publishable_... 또는 eyJ..."
+        />
+      </div>
+
+      <div class="modal-actions">
+        <button id="resetDbConfigBtn" type="button" class="modal-btn secondary">초기화</button>
+        <button id="closeDbConfigBtn" type="button" class="modal-btn secondary">닫기</button>
+        <button id="saveDbConfigBtn" type="button" class="modal-btn primary">저장 및 연결</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase JS v2 CDN (오프라인 환경에서도 로컬 모드가 깨지지 않도록 안전 로드) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /**
- * ☕ 커피브루마블 (Coffee Brew Marble) - 1단계 로컬 멀티플레이 프로토타입
- * Vanilla JS Game Engine & UI Controller
+ * ☕ 커피브루마블 (Coffee Brew Marble)
+ * 로컬 대전(한 기기 2~4인) + 온라인 대전(Supabase 방 코드 실시간 멀티플레이) 통합 엔진
  */
 
 (() => {
@@ -100,7 +100,6 @@
   ];
 
   // ================= 16칸 시계방향 보드판 데이터 =================
-  // 0번 좌하단(5,1) -> 좌상단(1,1) -> 우상단(1,5) -> 우하단(5,5) 시계방향 배치
   const BOARD_TEMPLATE = [
     { id: 0,  row: 5, col: 1, type: 'start',    emoji: '🏁', name: '출발',           sub: '월급 +30만', corner: true },
     { id: 1,  row: 4, col: 1, type: 'land',     emoji: '🍎', name: '진안 사과밭',     price: 10 },
@@ -122,45 +121,14 @@
 
   // 복불복 찬스(황금열쇠) 6종
   const CHANCE_CARDS = [
-    {
-      id: 'bonus',
-      icon: '💰',
-      title: '보너스 당첨!',
-      desc: '진안 행운 당첨금! 즉시 +30만 원을 획득합니다.'
-    },
-    {
-      id: 'shield',
-      icon: '🛡️',
-      title: '통행료 면제권!',
-      desc: '든든한 방패 획득! 남의 땅을 밟을 때 통행료 1회 자동 면제됩니다.'
-    },
-    {
-      id: 'donate',
-      icon: '🎁',
-      title: '강제 기부!',
-      desc: '내 땅 중 가장 비싼 땅 1곳을 랜덤 상대에게 통째로 넘깁니다!'
-    },
-    {
-      id: 'go_start',
-      icon: '🚀',
-      title: '출발지로 즉시 이동!',
-      desc: '출발지까지 논스톱 직행! 월급 +30만 원을 받습니다.'
-    },
-    {
-      id: 'dinner_fee',
-      icon: '🍻',
-      title: '전체 회식비 각출!',
-      desc: '오늘 회식이다! 모든 플레이어가 즉시 15만 원씩 지불합니다.'
-    },
-    {
-      id: 'maisan_aura',
-      icon: '⛰️',
-      title: '마이산의 기운!',
-      desc: '신비한 기운이 깃듭니다! 내 모든 땅의 통행료가 영구히 +20% 상승합니다.'
-    }
+    { id: 'bonus',       icon: '💰', title: '보너스 당첨!',       desc: '진안 행운 당첨금! 즉시 +30만 원을 획득합니다.' },
+    { id: 'shield',      icon: '🛡️', title: '통행료 면제권!',     desc: '든든한 방패 획득! 남의 땅을 밟을 때 통행료 1회 자동 면제됩니다.' },
+    { id: 'donate',      icon: '🎁', title: '강제 기부!',         desc: '내 땅 중 가장 비싼 땅 1곳을 랜덤 상대에게 통째로 넘깁니다!' },
+    { id: 'go_start',    icon: '🚀', title: '출발지로 즉시 이동!', desc: '출발지까지 논스톱 직행! 월급 +30만 원을 받습니다.' },
+    { id: 'dinner_fee',  icon: '🍻', title: '전체 회식비 각출!',   desc: '오늘 회식이다! 모든 플레이어가 즉시 15만 원씩 지불합니다.' },
+    { id: 'maisan_aura', icon: '⛰️', title: '마이산의 기운!',     desc: '신비한 기운이 깃듭니다! 내 모든 땅의 통행료가 영구히 +20% 상승합니다.' }
   ];
 
-  // 주사위 눈금(1~6) 3x3 그리드 인덱스 (0~8)
   const DIE_PIPS = {
     1: [4],
     2: [2, 6],
@@ -170,8 +138,40 @@
     6: [0, 2, 3, 5, 6, 8]
   };
 
+  // ================= 설정 & 클라이언트 ID =================
+  const CFG = window.COFFEEBREW_CONFIG || {
+    tableName: 'coffeebrew_rooms',
+    storageKeys: {
+      clientId: 'coffeebrew_marble_client_id_v1',
+      activeSession: 'coffeebrew_marble_online_session_v1',
+      runtimeSupabase: 'coffeebrew_marble_supabase_override_v1'
+    },
+    getEffectiveCredentials: () => ({ url: '', anonKey: '', isConfigured: false }),
+    saveRuntimeCredentials: () => false,
+    clearRuntimeCredentials: () => {}
+  };
+
+  function getOrCreateClientId() {
+    try {
+      let cid = localStorage.getItem(CFG.storageKeys.clientId);
+      if (!cid) {
+        cid = (window.crypto && crypto.randomUUID)
+          ? `cb_${crypto.randomUUID()}`
+          : `cb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+        localStorage.setItem(CFG.storageKeys.clientId, cid);
+      }
+      return cid;
+    } catch (_) {
+      return `cb_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+  }
+
+  const myClientId = getOrCreateClientId();
+
   // ================= 로비 설정 상태 =================
   const lobbyConfig = {
+    mode: 'local', // 'local' | 'online'
+    onlineSubtab: 'create', // 'create' | 'join'
     selectedBet: '☕ 아메리카노 쏘기',
     playerCount: 3,
     slots: [
@@ -179,30 +179,97 @@
       { charId: 'boar', customName: '' },
       { charId: 'hanwoo', customName: '' },
       { charId: 'ginseng', customName: '' }
-    ]
+    ],
+    onlineBet: '☕ 아메리카노 쏘기',
+    onlineMaxPlayers: 4,
+    hostCharId: 'squirrel',
+    hostCustomName: '',
+    guestCharId: 'boar',
+    guestCustomName: ''
   };
 
-  // ================= 런타임 게임 상태 =================
+  // ================= 런타임 상태 =================
   let state = null;
+  let supabaseClient = null;
+  let roomChannel = null;
+  let pollTimer = null;
+  let onlineCtx = {
+    roomCode: null,
+    hostClientId: null,
+    version: 0,
+    lastFxSeq: 0,
+    lastRollSeq: 0,
+    syncChain: Promise.resolve(),
+    isBusyActing: false
+  };
+
   let gaugeRAF = null;
   let gaugeValue = 15;
   let gaugeDir = 1;
   let lastFrameTime = 0;
   let boardSelectionResolver = null;
   let confettiRAF = null;
+  let toastTimer = null;
 
   // ================= DOM 참조 =================
   const el = {
+    toastBanner: document.getElementById('toastBanner'),
     lobbyScreen: document.getElementById('lobbyScreen'),
+    waitingScreen: document.getElementById('waitingScreen'),
     gameScreen: document.getElementById('gameScreen'),
     gameContainer: document.getElementById('gameContainer'),
+
+    modeSelector: document.getElementById('modeSelector'),
+    modeLocalBtn: document.getElementById('modeLocalBtn'),
+    modeOnlineBtn: document.getElementById('modeOnlineBtn'),
+    localSetupPanel: document.getElementById('localSetupPanel'),
+    onlineSetupPanel: document.getElementById('onlineSetupPanel'),
+
+    // 로컬 설정
     betSelector: document.getElementById('betSelector'),
     playerCountSelector: document.getElementById('playerCountSelector'),
     playerSetupList: document.getElementById('playerSetupList'),
     startGameBtn: document.getElementById('startGameBtn'),
 
+    // 온라인 로비
+    supabaseStatusBadge: document.getElementById('supabaseStatusBadge'),
+    openDbConfigBtn: document.getElementById('openDbConfigBtn'),
+    reconnectBanner: document.getElementById('reconnectBanner'),
+    reconnectCodeLabel: document.getElementById('reconnectCodeLabel'),
+    reconnectRoomBtn: document.getElementById('reconnectRoomBtn'),
+    dismissReconnectBtn: document.getElementById('dismissReconnectBtn'),
+    dbFallbackNotice: document.getElementById('dbFallbackNotice'),
+    fallbackToLocalBtn: document.getElementById('fallbackToLocalBtn'),
+
+    subtabCreateBtn: document.getElementById('subtabCreateBtn'),
+    subtabJoinBtn: document.getElementById('subtabJoinBtn'),
+    onlineCreateBox: document.getElementById('onlineCreateBox'),
+    onlineJoinBox: document.getElementById('onlineJoinBox'),
+    onlineBetSelector: document.getElementById('onlineBetSelector'),
+    onlineMaxCountSelector: document.getElementById('onlineMaxCountSelector'),
+    hostNameInput: document.getElementById('hostNameInput'),
+    hostCharPicker: document.getElementById('hostCharPicker'),
+    createRoomBtn: document.getElementById('createRoomBtn'),
+    joinRoomCodeInput: document.getElementById('joinRoomCodeInput'),
+    guestNameInput: document.getElementById('guestNameInput'),
+    guestCharPicker: document.getElementById('guestCharPicker'),
+    joinRoomBtn: document.getElementById('joinRoomBtn'),
+
+    // 온라인 대기실
+    waitingBetBadge: document.getElementById('waitingBetBadge'),
+    waitingRoomCode: document.getElementById('waitingRoomCode'),
+    copyRoomCodeBtn: document.getElementById('copyRoomCodeBtn'),
+    waitingCountStatus: document.getElementById('waitingCountStatus'),
+    waitingSlotsGrid: document.getElementById('waitingSlotsGrid'),
+    waitingCharSwitch: document.getElementById('waitingCharSwitch'),
+    guestWaitingMsg: document.getElementById('guestWaitingMsg'),
+    leaveWaitingBtn: document.getElementById('leaveWaitingBtn'),
+    hostStartOnlineBtn: document.getElementById('hostStartOnlineBtn'),
+
+    // 메인 보드게임
     activeBetBadge: document.getElementById('activeBetBadge'),
     turnCounterBadge: document.getElementById('turnCounterBadge'),
+    onlineRoomBadge: document.getElementById('onlineRoomBadge'),
     backToLobbyBtn: document.getElementById('backToLobbyBtn'),
     playerHudList: document.getElementById('playerHudList'),
 
@@ -226,6 +293,7 @@
     selectPromptText: document.getElementById('selectPromptText'),
     eventTicker: document.getElementById('eventTicker'),
 
+    // 모달들
     actionModal: document.getElementById('actionModal'),
     modalBadge: document.getElementById('modalBadge'),
     modalEmoji: document.getElementById('modalEmoji'),
@@ -250,19 +318,45 @@
     receiptLoserCash: document.getElementById('receiptLoserCash'),
     receiptStandings: document.getElementById('receiptStandings'),
     receiptPayerShort: document.getElementById('receiptPayerShort'),
+    receiptGuestHint: document.getElementById('receiptGuestHint'),
     restartSameBtn: document.getElementById('restartSameBtn'),
     goLobbyFromReceiptBtn: document.getElementById('goLobbyFromReceiptBtn'),
 
     confirmModal: document.getElementById('confirmModal'),
+    modalTitleConfirm: document.getElementById('modalTitleConfirm'),
+    modalDescConfirm: document.getElementById('modalDescConfirm'),
     cancelLeaveBtn: document.getElementById('cancelLeaveBtn'),
     confirmLeaveBtn: document.getElementById('confirmLeaveBtn'),
+
+    dbConfigModal: document.getElementById('dbConfigModal'),
+    dbUrlInput: document.getElementById('dbUrlInput'),
+    dbKeyInput: document.getElementById('dbKeyInput'),
+    resetDbConfigBtn: document.getElementById('resetDbConfigBtn'),
+    closeDbConfigBtn: document.getElementById('closeDbConfigBtn'),
+    saveDbConfigBtn: document.getElementById('saveDbConfigBtn'),
 
     fxLayer: document.getElementById('fxLayer'),
     confettiCanvas: document.getElementById('confettiCanvas')
   };
 
-  // ================= 유틸리티 함수 =================
+  // ================= 공통 유틸리티 =================
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function showToast(message, duration = 2800) {
+    if (!el.toastBanner) return;
+    el.toastBanner.textContent = message;
+    el.toastBanner.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.toastBanner.classList.add('hidden');
+    }, duration);
+  }
+
+  function showScreen(screenName) {
+    el.lobbyScreen.classList.toggle('active', screenName === 'lobby');
+    el.waitingScreen.classList.toggle('active', screenName === 'waiting');
+    el.gameScreen.classList.toggle('active', screenName === 'game');
+  }
 
   function getCharacter(charId) {
     return CHARACTERS.find((c) => c.id === charId) || CHARACTERS[0];
@@ -280,22 +374,36 @@
     return el.playerHudList.querySelector(`.player-hud-card[data-player-idx="${playerIndex}"]`);
   }
 
-  // 통행료 계산 (기본 1배, 랜드마크 2.5배, 마이산 기운 +20% 중첩, 진안고원 축제 2배)
+  function isOnlineMode() {
+    return Boolean(state && state.mode === 'online');
+  }
+
+  function isMyTurn() {
+    if (!state) return false;
+    if (state.mode === 'local') return true;
+    const currentP = state.players[state.currentIdx];
+    return Boolean(currentP && currentP.clientId === myClientId);
+  }
+
+  function getMyPlayerIdx() {
+    if (!state || state.mode !== 'online') return -1;
+    return state.players.findIndex((p) => p.clientId === myClientId);
+  }
+
   function calculateToll(tile) {
-    if (tile.type !== 'land' || tile.owner === null) return 0;
+    if (!state || tile.type !== 'land' || tile.owner === null) return 0;
     const owner = state.players[tile.owner];
+    if (!owner) return 0;
     const baseMult = tile.isLandmark ? 2.5 : 1.0;
     const auraMult = 1 + owner.maisanBuffs * 0.2;
     const festMult = tile.isFestival ? 2.0 : 1.0;
     return Math.max(1, Math.round(tile.price * baseMult * auraMult * festMult));
   }
 
-  // 일반 땅 인수 비용 (땅값의 1.5배)
   function calculateTakeoverCost(tile) {
     return Math.round(tile.price * 1.5);
   }
 
-  // 플레이어 총 자산 계산 (보유 현금 + 보유 토지 가치)
   function calculateTotalAssets(playerIdx) {
     const p = state.players[playerIdx];
     const landValue = state.tiles
@@ -304,10 +412,98 @@
     return p.cash + landValue;
   }
 
-  // ================= 시각 연출 (플로팅 금액 / 화면 흔들림 / 주사위 눈금) =================
+  function nowDateString() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  }
+
+  // ================= 세션 저장소 (새로고침 / 화면 꺼짐 복구용) =================
+  function saveActiveOnlineSession(roomCode) {
+    try {
+      localStorage.setItem(
+        CFG.storageKeys.activeSession,
+        JSON.stringify({ roomCode, clientId: myClientId, savedAt: Date.now() })
+      );
+      refreshReconnectBanner();
+    } catch (_) {}
+  }
+
+  function getSavedOnlineSession() {
+    try {
+      const raw = localStorage.getItem(CFG.storageKeys.activeSession);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !/^[0-9]{4}$/.test(parsed.roomCode)) return null;
+      // 12시간 이상 지난 세션은 자동 만료 처리
+      if (Date.now() - (parsed.savedAt || 0) > 12 * 60 * 60 * 1000) {
+        clearActiveOnlineSession();
+        return null;
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearActiveOnlineSession() {
+    try {
+      localStorage.removeItem(CFG.storageKeys.activeSession);
+      refreshReconnectBanner();
+    } catch (_) {}
+  }
+
+  // ================= Supabase 초기화 & 연결 관리 =================
+  function initSupabaseClient() {
+    const creds = CFG.getEffectiveCredentials();
+    if (!creds.isConfigured) {
+      supabaseClient = null;
+      updateDbStatusUI(false, '🟠 DB 키 미설정 (로컬 플레이 가능)');
+      return false;
+    }
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      supabaseClient = null;
+      updateDbStatusUI(false, '🟠 네트워크 오프라인 (로컬 플레이 가능)');
+      return false;
+    }
+    try {
+      supabaseClient = window.supabase.createClient(creds.url, creds.anonKey, {
+        auth: { persistSession: false },
+        realtime: { params: { eventsPerSecond: 20 } }
+      });
+      updateDbStatusUI(true, '🟢 온라인 서버 연결 준비됨');
+      return true;
+    } catch (err) {
+      console.error('Supabase init error:', err);
+      supabaseClient = null;
+      updateDbStatusUI(false, '🟠 DB 연결 설정 오류');
+      return false;
+    }
+  }
+
+  function updateDbStatusUI(ready, text) {
+    el.supabaseStatusBadge.textContent = text;
+    el.supabaseStatusBadge.classList.toggle('ready', ready);
+    el.supabaseStatusBadge.classList.toggle('missing', !ready);
+    el.dbFallbackNotice.classList.toggle('hidden', ready);
+  }
+
+  function refreshReconnectBanner() {
+    const saved = getSavedOnlineSession();
+    const creds = CFG.getEffectiveCredentials();
+    if (saved && creds.isConfigured) {
+      el.reconnectCodeLabel.textContent = saved.roomCode;
+      el.reconnectBanner.classList.remove('hidden');
+    } else {
+      el.reconnectBanner.classList.add('hidden');
+    }
+  }
+
+  // ================= 시각 연출 헬퍼 =================
   function spawnFloatingText(targetEl, text, variant = 'minus', offsetY = 0) {
     if (!targetEl) return;
     const rect = targetEl.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return;
     const pop = document.createElement('div');
     pop.className = `float-popup ${variant}`;
     pop.textContent = text;
@@ -317,6 +513,16 @@
     setTimeout(() => pop.remove(), 1400);
   }
 
+  function playSerializedPopup(p) {
+    if (!p) return;
+    let target = null;
+    if (p.targetType === 'tile') target = getTileEl(p.targetId);
+    else if (p.targetType === 'player') target = getPlayerCardEl(p.targetId);
+    else if (p.targetType === 'die') target = el.die1;
+    else if (p.targetType === 'gauge') target = el.gaugeTrack;
+    spawnFloatingText(target, p.text, p.variant || 'minus');
+  }
+
   function triggerScreenShake() {
     el.gameContainer.classList.remove('shake-hard');
     void el.gameContainer.offsetWidth;
@@ -324,7 +530,7 @@
   }
 
   function setTicker(msg) {
-    el.eventTicker.textContent = msg;
+    if (msg) el.eventTicker.textContent = msg;
   }
 
   function initDicePips() {
@@ -349,14 +555,13 @@
     });
   }
 
-  // ================= 1. 로비 UI 초기화 & 이벤트 =================
+  // ================= 1. 로비 UI (로컬 & 온라인) =================
   function renderLobbyPlayerSetup() {
     el.playerSetupList.innerHTML = '';
     for (let i = 0; i < lobbyConfig.playerCount; i++) {
       const slot = lobbyConfig.slots[i];
       const theme = PLAYER_THEMES[i];
       const currentChar = getCharacter(slot.charId);
-      const displayPlaceholder = `${currentChar.name}`;
 
       const card = document.createElement('div');
       card.className = 'player-setup-card';
@@ -369,7 +574,7 @@
             maxlength="10"
             data-slot-idx="${i}"
             value="${slot.customName || currentChar.name}"
-            placeholder="${displayPlaceholder}"
+            placeholder="${currentChar.name}"
             aria-label="${theme.label} 이름"
           />
         </div>
@@ -390,7 +595,6 @@
       el.playerSetupList.appendChild(card);
     }
 
-    // 이름 입력 바인딩
     el.playerSetupList.querySelectorAll('.p-name-input').forEach((input) => {
       input.addEventListener('input', (e) => {
         const idx = Number(e.target.dataset.slotIdx);
@@ -400,7 +604,6 @@
       });
     });
 
-    // 캐릭터 칩 선택 바인딩 (중복 시 자동 스왑으로 말 구분 유지)
     el.playerSetupList.querySelectorAll('.char-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.slotIdx);
@@ -408,7 +611,6 @@
         const prevCharId = lobbyConfig.slots[idx].charId;
         if (prevCharId === targetCharId) return;
 
-        // 다른 슬롯이 해당 캐릭터를 쓰고 있으면 스왑
         const otherIdx = lobbyConfig.slots.findIndex((s) => s.charId === targetCharId);
         if (otherIdx !== -1) {
           lobbyConfig.slots[otherIdx].charId = prevCharId;
@@ -419,29 +621,981 @@
     });
   }
 
-  function bindLobbyEvents() {
-    el.betSelector.addEventListener('click', (e) => {
-      const btn = e.target.closest('.bet-btn');
-      if (!btn) return;
-      lobbyConfig.selectedBet = btn.dataset.bet;
-      el.betSelector.querySelectorAll('.bet-btn').forEach((b) => b.classList.toggle('selected', b === btn));
-    });
+  function renderSingleProfilePicker(containerEl, selectedCharId, onPick) {
+    containerEl.innerHTML = CHARACTERS.map((ch) => `
+      <button
+        type="button"
+        class="char-chip ${ch.id === selectedCharId ? 'active' : ''}"
+        data-char-id="${ch.id}"
+      >
+        <span class="char-emoji">${ch.svg}</span>
+        <span class="char-label">${ch.name}</span>
+      </button>
+    `).join('');
 
-    el.playerCountSelector.addEventListener('click', (e) => {
-      const btn = e.target.closest('.count-btn');
-      if (!btn) return;
-      lobbyConfig.playerCount = Number(btn.dataset.count);
-      el.playerCountSelector.querySelectorAll('.count-btn').forEach((b) => b.classList.toggle('selected', b === btn));
-      renderLobbyPlayerSetup();
-    });
-
-    el.startGameBtn.addEventListener('click', () => {
-      startNewGame();
+    containerEl.querySelectorAll('.char-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onPick(btn.dataset.charId);
+      });
     });
   }
 
-  // ================= 2. 게임 초기화 & 렌더링 =================
-  function startNewGame() {
+  function renderOnlineProfilePickers() {
+    renderSingleProfilePicker(el.hostCharPicker, lobbyConfig.hostCharId, (charId) => {
+      const prevDefault = getCharacter(lobbyConfig.hostCharId).name;
+      lobbyConfig.hostCharId = charId;
+      if (!lobbyConfig.hostCustomName || el.hostNameInput.value.trim() === prevDefault) {
+        lobbyConfig.hostCustomName = '';
+        el.hostNameInput.value = getCharacter(charId).name;
+      }
+      renderOnlineProfilePickers();
+    });
+
+    renderSingleProfilePicker(el.guestCharPicker, lobbyConfig.guestCharId, (charId) => {
+      const prevDefault = getCharacter(lobbyConfig.guestCharId).name;
+      lobbyConfig.guestCharId = charId;
+      if (!lobbyConfig.guestCustomName || el.guestNameInput.value.trim() === prevDefault) {
+        lobbyConfig.guestCustomName = '';
+        el.guestNameInput.value = getCharacter(charId).name;
+      }
+      renderOnlineProfilePickers();
+    });
+  }
+
+  function switchLobbyMode(mode) {
+    lobbyConfig.mode = mode;
+    el.modeLocalBtn.classList.toggle('active', mode === 'local');
+    el.modeOnlineBtn.classList.toggle('active', mode === 'online');
+    el.localSetupPanel.classList.toggle('hidden', mode !== 'local');
+    el.onlineSetupPanel.classList.toggle('hidden', mode !== 'online');
+    if (mode === 'online') {
+      initSupabaseClient();
+      refreshReconnectBanner();
+    }
+  }
+
+  function switchOnlineSubtab(subtab) {
+    lobbyConfig.onlineSubtab = subtab;
+    el.subtabCreateBtn.classList.toggle('active', subtab === 'create');
+    el.subtabJoinBtn.classList.toggle('active', subtab === 'join');
+    el.onlineCreateBox.classList.toggle('hidden', subtab !== 'create');
+    el.onlineJoinBox.classList.toggle('hidden', subtab !== 'join');
+  }
+
+  // ================= 2. 온라인 방 생성 / 참가 / 대기실 & 실시간 구독 =================
+  function buildPlayingGameState(lobbyPlayers) {
+    const players = lobbyPlayers.map((lp, i) => {
+      const ch = getCharacter(lp.charId);
+      const theme = PLAYER_THEMES[i];
+      return {
+        idx: i,
+        clientId: lp.clientId,
+        tag: theme.label,
+        name: lp.name || ch.name,
+        charId: ch.id,
+        color: theme.color,
+        soft: theme.soft,
+        cash: 100,
+        pos: 0,
+        islandTurns: 0,
+        hasShuttle: false,
+        shields: 0,
+        maisanBuffs: 0
+      };
+    });
+
+    const compactTiles = BOARD_TEMPLATE.map((t) => ({
+      id: t.id,
+      owner: null,
+      isLandmark: false,
+      isFestival: false
+    }));
+
+    return {
+      lobbyPlayers,
+      players,
+      tiles: compactTiles,
+      currentIdx: 0,
+      turnCount: 1,
+      consecutiveDoubles: 0,
+      activeTileLanding: 0,
+      isExtraDoubleTurn: false,
+      turnStage: 'READY_ROLL',
+      pendingData: null,
+      dice: { d1: 1, d2: 6, sum: 7, isDouble: false, rollSeq: 0 },
+      fx: {
+        seq: 1,
+        actorClientId: '',
+        move: null,
+        shake: false,
+        popups: [],
+        ticker: '☕ 온라인 내기 한판이 시작되었습니다!'
+      },
+      result: null
+    };
+  }
+
+  async function generateUniqueRoomCode() {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const { data, error } = await supabaseClient
+        .from(CFG.tableName)
+        .select('room_code, updated_at')
+        .eq('room_code', code)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!data) return code;
+
+      // 12시간 이상 지난 방 코드는 재사용 가능
+      const ageMs = Date.now() - new Date(data.updated_at).getTime();
+      if (ageMs > 12 * 60 * 60 * 1000) {
+        return code;
+      }
+    }
+    return String(Math.floor(1000 + Math.random() * 9000));
+  }
+
+  async function handleCreateOnlineRoom() {
+    if (!supabaseClient && !initSupabaseClient()) {
+      showToast('⚠️ 먼저 Supabase DB 키를 설정해 주세요! (로컬 대전은 바로 플레이 가능)');
+      el.dbFallbackNotice.classList.remove('hidden');
+      return;
+    }
+
+    el.createRoomBtn.disabled = true;
+    el.createRoomBtn.textContent = '⏳ 방 생성 중...';
+
+    try {
+      const roomCode = await generateUniqueRoomCode();
+      const hostChar = getCharacter(lobbyConfig.hostCharId);
+      const hostName = el.hostNameInput.value.trim() || hostChar.name;
+
+      const initialGameState = {
+        lobbyPlayers: [
+          {
+            clientId: myClientId,
+            name: hostName,
+            charId: hostChar.id,
+            joinedAt: Date.now()
+          }
+        ]
+      };
+
+      const payload = {
+        room_code: roomCode,
+        status: 'waiting',
+        host_client_id: myClientId,
+        bet_title: lobbyConfig.onlineBet,
+        max_players: lobbyConfig.onlineMaxPlayers,
+        version: 1,
+        game_state: initialGameState
+      };
+
+      const { data, error } = await supabaseClient
+        .from(CFG.tableName)
+        .upsert(payload, { onConflict: 'room_code' })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      saveActiveOnlineSession(roomCode);
+      await connectToOnlineRoom(roomCode, data);
+      showToast(`✨ 방 [${roomCode}] 생성 완료! 친구들을 초대하세요.`);
+    } catch (err) {
+      console.error('Create room error:', err);
+      showToast(`❌ 방 생성 실패: 테이블(supabase_online_rooms.sql) 실행 여부를 확인해 주세요.`);
+    } finally {
+      el.createRoomBtn.disabled = false;
+      el.createRoomBtn.textContent = '✨ 4자리 방 코드 생성하기';
+    }
+  }
+
+  async function handleJoinOnlineRoom(prefilledCode = null, isSilentReconnect = false) {
+    if (!supabaseClient && !initSupabaseClient()) {
+      if (!isSilentReconnect) {
+        showToast('⚠️ 먼저 Supabase DB 키를 설정해 주세요! (로컬 대전은 바로 플레이 가능)');
+        el.dbFallbackNotice.classList.remove('hidden');
+      }
+      return false;
+    }
+
+    const code = String(prefilledCode || el.joinRoomCodeInput.value || '').trim();
+    if (!/^[0-9]{4}$/.test(code)) {
+      if (!isSilentReconnect) showToast('🔑 숫자 4자리 방 코드를 정확히 입력해 주세요!');
+      return false;
+    }
+
+    el.joinRoomBtn.disabled = true;
+    el.joinRoomBtn.textContent = '⏳ 입장 확인 중...';
+
+    try {
+      const { data: room, error } = await supabaseClient
+        .from(CFG.tableName)
+        .select('*')
+        .eq('room_code', code)
+        .maybeSingle();
+
+      if (error) throw error;
+      if (!room) {
+        if (isSilentReconnect) clearActiveOnlineSession();
+        else showToast(`❌ 방 [${code}]을(를) 찾을 수 없습니다.`);
+        return false;
+      }
+
+      const gs = room.game_state || {};
+      const lobbyPlayers = Array.isArray(gs.lobbyPlayers) ? [...gs.lobbyPlayers] : [];
+      const inGamePlayers = Array.isArray(gs.players) ? gs.players : [];
+
+      // 1) 이미 이 방에 속한 내 슬롯이 있으면(새로고침 / 화면 꺼짐 복귀) 즉시 재접속!
+      const alreadyInLobby = lobbyPlayers.some((p) => p.clientId === myClientId);
+      const alreadyInGame = inGamePlayers.some((p) => p.clientId === myClientId);
+
+      if (alreadyInLobby || alreadyInGame) {
+        saveActiveOnlineSession(code);
+        await connectToOnlineRoom(code, room);
+        showToast(`🔄 방 [${code}]에 다시 복귀했습니다!`);
+        return true;
+      }
+
+      if (isSilentReconnect) {
+        clearActiveOnlineSession();
+        return false;
+      }
+
+      // 2) 신규 게스트 입장 검증
+      if (room.status !== 'waiting') {
+        showToast('⚠️ 이미 게임이 시작되었거나 종료된 방입니다.');
+        return false;
+      }
+      if (lobbyPlayers.length >= room.max_players) {
+        showToast(`⚠️ 방 인원이 가득 찼습니다 (${room.max_players}/${room.max_players}명).`);
+        return false;
+      }
+
+      // 캐릭터 중복 시 비어있는 캐릭터 자동 배정
+      let chosenCharId = lobbyConfig.guestCharId;
+      const usedChars = new Set(lobbyPlayers.map((p) => p.charId));
+      let autoSwitched = false;
+      if (usedChars.has(chosenCharId)) {
+        const freeChar = CHARACTERS.find((c) => !usedChars.has(c.id)) || CHARACTERS[0];
+        chosenCharId = freeChar.id;
+        autoSwitched = true;
+      }
+
+      const guestChar = getCharacter(chosenCharId);
+      const rawGuestName = el.guestNameInput.value.trim();
+      const defaultSelectedCharName = getCharacter(lobbyConfig.guestCharId).name;
+      const guestName = (!rawGuestName || (autoSwitched && rawGuestName === defaultSelectedCharName))
+        ? guestChar.name
+        : rawGuestName;
+
+      lobbyPlayers.push({
+        clientId: myClientId,
+        name: guestName,
+        charId: chosenCharId,
+        joinedAt: Date.now()
+      });
+
+      const nextVersion = Number(room.version || 1) + 1;
+      const isRoomFullNow = lobbyPlayers.length >= room.max_players;
+
+      // 방 인원이 다 찼으면 즉시 전원 보드게임 시작 상태로 전환!
+      const nextStatus = isRoomFullNow ? 'playing' : 'waiting';
+      const nextGameState = isRoomFullNow
+        ? buildPlayingGameState(lobbyPlayers)
+        : { ...gs, lobbyPlayers };
+
+      const { data: updatedRoom, error: updateErr } = await supabaseClient
+        .from(CFG.tableName)
+        .update({
+          status: nextStatus,
+          version: nextVersion,
+          game_state: nextGameState
+        })
+        .eq('room_code', code)
+        .select()
+        .single();
+
+      if (updateErr) throw updateErr;
+
+      saveActiveOnlineSession(code);
+      await connectToOnlineRoom(code, updatedRoom);
+      broadcastRoomRow(updatedRoom);
+
+      if (autoSwitched) {
+        showToast(`💡 캐릭터가 겹쳐 [${guestChar.name}](으)로 입장했습니다!`);
+      } else {
+        showToast(`🎉 방 [${code}]에 입장했습니다!`);
+      }
+      return true;
+    } catch (err) {
+      console.error('Join room error:', err);
+      if (!isSilentReconnect) showToast('❌ 방 입장 중 오류가 발생했습니다.');
+      return false;
+    } finally {
+      el.joinRoomBtn.disabled = false;
+      el.joinRoomBtn.textContent = '🚀 방 입장하기';
+    }
+  }
+
+  async function connectToOnlineRoom(roomCode, initialRow) {
+    disconnectOnlineChannel();
+
+    onlineCtx = {
+      roomCode,
+      hostClientId: initialRow.host_client_id,
+      version: 0,
+      lastFxSeq: 0,
+      lastRollSeq: 0,
+      syncChain: Promise.resolve(),
+      isBusyActing: false
+    };
+
+    roomChannel = supabaseClient
+      .channel(`cb_room_${roomCode}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: CFG.tableName,
+          filter: `room_code=eq.${roomCode}`
+        },
+        (payload) => {
+          if (payload && payload.new) {
+            enqueueRoomRowUpdate(payload.new, false);
+          }
+        }
+      )
+      .on('broadcast', { event: 'room_sync' }, ({ payload }) => {
+        if (payload && payload.row) {
+          enqueueRoomRowUpdate(payload.row, false);
+        }
+      })
+      .subscribe();
+
+    // 모바일 절전/네트워크 지연 대비 2.5초 주기 최신 상태 동기화 백업
+    pollTimer = setInterval(() => {
+      fetchLatestOnlineRoomRow();
+    }, 2500);
+
+    await applyOnlineRoomRow(initialRow, true);
+  }
+
+  function disconnectOnlineChannel() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+    if (roomChannel && supabaseClient) {
+      try {
+        supabaseClient.removeChannel(roomChannel);
+      } catch (_) {}
+    }
+    roomChannel = null;
+  }
+
+  function broadcastRoomRow(row) {
+    if (!roomChannel || !row) return;
+    try {
+      roomChannel.send({
+        type: 'broadcast',
+        event: 'room_sync',
+        payload: { row }
+      });
+    } catch (_) {}
+  }
+
+  async function fetchLatestOnlineRoomRow() {
+    if (!supabaseClient || !onlineCtx.roomCode || onlineCtx.isBusyActing) return;
+    try {
+      const { data } = await supabaseClient
+        .from(CFG.tableName)
+        .select('*')
+        .eq('room_code', onlineCtx.roomCode)
+        .maybeSingle();
+      if (data && Number(data.version) > onlineCtx.version) {
+        enqueueRoomRowUpdate(data, false);
+      }
+    } catch (_) {}
+  }
+
+  function enqueueRoomRowUpdate(row, isInitialRestore = false) {
+    onlineCtx.syncChain = onlineCtx.syncChain
+      .then(() => applyOnlineRoomRow(row, isInitialRestore))
+      .catch((err) => console.error('Sync apply error:', err));
+  }
+
+  // 대기실 렌더링
+  function renderWaitingRoom(row) {
+    const gs = row.game_state || {};
+    const lobbyPlayers = gs.lobbyPlayers || [];
+    const maxP = row.max_players || 4;
+    const isHost = row.host_client_id === myClientId;
+
+    el.waitingBetBadge.textContent = row.bet_title;
+    el.waitingRoomCode.textContent = row.room_code;
+    el.waitingCountStatus.textContent = `참가자 ${lobbyPlayers.length} / ${maxP}명 (인원이 다 차거나 방장이 시작하면 즉시 출발!)`;
+
+    // 슬롯 카드
+    const cardsHtml = [];
+    for (let i = 0; i < maxP; i++) {
+      const p = lobbyPlayers[i];
+      const theme = PLAYER_THEMES[i];
+      if (p) {
+        const ch = getCharacter(p.charId);
+        const isMe = p.clientId === myClientId;
+        const isSlotHost = p.clientId === row.host_client_id;
+        cardsHtml.push(`
+          <div class="waiting-slot-card ${isMe ? 'me-slot' : ''}">
+            <div class="waiting-slot-avatar" style="background:${theme.soft}; border:2px solid ${theme.color}">
+              ${ch.svg}
+            </div>
+            <div class="waiting-slot-info">
+              <div class="waiting-slot-top">
+                <span class="p-tag" style="background:${theme.color}">${theme.label}</span>
+                ${isSlotHost ? '<span class="host-pill">👑 방장</span>' : ''}
+                ${isMe ? '<span class="me-pill">나 (ME)</span>' : ''}
+              </div>
+              <div class="waiting-slot-name">${p.name}</div>
+            </div>
+          </div>
+        `);
+      } else {
+        cardsHtml.push(`
+          <div class="waiting-slot-card empty-slot">
+            <div class="waiting-slot-avatar">☕</div>
+            <div class="waiting-slot-info">
+              <div class="waiting-slot-top">
+                <span class="p-tag" style="background:#bfb1a0">${theme.label}</span>
+              </div>
+              <div class="waiting-slot-name">참가자 대기 중...</div>
+            </div>
+          </div>
+        `);
+      }
+    }
+    el.waitingSlotsGrid.innerHTML = cardsHtml.join('');
+
+    // 내 캐릭터 빠른 변경 바
+    const meEntry = lobbyPlayers.find((p) => p.clientId === myClientId);
+    const takenByOthers = new Set(
+      lobbyPlayers.filter((p) => p.clientId !== myClientId).map((p) => p.charId)
+    );
+    el.waitingCharSwitch.innerHTML = CHARACTERS.map((ch) => {
+      const isMine = meEntry && meEntry.charId === ch.id;
+      const disabled = takenByOthers.has(ch.id);
+      return `
+        <button
+          type="button"
+          class="char-chip ${isMine ? 'active' : ''}"
+          data-char-id="${ch.id}"
+          ${disabled ? 'disabled style="opacity:0.4;cursor:not-allowed"' : ''}
+        >
+          <span class="char-emoji">${ch.svg}</span>
+          <span class="char-label">${ch.name}${disabled ? '(사용중)' : ''}</span>
+        </button>
+      `;
+    }).join('');
+
+    el.waitingCharSwitch.querySelectorAll('.char-chip:not(:disabled)').forEach((btn) => {
+      btn.addEventListener('click', () => handleChangeMyWaitingCharacter(row, btn.dataset.charId));
+    });
+
+    // 방장 / 게스트 하단 버튼
+    if (isHost) {
+      el.hostStartOnlineBtn.classList.remove('hidden');
+      el.guestWaitingMsg.classList.add('hidden');
+      const canStart = lobbyPlayers.length >= 2;
+      el.hostStartOnlineBtn.disabled = !canStart;
+      el.hostStartOnlineBtn.textContent = canStart
+        ? `🎲 게임 시작하기 (${lobbyPlayers.length}인 출발!)`
+        : '⏳ 최소 2명 이상 모여야 시작 가능';
+    } else {
+      el.hostStartOnlineBtn.classList.add('hidden');
+      el.guestWaitingMsg.classList.remove('hidden');
+    }
+  }
+
+  async function handleChangeMyWaitingCharacter(latestRow, newCharId) {
+    if (!supabaseClient || !onlineCtx.roomCode) return;
+    const gs = latestRow.game_state || {};
+    const lobbyPlayers = Array.isArray(gs.lobbyPlayers) ? [...gs.lobbyPlayers] : [];
+    const meIdx = lobbyPlayers.findIndex((p) => p.clientId === myClientId);
+    if (meIdx === -1) return;
+    if (lobbyPlayers.some((p, i) => i !== meIdx && p.charId === newCharId)) return;
+
+    const prevDefaultName = getCharacter(lobbyPlayers[meIdx].charId).name;
+    const newChar = getCharacter(newCharId);
+    const updatedName = lobbyPlayers[meIdx].name === prevDefaultName ? newChar.name : lobbyPlayers[meIdx].name;
+
+    lobbyPlayers[meIdx] = {
+      ...lobbyPlayers[meIdx],
+      charId: newCharId,
+      name: updatedName
+    };
+
+    const nextVer = Number(latestRow.version || 1) + 1;
+    const { data } = await supabaseClient
+      .from(CFG.tableName)
+      .update({
+        version: nextVer,
+        game_state: { ...gs, lobbyPlayers }
+      })
+      .eq('room_code', onlineCtx.roomCode)
+      .select()
+      .single();
+
+    if (data) {
+      enqueueRoomRowUpdate(data, false);
+      broadcastRoomRow(data);
+    }
+  }
+
+  async function handleHostStartGame() {
+    if (!supabaseClient || !onlineCtx.roomCode) return;
+    el.hostStartOnlineBtn.disabled = true;
+    try {
+      const { data: room } = await supabaseClient
+        .from(CFG.tableName)
+        .select('*')
+        .eq('room_code', onlineCtx.roomCode)
+        .single();
+
+      if (!room) return;
+      const lobbyPlayers = (room.game_state && room.game_state.lobbyPlayers) || [];
+      if (lobbyPlayers.length < 2) {
+        showToast('최소 2명 이상 참가해야 시작할 수 있습니다.');
+        return;
+      }
+
+      const playingState = buildPlayingGameState(lobbyPlayers);
+      const nextVer = Number(room.version || 1) + 1;
+
+      const { data: updated, error } = await supabaseClient
+        .from(CFG.tableName)
+        .update({
+          status: 'playing',
+          version: nextVer,
+          game_state: playingState
+        })
+        .eq('room_code', onlineCtx.roomCode)
+        .select()
+        .single();
+
+      if (error) throw error;
+      enqueueRoomRowUpdate(updated, false);
+      broadcastRoomRow(updated);
+    } catch (err) {
+      console.error('Host start error:', err);
+      showToast('❌ 게임 시작 처리 중 오류가 발생했습니다.');
+      el.hostStartOnlineBtn.disabled = false;
+    }
+  }
+
+  async function handleLeaveWaitingRoom() {
+    const code = onlineCtx.roomCode;
+    if (supabaseClient && code) {
+      try {
+        const { data: room } = await supabaseClient
+          .from(CFG.tableName)
+          .select('*')
+          .eq('room_code', code)
+          .maybeSingle();
+
+        if (room && room.status === 'waiting') {
+          const gs = room.game_state || {};
+          const remaining = (gs.lobbyPlayers || []).filter((p) => p.clientId !== myClientId);
+          const newHost = remaining.length > 0 ? remaining[0].clientId : room.host_client_id;
+          const { data: updated } = await supabaseClient
+            .from(CFG.tableName)
+            .update({
+              host_client_id: newHost,
+              version: Number(room.version || 1) + 1,
+              game_state: { ...gs, lobbyPlayers: remaining }
+            })
+            .eq('room_code', code)
+            .select()
+            .single();
+          if (updated) broadcastRoomRow(updated);
+        }
+      } catch (_) {}
+    }
+
+    disconnectOnlineChannel();
+    clearActiveOnlineSession();
+    onlineCtx.roomCode = null;
+    state = null;
+    showScreen('lobby');
+  }
+
+  // ================= 3. 온라인 상태 수신 & 관전자 실시간 연출 동기화 =================
+  function hydrateRuntimeStateFromRoom(row) {
+    const gs = row.game_state || {};
+    const players = (gs.players || []).map((p, idx) => {
+      const ch = getCharacter(p.charId);
+      const theme = PLAYER_THEMES[idx];
+      return {
+        ...p,
+        idx,
+        tag: theme.label,
+        color: theme.color,
+        soft: theme.soft,
+        svg: ch.svg
+      };
+    });
+
+    const compactTiles = gs.tiles || [];
+    const tiles = BOARD_TEMPLATE.map((tmpl) => {
+      const saved = compactTiles.find((ct) => ct.id === tmpl.id) || {};
+      return {
+        ...tmpl,
+        owner: saved.owner !== undefined ? saved.owner : null,
+        isLandmark: Boolean(saved.isLandmark),
+        isFestival: Boolean(saved.isFestival)
+      };
+    });
+
+    return {
+      mode: 'online',
+      roomCode: row.room_code,
+      hostClientId: row.host_client_id,
+      betTitle: row.bet_title,
+      lobbyPlayers: gs.lobbyPlayers || [],
+      players,
+      tiles,
+      currentIdx: gs.currentIdx || 0,
+      turnCount: gs.turnCount || 1,
+      consecutiveDoubles: gs.consecutiveDoubles || 0,
+      activeTileLanding: gs.activeTileLanding || 0,
+      isExtraDoubleTurn: Boolean(gs.isExtraDoubleTurn),
+      phase: 'IDLE',
+      turnStage: gs.turnStage || 'READY_ROLL',
+      pendingData: gs.pendingData || null,
+      dice: gs.dice || { d1: 1, d2: 6, sum: 7, isDouble: false, rollSeq: 0 },
+      fx: gs.fx || { seq: 0, actorClientId: '', move: null, shake: false, popups: [], ticker: '' },
+      result: gs.result || null
+    };
+  }
+
+  function serializeRuntimeStateForDb() {
+    return {
+      lobbyPlayers: state.lobbyPlayers || [],
+      players: state.players.map((p) => ({
+        idx: p.idx,
+        clientId: p.clientId,
+        tag: p.tag,
+        name: p.name,
+        charId: p.charId,
+        cash: p.cash,
+        pos: p.pos,
+        islandTurns: p.islandTurns,
+        hasShuttle: p.hasShuttle,
+        shields: p.shields,
+        maisanBuffs: p.maisanBuffs
+      })),
+      tiles: state.tiles.map((t) => ({
+        id: t.id,
+        owner: t.owner,
+        isLandmark: t.isLandmark,
+        isFestival: t.isFestival
+      })),
+      currentIdx: state.currentIdx,
+      turnCount: state.turnCount,
+      consecutiveDoubles: state.consecutiveDoubles,
+      activeTileLanding: state.activeTileLanding,
+      isExtraDoubleTurn: state.isExtraDoubleTurn,
+      turnStage: state.turnStage,
+      pendingData: state.pendingData,
+      dice: state.dice,
+      fx: state.fx,
+      result: state.result
+    };
+  }
+
+  async function pushOnlineGameState(fxPatch = {}, statusOverride = null) {
+    if (!isOnlineMode() || !supabaseClient || !onlineCtx.roomCode) return;
+
+    onlineCtx.version += 1;
+    onlineCtx.lastFxSeq += 1;
+
+    state.fx = {
+      seq: onlineCtx.lastFxSeq,
+      actorClientId: myClientId,
+      move: fxPatch.move || null,
+      shake: Boolean(fxPatch.shake),
+      popups: fxPatch.popups || [],
+      ticker: fxPatch.ticker || el.eventTicker.textContent || ''
+    };
+
+    const nextStatus = statusOverride || (state.turnStage === 'GAME_OVER' ? 'finished' : 'playing');
+    const serialized = serializeRuntimeStateForDb();
+
+    const { data, error } = await supabaseClient
+      .from(CFG.tableName)
+      .update({
+        status: nextStatus,
+        version: onlineCtx.version,
+        game_state: serialized
+      })
+      .eq('room_code', onlineCtx.roomCode)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('pushOnlineGameState error:', error);
+      return;
+    }
+    if (data) {
+      onlineCtx.version = Math.max(onlineCtx.version, Number(data.version));
+      broadcastRoomRow(data);
+    }
+  }
+
+  async function applyOnlineRoomRow(row, isInitialRestore = false) {
+    if (!row) return;
+    const incomingVer = Number(row.version || 0);
+    if (!isInitialRestore && incomingVer <= onlineCtx.version) return;
+
+    onlineCtx.version = incomingVer;
+    onlineCtx.hostClientId = row.host_client_id;
+
+    // 1) 대기실 상태
+    if (row.status === 'waiting') {
+      stopConfetti();
+      stopGaugeLoop();
+      el.receiptModal.classList.add('hidden');
+      el.actionModal.classList.add('hidden');
+      el.chanceModal.classList.add('hidden');
+      showScreen('waiting');
+      renderWaitingRoom(row);
+      return;
+    }
+
+    // 2) 게임 진행 중 또는 종료 상태
+    const wasInGameScreen = el.gameScreen.classList.contains('active') && state && state.mode === 'online';
+    const prevPositions = state ? state.players.map((p) => p.pos) : null;
+    const nextState = hydrateRuntimeStateFromRoom(row);
+    const isGameRestarted = Boolean(state && state.turnStage === 'GAME_OVER' && nextState.turnStage !== 'GAME_OVER');
+
+    const incomingFx = nextState.fx || {};
+    const incomingDice = nextState.dice || {};
+    const isRemoteActor = incomingFx.actorClientId && incomingFx.actorClientId !== myClientId;
+
+    // 최초 진입(또는 대기실 -> 보드판 전환 / 방장 재시작) 시 보드 초기화
+    if (!wasInGameScreen || isGameRestarted) {
+      stopConfetti();
+      stopGaugeLoop();
+      el.receiptModal.classList.add('hidden');
+      el.actionModal.classList.add('hidden');
+      el.chanceModal.classList.add('hidden');
+
+      state = nextState;
+      onlineCtx.lastFxSeq = incomingFx.seq || 0;
+      onlineCtx.lastRollSeq = incomingDice.rollSeq || 0;
+
+      showScreen('game');
+      setupGameTopHeader();
+      renderBoardTiles();
+      renderPlayerHuds();
+      renderTokens(true);
+      updateBoardTilesUI();
+      renderDieFace(el.die1, state.dice.d1 || 1);
+      renderDieFace(el.die2, state.dice.d2 || 6);
+
+      await new Promise((r) => requestAnimationFrame(r));
+      positionAllTokens();
+      syncOnlineTurnView(true);
+      return;
+    }
+
+    // 관전자(다른 기기)에서 주사위 굴림 & 말 점프 & 화면 흔들림 실시간 재생!
+    if (isRemoteActor && !isInitialRestore) {
+      // 원격 주사위 굴림 연출
+      if ((incomingDice.rollSeq || 0) > onlineCtx.lastRollSeq) {
+        onlineCtx.lastRollSeq = incomingDice.rollSeq;
+        el.die1.classList.add('rolling');
+        el.die2.classList.add('rolling');
+        el.diceSumBubble.classList.add('hidden');
+        for (let i = 0; i < 5; i++) {
+          renderDieFace(el.die1, Math.floor(Math.random() * 6) + 1);
+          renderDieFace(el.die2, Math.floor(Math.random() * 6) + 1);
+          await sleep(60);
+        }
+        el.die1.classList.remove('rolling');
+        el.die2.classList.remove('rolling');
+        renderDieFace(el.die1, incomingDice.d1);
+        renderDieFace(el.die2, incomingDice.d2);
+        el.diceSumBubble.textContent = String(incomingDice.sum);
+        el.diceSumBubble.classList.remove('hidden');
+        el.doubleBadge.classList.toggle('hidden', !incomingDice.isDouble);
+      }
+
+      // 원격 말 이동 바운스 연출
+      if (incomingFx.move && incomingFx.move.steps > 0 && prevPositions) {
+        const mPlayer = state.players[incomingFx.move.playerIdx];
+        if (mPlayer) {
+          mPlayer.pos = incomingFx.move.fromPos;
+          const tokenEl = document.getElementById(`token-p${mPlayer.idx}`);
+          for (let s = 1; s <= incomingFx.move.steps; s++) {
+            mPlayer.pos = (mPlayer.pos + 1) % 16;
+            state.activeTileLanding = mPlayer.pos;
+            if (tokenEl) {
+              tokenEl.classList.remove('hopping');
+              void tokenEl.offsetWidth;
+              tokenEl.classList.add('hopping');
+            }
+            positionAllTokens();
+            updateBoardTilesUI();
+            if (mPlayer.pos === 0) {
+              spawnFloatingText(getTileEl(0), '🏁 월급 +30만!', 'plus');
+            }
+            await sleep(175);
+          }
+        }
+      }
+    }
+
+    // 최종 상태 반영
+    state = nextState;
+    onlineCtx.lastRollSeq = Math.max(onlineCtx.lastRollSeq, incomingDice.rollSeq || 0);
+    renderDieFace(el.die1, state.dice.d1 || 1);
+    renderDieFace(el.die2, state.dice.d2 || 6);
+    renderPlayerHuds();
+    renderTokens(false);
+    updateBoardTilesUI();
+
+    if (isRemoteActor && (incomingFx.seq || 0) > onlineCtx.lastFxSeq) {
+      onlineCtx.lastFxSeq = incomingFx.seq;
+      if (incomingFx.shake) triggerScreenShake();
+      (incomingFx.popups || []).forEach((pop) => playSerializedPopup(pop));
+      if (incomingFx.ticker) setTicker(incomingFx.ticker);
+    } else {
+      onlineCtx.lastFxSeq = Math.max(onlineCtx.lastFxSeq, incomingFx.seq || 0);
+      if (incomingFx.ticker) setTicker(incomingFx.ticker);
+    }
+
+    syncOnlineTurnView(isInitialRestore);
+  }
+
+  // 현재 턴 플레이어 vs 관전자 UI 잠금 & 재접속 시 미완료 액션 복구
+  function syncOnlineTurnView(isRestore = false) {
+    if (!state || state.mode !== 'online') return;
+
+    const currentP = state.players[state.currentIdx];
+    if (!currentP) return;
+
+    // 1) 게임 종료 상태면 전원 영수증 표시
+    if (state.turnStage === 'GAME_OVER' || state.result) {
+      state.phase = 'GAME_OVER';
+      stopGaugeLoop();
+      const loserIdx = state.result ? state.result.loserIdx : state.players.findIndex((p) => p.cash < 0);
+      const loser = state.players[loserIdx >= 0 ? loserIdx : 0];
+      showReceiptScreen(loser, state.result ? state.result.endedAtStr : null);
+      return;
+    }
+
+    el.receiptModal.classList.add('hidden');
+    stopConfetti();
+
+    el.turnAvatar.innerHTML = currentP.svg;
+    el.turnTitle.textContent = state.isExtraDoubleTurn
+      ? `🔥 ${currentP.tag} ${currentP.name} 한 번 더!`
+      : `${currentP.tag} ${currentP.name}의 차례`;
+    el.doubleBadge.classList.toggle('hidden', !state.isExtraDoubleTurn);
+
+    const mine = isMyTurn();
+
+    // 2) 내 턴이 아닐 때: 조작 버튼 비활성화 & 실시간 상태 안내
+    if (!mine) {
+      stopGaugeLoop();
+      state.phase = 'WATCHING';
+      el.actionModal.classList.add('hidden');
+      el.chanceModal.classList.add('hidden');
+      el.boardSelectPrompt.classList.add('hidden');
+      el.diceControlBox.classList.remove('hidden');
+      el.gaugeTrack.classList.add('gauge-locked');
+      el.rollActionBtn.disabled = true;
+      el.rollActionBtn.textContent = `⏳ ${currentP.name}님 턴 진행 중...`;
+
+      const stageDescriptions = {
+        READY_ROLL: `${currentP.name}님이 턴을 진행 중입니다... (주사위 준비)`,
+        SELECT_SHUTTLE: `🚚 ${currentP.name}님이 커피부릉 셔틀 이동 칸을 선택 중입니다...`,
+        SELECT_FESTIVAL: `🎉 ${currentP.name}님이 축제 개최 땅을 선택 중입니다...`,
+        DECIDE_BUY: `🏠 ${currentP.name}님이 토지 구매 여부를 선택 중입니다...`,
+        DECIDE_TAKEOVER: `⚔️ ${currentP.name}님이 토지 인수 여부를 선택 중입니다...`,
+        CHANCE_REVEAL: `🗝️ ${currentP.name}님이 복불복 황금열쇠 카드를 확인 중입니다...`
+      };
+      el.turnSubtext.textContent = stageDescriptions[state.turnStage] || `${currentP.name}님이 턴을 진행 중입니다...`;
+      return;
+    }
+
+    // 3) 내 턴일 때! (이미 로컬에서 비동기 처리 중이면 중복 실행 방지)
+    if (onlineCtx.isBusyActing && !isRestore) return;
+
+    el.gaugeTrack.classList.remove('gauge-locked');
+
+    if (state.turnStage === 'READY_ROLL') {
+      prepareTurn(state.isExtraDoubleTurn);
+    } else if (isRestore) {
+      // 새로고침으로 복귀했는데 선택 단계에 멈춰 있었던 경우 즉시 이어서 복구!
+      resumeOnlinePendingAction(currentP);
+    }
+  }
+
+  async function resumeOnlinePendingAction(player) {
+    if (!state || !isMyTurn()) return;
+    onlineCtx.isBusyActing = true;
+    try {
+      const pd = state.pendingData || {};
+      const wasDouble = Boolean(pd.isDouble);
+
+      if (state.turnStage === 'SELECT_SHUTTLE') {
+        await executeShuttleTurn(player);
+        return;
+      }
+      if (state.turnStage === 'SELECT_FESTIVAL') {
+        await executeFestivalChoice(player);
+        await finishTurnAfterArrival(player, wasDouble, false);
+        return;
+      }
+      if (state.turnStage === 'DECIDE_BUY' && pd.tileId !== undefined) {
+        await promptBuyLand(player, state.tiles[pd.tileId]);
+        await finishTurnAfterArrival(player, wasDouble, false);
+        return;
+      }
+      if (state.turnStage === 'DECIDE_TAKEOVER' && pd.tileId !== undefined) {
+        await promptTakeoverLand(player, state.tiles[pd.tileId]);
+        await finishTurnAfterArrival(player, wasDouble, false);
+        return;
+      }
+      // 그 외 상태면 안전하게 다음 턴 진행 또는 주사위 준비
+      state.turnStage = 'READY_ROLL';
+      prepareTurn(false);
+    } finally {
+      onlineCtx.isBusyActing = false;
+    }
+  }
+
+  // ================= 4. 로컬 & 온라인 공용 보드 렌더링 =================
+  function setupGameTopHeader() {
+    el.activeBetBadge.textContent = state.betTitle;
+    if (state.mode === 'online') {
+      const myIdx = getMyPlayerIdx();
+      const myTag = myIdx >= 0 ? state.players[myIdx].tag : '관전';
+      el.onlineRoomBadge.textContent = `🌐 방 ${state.roomCode} · 나: ${myTag}`;
+      el.onlineRoomBadge.classList.remove('hidden');
+      el.backToLobbyBtn.textContent = '🚪 나가기';
+    } else {
+      el.onlineRoomBadge.classList.add('hidden');
+      el.backToLobbyBtn.textContent = '🏠 로비';
+    }
+  }
+
+  function startLocalGame() {
+    disconnectOnlineChannel();
     stopConfetti();
     stopGaugeLoop();
     el.receiptModal.classList.add('hidden');
@@ -456,13 +1610,14 @@
       const theme = PLAYER_THEMES[i];
       players.push({
         idx: i,
+        clientId: `local_${i}`,
         tag: theme.label,
         name: slot.customName || ch.name,
         charId: ch.id,
         svg: ch.svg,
         color: theme.color,
         soft: theme.soft,
-        cash: 100, // 초기 자금 100만 원
+        cash: 100,
         pos: 0,
         islandTurns: 0,
         hasShuttle: false,
@@ -479,20 +1634,25 @@
     }));
 
     state = {
+      mode: 'local',
       betTitle: lobbyConfig.selectedBet,
       players,
       tiles,
       currentIdx: 0,
       turnCount: 1,
-      phase: 'IDLE', // READY_ROLL | ROLLING | MOVING | MODAL | SELECT_TILE | GAME_OVER
+      phase: 'IDLE',
+      turnStage: 'READY_ROLL',
+      pendingData: null,
       activeTileLanding: 0,
-      consecutiveDoubles: 0
+      consecutiveDoubles: 0,
+      isExtraDoubleTurn: false,
+      dice: { d1: 1, d2: 6, sum: 7, isDouble: false, rollSeq: 0 },
+      fx: {},
+      result: null
     };
 
-    el.lobbyScreen.classList.remove('active');
-    el.gameScreen.classList.add('active');
-    el.activeBetBadge.textContent = state.betTitle;
-
+    showScreen('game');
+    setupGameTopHeader();
     renderBoardTiles();
     renderPlayerHuds();
     renderTokens(true);
@@ -505,7 +1665,6 @@
   }
 
   function renderBoardTiles() {
-    // 기존 동적 타일 제거 (center-stage는 유지)
     el.boardGrid.querySelectorAll('.board-tile').forEach((node) => node.remove());
 
     state.tiles.forEach((tile) => {
@@ -546,7 +1705,7 @@
       }
 
       div.addEventListener('click', () => {
-        if (state && state.phase === 'SELECT_TILE' && boardSelectionResolver) {
+        if (state && state.phase === 'SELECT_TILE' && isMyTurn() && boardSelectionResolver) {
           if (div.classList.contains('tile-selectable')) {
             boardSelectionResolver(tile.id);
           }
@@ -570,7 +1729,7 @@
         const priceSpan = div.querySelector('.tile-price');
         const festTag = div.querySelector('.tile-Festival-tag');
 
-        if (tile.owner !== null) {
+        if (tile.owner !== null && state.players[tile.owner]) {
           const owner = state.players[tile.owner];
           div.classList.add('owned-tile');
           div.style.setProperty('--owner-color', owner.color);
@@ -595,12 +1754,16 @@
   function renderPlayerHuds() {
     if (!state) return;
     el.turnCounterBadge.textContent = `${state.turnCount}턴`;
+    const myIdx = getMyPlayerIdx();
+
     el.playerHudList.innerHTML = state.players.map((p, idx) => {
       const landCount = state.tiles.filter((t) => t.type === 'land' && t.owner === idx).length;
       const landmarkCount = state.tiles.filter((t) => t.type === 'land' && t.owner === idx && t.isLandmark).length;
       const isActive = idx === state.currentIdx;
+      const isMe = state.mode === 'online' && idx === myIdx;
 
       const badges = [];
+      if (isMe) badges.push('<span class="me-pill">나</span>');
       if (p.shields > 0) badges.push(`<span class="status-pill shield">🛡️ 면제권 x${p.shields}</span>`);
       if (p.maisanBuffs > 0) badges.push(`<span class="status-pill buff">⛰️ 통행 +${p.maisanBuffs * 20}%</span>`);
       if (p.islandTurns > 0) badges.push(`<span class="status-pill island">⛄ 고립중</span>`);
@@ -656,7 +1819,6 @@
     const wrapperRect = el.tokensLayer.getBoundingClientRect();
     if (wrapperRect.width === 0) return;
 
-    // 같은 칸에 있는 말끼리 겹치지 않도록 오프셋 배치
     const groups = {};
     state.players.forEach((p) => {
       if (!groups[p.pos]) groups[p.pos] = [];
@@ -688,7 +1850,7 @@
     });
   }
 
-  // ================= 3. 게이지 바 루프 & 턴 준비 =================
+  // ================= 5. 게이지 바 & 턴 실행 로직 =================
   function startGaugeLoop() {
     stopGaugeLoop();
     lastFrameTime = performance.now();
@@ -696,7 +1858,6 @@
     const tick = (now) => {
       const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
       lastFrameTime = now;
-      // 왕복 속도 (초당 약 145% 이동 -> 쫄깃한 손맛)
       gaugeValue += gaugeDir * 145 * dt;
       if (gaugeValue >= 97) {
         gaugeValue = 97;
@@ -719,11 +1880,50 @@
     }
   }
 
+  async function executeShuttleTurn(player) {
+    player.hasShuttle = false;
+    state.turnStage = 'SELECT_SHUTTLE';
+    state.pendingData = {};
+    renderPlayerHuds();
+
+    const tickerMsg = `🚚 ${player.name}님이 커피부릉 셔틀로 원하는 칸을 선택합니다!`;
+    el.turnSubtext.textContent = '🚚 커피부릉 셔틀 발동! 원하는 칸을 터치하세요!';
+    setTicker(tickerMsg);
+
+    if (isOnlineMode()) {
+      await pushOnlineGameState({ ticker: tickerMsg });
+    }
+
+    const targetTileId = await promptBoardTileSelection(
+      state.tiles.filter((t) => t.id !== player.pos).map((t) => t.id),
+      '🚚 커피부릉 셔틀! 이동할 칸을 보드판에서 직접 터치하세요!'
+    );
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    const fromPos = player.pos;
+    const steps = (targetTileId - fromPos + 16) % 16;
+    await movePlayerSteps(player, steps);
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        move: { playerIdx: player.idx, fromPos, steps },
+        ticker: `🚚 ${player.name}님이 셔틀을 타고 [${state.tiles[player.pos].name}](으)로 이동했습니다!`
+      });
+    }
+
+    await handleTileArrival(player, player.pos, false);
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    await finishTurnAfterArrival(player, false, false);
+  }
+
   async function prepareTurn(isExtraDoubleTurn = false) {
     if (!state || state.phase === 'GAME_OVER') return;
     const player = state.players[state.currentIdx];
-
+    state.isExtraDoubleTurn = isExtraDoubleTurn;
     state.activeTileLanding = player.pos;
+
     updateBoardTilesUI();
     renderPlayerHuds();
     renderTokens(false);
@@ -735,31 +1935,23 @@
     el.doubleBadge.classList.toggle('hidden', !isExtraDoubleTurn);
     el.diceSumBubble.classList.add('hidden');
 
-    // 커피부릉 셔틀 대기 상태일 경우 즉시 원하는 칸 선택 모드 진입
-    if (player.hasShuttle) {
-      player.hasShuttle = false;
-      renderPlayerHuds();
-      el.turnSubtext.textContent = '🚚 커피부릉 셔틀 발동! 원하는 칸을 터치하세요!';
-      setTicker(`🚚 ${player.name}님이 원하는 칸으로 즉시 이동합니다!`);
-
-      const targetTileId = await promptBoardTileSelection(
-        state.tiles.filter((t) => t.id !== player.pos).map((t) => t.id),
-        '🚚 커피부릉 셔틀! 이동할 칸을 보드판에서 직접 터치하세요!'
-      );
-      if (!state || state.phase === 'GAME_OVER') return;
-
-      const steps = (targetTileId - player.pos + 16) % 16;
-      await movePlayerSteps(player, steps);
-      if (!state || state.phase === 'GAME_OVER') return;
-
-      await handleTileArrival(player, player.pos, false);
-      if (!state || state.phase === 'GAME_OVER') return;
-
-      advanceToNextPlayer();
+    if (isOnlineMode() && !isMyTurn()) {
+      syncOnlineTurnView(false);
       return;
     }
 
-    // 일반 턴 또는 폭설 고립(무인도) 턴
+    el.gaugeTrack.classList.remove('gauge-locked');
+
+    if (player.hasShuttle) {
+      onlineCtx.isBusyActing = true;
+      try {
+        await executeShuttleTurn(player);
+      } finally {
+        onlineCtx.isBusyActing = false;
+      }
+      return;
+    }
+
     el.diceControlBox.classList.remove('hidden');
     el.boardSelectPrompt.classList.add('hidden');
     el.rollActionBtn.disabled = false;
@@ -776,123 +1968,174 @@
       }
     }
 
+    state.turnStage = 'READY_ROLL';
     state.phase = 'READY_ROLL';
     startGaugeLoop();
   }
 
-  // 게이지 스톱 & 주사위 굴리기
   async function handleStopAndRoll() {
-    if (!state || state.phase !== 'READY_ROLL') return;
+    if (!state || state.phase !== 'READY_ROLL' || !isMyTurn()) return;
     state.phase = 'ROLLING';
+    onlineCtx.isBusyActing = true;
     stopGaugeLoop();
     el.rollActionBtn.disabled = true;
 
-    const player = state.players[state.currentIdx];
+    try {
+      const player = state.players[state.currentIdx];
 
-    // 멈춘 게이지 구간 피드백 연출 (약: 0~27.5 / 중: 27.5~52.5, 75~100 / MAX: 52.5~75)
-    let powerZone = 'mid';
-    if (gaugeValue >= 52.5 && gaugeValue <= 75) {
-      powerZone = 'perfect';
-      spawnFloatingText(el.gaugeTrack, '🔥 MAX 파워!', 'special');
-    } else if (gaugeValue < 27.5) {
-      powerZone = 'low';
-      spawnFloatingText(el.gaugeTrack, '🍃 살살 굴리기!', 'plus');
-    } else {
-      spawnFloatingText(el.gaugeTrack, '⚡ 굿 타이밍!', 'plus');
-    }
-
-    // 게이지 존 손맛을 살짝 반영하되 모든 눈금 가능성을 열어둔 주사위 생성
-    const rollSingleDie = (zone) => {
-      const r = Math.random();
-      if (zone === 'low') {
-        return r < 0.35 ? Math.floor(Math.random() * 3) + 1 : Math.floor(Math.random() * 6) + 1;
-      }
-      if (zone === 'perfect') {
-        return r < 0.35 ? Math.floor(Math.random() * 3) + 4 : Math.floor(Math.random() * 6) + 1;
-      }
-      return Math.floor(Math.random() * 6) + 1;
-    };
-
-    const d1 = rollSingleDie(powerZone);
-    const d2 = rollSingleDie(powerZone);
-    const sum = d1 + d2;
-    const isDouble = d1 === d2;
-
-    // 주사위 회전 애니메이션
-    el.die1.classList.add('rolling');
-    el.die2.classList.add('rolling');
-    el.doubleBadge.classList.add('hidden');
-    el.diceSumBubble.classList.add('hidden');
-
-    for (let i = 0; i < 7; i++) {
-      renderDieFace(el.die1, Math.floor(Math.random() * 6) + 1);
-      renderDieFace(el.die2, Math.floor(Math.random() * 6) + 1);
-      await sleep(65);
-    }
-
-    el.die1.classList.remove('rolling');
-    el.die2.classList.remove('rolling');
-    renderDieFace(el.die1, d1);
-    renderDieFace(el.die2, d2);
-
-    el.diceSumBubble.textContent = String(sum);
-    el.diceSumBubble.classList.remove('hidden');
-
-    if (isDouble) {
-      el.doubleBadge.classList.remove('hidden');
-      spawnFloatingText(el.die1, '✨ 더블!', 'special');
-    }
-
-    await sleep(320);
-
-    // 폭설 고립(무인도) 상태 처리
-    if (player.islandTurns > 0) {
-      if (isDouble) {
-        player.islandTurns = 0;
-        renderPlayerHuds();
-        setTicker(`🔥 더블(${d1},${d2})! ${player.name}님이 폭설 고립에서 즉시 탈출합니다!`);
-        spawnFloatingText(getTileEl(player.pos), '⛄ 탈출 성공!', 'plus');
-        await sleep(380);
-        // 즉시 탈출하여 주사위 합만큼 이동 (탈출에 더블을 사용했으므로 추가 턴은 없음)
-        await movePlayerSteps(player, sum);
-        if (!state || state.phase === 'GAME_OVER') return;
-        await handleTileArrival(player, player.pos, false);
-        if (!state || state.phase === 'GAME_OVER') return;
-        advanceToNextPlayer();
-        return;
+      let powerZone = 'mid';
+      if (gaugeValue >= 52.5 && gaugeValue <= 75) {
+        powerZone = 'perfect';
+        spawnFloatingText(el.gaugeTrack, '🔥 MAX 파워!', 'special');
+      } else if (gaugeValue < 27.5) {
+        powerZone = 'low';
+        spawnFloatingText(el.gaugeTrack, '🍃 살살 굴리기!', 'plus');
       } else {
-        // 1턴 휴식 소모
-        player.islandTurns = 0;
-        renderPlayerHuds();
-        setTicker(`⛄ (${d1},${d2}) 더블 실패! ${player.name}님은 따뜻한 라떼 마시며 이번 턴을 쉽니다.`);
-        spawnFloatingText(getTileEl(player.pos), '⛄ 1턴 휴식', 'special');
-        await sleep(950);
-        advanceToNextPlayer();
-        return;
+        spawnFloatingText(el.gaugeTrack, '⚡ 굿 타이밍!', 'plus');
       }
-    }
 
-    // 일반 이동
-    setTicker(`🎲 ${player.name}: ${d1} + ${d2} = ${sum}칸 이동!${isDouble ? ' (더블!)' : ''}`);
-    await movePlayerSteps(player, sum);
-    if (!state || state.phase === 'GAME_OVER') return;
+      const rollSingleDie = (zone) => {
+        const r = Math.random();
+        if (zone === 'low') {
+          return r < 0.35 ? Math.floor(Math.random() * 3) + 1 : Math.floor(Math.random() * 6) + 1;
+        }
+        if (zone === 'perfect') {
+          return r < 0.35 ? Math.floor(Math.random() * 3) + 4 : Math.floor(Math.random() * 6) + 1;
+        }
+        return Math.floor(Math.random() * 6) + 1;
+      };
 
-    const landedOnIsland = player.pos === 4;
-    await handleTileArrival(player, player.pos, isDouble);
-    if (!state || state.phase === 'GAME_OVER') return;
+      const d1 = rollSingleDie(powerZone);
+      const d2 = rollSingleDie(powerZone);
+      const sum = d1 + d2;
+      const isDouble = d1 === d2;
 
-    // 더블이고 폭설 고립에 빠지지 않았으며 셔틀 대기 상태가 아니면 한 번 더 굴리기 (최대 연속 2회 제한으로 무한루프 방지)
-    if (isDouble && !landedOnIsland && player.islandTurns === 0 && !player.hasShuttle && state.consecutiveDoubles < 2) {
-      state.consecutiveDoubles += 1;
-      setTicker(`🔥 더블 보너스! ${player.name}님이 주사위를 한 번 더 굴립니다!`);
-      await sleep(420);
-      prepareTurn(true);
-    } else {
-      advanceToNextPlayer();
+      state.dice = {
+        d1,
+        d2,
+        sum,
+        isDouble,
+        rollSeq: (state.dice.rollSeq || 0) + 1
+      };
+      onlineCtx.lastRollSeq = state.dice.rollSeq;
+
+      el.die1.classList.add('rolling');
+      el.die2.classList.add('rolling');
+      el.doubleBadge.classList.add('hidden');
+      el.diceSumBubble.classList.add('hidden');
+
+      for (let i = 0; i < 7; i++) {
+        renderDieFace(el.die1, Math.floor(Math.random() * 6) + 1);
+        renderDieFace(el.die2, Math.floor(Math.random() * 6) + 1);
+        await sleep(60);
+      }
+
+      el.die1.classList.remove('rolling');
+      el.die2.classList.remove('rolling');
+      renderDieFace(el.die1, d1);
+      renderDieFace(el.die2, d2);
+
+      el.diceSumBubble.textContent = String(sum);
+      el.diceSumBubble.classList.remove('hidden');
+
+      if (isDouble) {
+        el.doubleBadge.classList.remove('hidden');
+        spawnFloatingText(el.die1, '✨ 더블!', 'special');
+      }
+
+      await sleep(280);
+
+      // 폭설 고립 상태 처리
+      if (player.islandTurns > 0) {
+        if (isDouble) {
+          player.islandTurns = 0;
+          renderPlayerHuds();
+          const msg = `🔥 더블(${d1},${d2})! ${player.name}님이 폭설 고립에서 즉시 탈출합니다!`;
+          setTicker(msg);
+          spawnFloatingText(getTileEl(player.pos), '⛄ 탈출 성공!', 'plus');
+
+          const fromPos = player.pos;
+          await sleep(320);
+          await movePlayerSteps(player, sum);
+          if (!state || state.phase === 'GAME_OVER') return;
+
+          if (isOnlineMode()) {
+            await pushOnlineGameState({
+              move: { playerIdx: player.idx, fromPos, steps: sum },
+              popups: [{ targetType: 'tile', targetId: fromPos, text: '⛄ 탈출 성공!', variant: 'plus' }],
+              ticker: msg
+            });
+          }
+
+          await handleTileArrival(player, player.pos, false);
+          if (!state || state.phase === 'GAME_OVER') return;
+          await finishTurnAfterArrival(player, false, false);
+          return;
+        } else {
+          player.islandTurns = 0;
+          renderPlayerHuds();
+          const msg = `⛄ (${d1},${d2}) 더블 실패! ${player.name}님은 따뜻한 라떼 마시며 이번 턴을 쉽니다.`;
+          setTicker(msg);
+          spawnFloatingText(getTileEl(player.pos), '⛄ 1턴 휴식', 'special');
+
+          if (isOnlineMode()) {
+            await pushOnlineGameState({
+              popups: [{ targetType: 'tile', targetId: player.pos, text: '⛄ 1턴 휴식', variant: 'special' }],
+              ticker: msg
+            });
+          }
+
+          await sleep(850);
+          await finishTurnAfterArrival(player, false, true);
+          return;
+        }
+      }
+
+      // 일반 이동
+      const moveMsg = `🎲 ${player.name}: ${d1} + ${d2} = ${sum}칸 이동!${isDouble ? ' (더블!)' : ''}`;
+      setTicker(moveMsg);
+      const fromPos = player.pos;
+      await movePlayerSteps(player, sum);
+      if (!state || state.phase === 'GAME_OVER') return;
+
+      if (isOnlineMode()) {
+        await pushOnlineGameState({
+          move: { playerIdx: player.idx, fromPos, steps: sum },
+          ticker: moveMsg
+        });
+      }
+
+      const landedOnIsland = player.pos === 4;
+      await handleTileArrival(player, player.pos, isDouble);
+      if (!state || state.phase === 'GAME_OVER') return;
+
+      await finishTurnAfterArrival(player, isDouble, landedOnIsland);
+    } finally {
+      onlineCtx.isBusyActing = false;
     }
   }
 
-  // ================= 4. 말 바운스 이동 & 출발지 월급 처리 =================
+  async function finishTurnAfterArrival(player, isDouble, landedOnIsland) {
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    if (isDouble && !landedOnIsland && player.islandTurns === 0 && !player.hasShuttle && state.consecutiveDoubles < 2) {
+      state.consecutiveDoubles += 1;
+      state.isExtraDoubleTurn = true;
+      state.turnStage = 'READY_ROLL';
+      state.pendingData = null;
+      const bonusMsg = `🔥 더블 보너스! ${player.name}님이 주사위를 한 번 더 굴립니다!`;
+      setTicker(bonusMsg);
+
+      if (isOnlineMode()) {
+        await pushOnlineGameState({ ticker: bonusMsg });
+      }
+      await sleep(360);
+      prepareTurn(true);
+    } else {
+      await advanceToNextPlayer();
+    }
+  }
+
   async function movePlayerSteps(player, steps) {
     state.phase = 'MOVING';
     const tokenEl = document.getElementById(`token-p${player.idx}`);
@@ -909,7 +2152,6 @@
       positionAllTokens();
       updateBoardTilesUI();
 
-      // 0번 출발지를 지나가거나 도착할 때마다 월급 +30만 원 지급
       if (player.pos === 0) {
         player.cash += 30;
         renderPlayerHuds();
@@ -918,28 +2160,73 @@
         setTicker(`🏁 ${player.name}님이 출발지를 지나 월급 +30만 원을 받았습니다!`);
       }
 
-      await sleep(205);
+      await sleep(195);
     }
-    await sleep(140);
+    await sleep(120);
   }
 
-  // ================= 5. 도착한 칸 이벤트 처리 =================
-  async function handleTileArrival(player, tileId) {
+  // ================= 6. 칸 도착 이벤트 & 상호작용 =================
+  async function executeFestivalChoice(player) {
+    const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
+    if (myLands.length === 0) return;
+
+    state.turnStage = 'SELECT_FESTIVAL';
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        ticker: `🎉 ${player.name}님이 진안고원 축제 땅을 고르고 있습니다!`
+      });
+    }
+
+    const chosenTileId = await promptBoardTileSelection(
+      myLands.map((t) => t.id),
+      '🎉 진안고원 축제! 통행료 2배를 적용할 내 땅을 터치하세요!'
+    );
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    state.tiles.forEach((t) => { t.isFestival = false; });
+    const targetLand = state.tiles[chosenTileId];
+    targetLand.isFestival = true;
+    state.pendingData = null;
+    updateBoardTilesUI();
+
+    const msg = `🎉 [${targetLand.name}]에서 축제가 열려 통행료가 ${calculateToll(targetLand)}만 원이 되었습니다!`;
+    spawnFloatingText(getTileEl(chosenTileId), '🎉 통행료 x2!', 'special');
+    setTicker(msg);
+
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        popups: [{ targetType: 'tile', targetId: chosenTileId, text: '🎉 통행료 x2!', variant: 'special' }],
+        ticker: msg
+      });
+    }
+    await sleep(500);
+  }
+
+  async function handleTileArrival(player, tileId, isDouble) {
     if (!state || state.phase === 'GAME_OVER') return;
     const tile = state.tiles[tileId];
 
     switch (tile.type) {
       case 'start': {
         setTicker(`🏁 ${player.name}님이 출발지에 안착했습니다!`);
-        await sleep(350);
+        await sleep(300);
         break;
       }
 
       case 'island': {
         player.islandTurns = 1;
         renderPlayerHuds();
+        const msg = `⛄ 폭설 주의보! ${player.name}님이 무인도에 고립되었습니다. (1턴 휴식)`;
         spawnFloatingText(getTileEl(4), '⛄ 폭설 고립!', 'special');
-        setTicker(`⛄ 폭설 주의보! ${player.name}님이 무인도에 고립되었습니다. (1턴 휴식)`);
+        setTicker(msg);
+
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'tile', targetId: 4, text: '⛄ 폭설 고립!', variant: 'special' }],
+            ticker: msg
+          });
+        }
+
         await showSimpleNoticeModal({
           badge: '코너 이벤트',
           emoji: '⛄',
@@ -952,25 +2239,19 @@
       case 'festival': {
         const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
         if (myLands.length === 0) {
-          setTicker(`🎉 ${player.name}님이 진안고원 축제에 도착했지만 보유한 땅이 없습니다.`);
+          const msg = `🎉 ${player.name}님이 진안고원 축제에 도착했지만 보유한 땅이 없습니다.`;
+          setTicker(msg);
           spawnFloatingText(getTileEl(8), '보유 땅 없음', 'special');
-          await sleep(650);
+          if (isOnlineMode()) {
+            await pushOnlineGameState({
+              popups: [{ targetType: 'tile', targetId: 8, text: '보유 땅 없음', variant: 'special' }],
+              ticker: msg
+            });
+          }
+          await sleep(550);
         } else {
-          setTicker(`🎉 진안고원 축제! 통행료를 2배로 올릴 내 땅을 선택하세요!`);
-          const chosenTileId = await promptBoardTileSelection(
-            myLands.map((t) => t.id),
-            '🎉 진안고원 축제! 통행료 2배를 적용할 내 땅을 터치하세요!'
-          );
-          if (!state || state.phase === 'GAME_OVER') return;
-
-          // 기존 축제 해제 후 선택한 땅에 축제 2배 적용
-          state.tiles.forEach((t) => { t.isFestival = false; });
-          const targetLand = state.tiles[chosenTileId];
-          targetLand.isFestival = true;
-          updateBoardTilesUI();
-          spawnFloatingText(getTileEl(chosenTileId), '🎉 통행료 x2!', 'special');
-          setTicker(`🎉 [${targetLand.name}]에서 축제가 열려 통행료가 ${calculateToll(targetLand)}만 원이 되었습니다!`);
-          await sleep(600);
+          state.pendingData = { isDouble };
+          await executeFestivalChoice(player);
         }
         break;
       }
@@ -978,8 +2259,17 @@
       case 'shuttle': {
         player.hasShuttle = true;
         renderPlayerHuds();
+        const msg = `🚚 커피부릉 셔틀 탑승! ${player.name}님은 다음 턴에 원하는 칸으로 즉시 이동합니다.`;
         spawnFloatingText(getTileEl(11), '🚚 셔틀 예약!', 'plus');
-        setTicker(`🚚 커피부릉 셔틀 탑승! 다음 턴에 원하는 칸으로 즉시 이동합니다.`);
+        setTicker(msg);
+
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'tile', targetId: 11, text: '🚚 셔틀 예약!', variant: 'plus' }],
+            ticker: msg
+          });
+        }
+
         await showSimpleNoticeModal({
           badge: '스페셜 이동',
           emoji: '🚚',
@@ -995,15 +2285,31 @@
           player.cash -= taxAmount;
           triggerScreenShake();
           renderPlayerHuds();
+          const msg = `💸 국세청(진안군청) 세금 징수! ${player.name}님이 보유 현금의 15%(${taxAmount}만 원)를 납부했습니다.`;
           spawnFloatingText(getTileEl(14), `-${taxAmount}만`, 'minus');
           spawnFloatingText(getPlayerCardEl(player.idx), `-${taxAmount}만`, 'minus');
-          setTicker(`💸 국세청(진안군청) 세금 징수! ${player.name}님이 보유 현금의 15%(${taxAmount}만 원)를 납부했습니다.`);
+          setTicker(msg);
+
+          if (isOnlineMode()) {
+            await pushOnlineGameState({
+              shake: true,
+              popups: [
+                { targetType: 'tile', targetId: 14, text: `-${taxAmount}만`, variant: 'minus' },
+                { targetType: 'player', targetId: player.idx, text: `-${taxAmount}만`, variant: 'minus' }
+              ],
+              ticker: msg
+            });
+          }
         } else {
-          setTicker(`💸 보유 현금이 0원이라 징수할 세금이 없습니다!`);
+          const msg = `💸 ${player.name}님 보유 현금이 0원이라 징수할 세금이 없습니다!`;
+          setTicker(msg);
           spawnFloatingText(getTileEl(14), '세금 0원', 'special');
+          if (isOnlineMode()) {
+            await pushOnlineGameState({ ticker: msg });
+          }
         }
-        await sleep(750);
-        if (checkAndHandleBankruptcy()) return;
+        await sleep(700);
+        if (await checkAndHandleBankruptcy()) return;
         break;
       }
 
@@ -1013,57 +2319,139 @@
       }
 
       case 'land': {
-        await handleLandTile(player, tile);
+        await handleLandTile(player, tile, isDouble);
         break;
       }
     }
   }
 
-  // ================= 6. 토지 구매 / 내 땅 랜드마크 / 통행료 & 인수 =================
-  async function handleLandTile(player, tile) {
-    // 1) 빈 땅 도착 시
-    if (tile.owner === null) {
-      const canBuy = player.cash >= tile.price;
-      const buyDecision = await showDecisionModal({
-        badge: '빈 땅 도착',
-        emoji: tile.emoji,
-        title: tile.name,
-        desc: canBuy
-          ? '땅을 구매하고 기본 건물(🏠)을 바로 세울까요?'
-          : '보유 현금이 부족하여 구매할 수 없습니다.',
-        rows: [
-          ['구매 가격', `${tile.price}만 원`],
-          ['기본 통행료', `${tile.price}만 원`],
-          ['내 보유 현금', `${player.cash}만 원`]
-        ],
-        primaryText: canBuy ? `🏠 구매하기 (${tile.price}만)` : '현금 부족',
-        primaryDisabled: !canBuy,
-        secondaryText: '그냥 지나가기'
-      });
+  async function promptBuyLand(player, tile) {
+    const canBuy = player.cash >= tile.price;
+    const buyDecision = await showDecisionModal({
+      badge: '빈 땅 도착',
+      emoji: tile.emoji,
+      title: tile.name,
+      desc: canBuy
+        ? '땅을 구매하고 기본 건물(🏠)을 바로 세울까요?'
+        : '보유 현금이 부족하여 구매할 수 없습니다.',
+      rows: [
+        ['구매 가격', `${tile.price}만 원`],
+        ['기본 통행료', `${tile.price}만 원`],
+        ['내 보유 현금', `${player.cash}만 원`]
+      ],
+      primaryText: canBuy ? `🏠 구매하기 (${tile.price}만)` : '현금 부족',
+      primaryDisabled: !canBuy,
+      secondaryText: '그냥 지나가기'
+    });
 
-      if (buyDecision && canBuy) {
-        player.cash -= tile.price;
-        tile.owner = player.idx;
-        tile.isLandmark = false;
-        renderPlayerHuds();
-        updateBoardTilesUI();
-        spawnFloatingText(getTileEl(tile.id), '🏠 건물 건설!', 'plus');
-        spawnFloatingText(getPlayerCardEl(player.idx), `-${tile.price}만`, 'minus');
-        setTicker(`🏠 ${player.name}님이 [${tile.name}]을(를) 구매했습니다!`);
-        await sleep(450);
+    state.pendingData = null;
+
+    if (buyDecision && canBuy) {
+      player.cash -= tile.price;
+      tile.owner = player.idx;
+      tile.isLandmark = false;
+      renderPlayerHuds();
+      updateBoardTilesUI();
+      const msg = `🏠 ${player.name}님이 [${tile.name}]을(를) 구매했습니다!`;
+      spawnFloatingText(getTileEl(tile.id), '🏠 건물 건설!', 'plus');
+      spawnFloatingText(getPlayerCardEl(player.idx), `-${tile.price}만`, 'minus');
+      setTicker(msg);
+
+      if (isOnlineMode()) {
+        await pushOnlineGameState({
+          popups: [
+            { targetType: 'tile', targetId: tile.id, text: '🏠 건물 건설!', variant: 'plus' },
+            { targetType: 'player', targetId: player.idx, text: `-${tile.price}만`, variant: 'minus' }
+          ],
+          ticker: msg
+        });
       }
+      await sleep(420);
+    }
+  }
+
+  async function promptTakeoverLand(player, tile) {
+    const owner = state.players[tile.owner];
+    const takeoverCost = calculateTakeoverCost(tile);
+    if (!owner || player.cash < takeoverCost) {
+      state.pendingData = null;
       return;
     }
 
-    // 2) 내 땅에 다시 도착 시: 즉시 '랜드마크(인수 불가)'로 업그레이드!
+    const wantTakeover = await showDecisionModal({
+      badge: '일반 땅 인수 찬스',
+      emoji: '⚔️',
+      title: `${tile.name} 인수하기`,
+      desc: `${owner.name}님의 땅을 땅값의 1.5배(${takeoverCost}만 원)로 즉시 인수할까요?`,
+      rows: [
+        ['인수 비용 (1.5배)', `${takeoverCost}만 원`],
+        ['인수 후 내 잔액', `${player.cash - takeoverCost}만 원`]
+      ],
+      primaryText: `⚔️ 즉시 인수 (${takeoverCost}만)`,
+      primaryDisabled: false,
+      secondaryText: '포기하기'
+    });
+
+    state.pendingData = null;
+
+    if (wantTakeover) {
+      player.cash -= takeoverCost;
+      owner.cash += takeoverCost;
+      tile.owner = player.idx;
+      tile.isFestival = false;
+      renderPlayerHuds();
+      updateBoardTilesUI();
+
+      const msg = `⚔️ ${player.name}님이 [${tile.name}]을(를) ${takeoverCost}만 원에 전격 인수했습니다!`;
+      spawnFloatingText(getTileEl(tile.id), `⚔️ ${player.tag} 인수!`, 'special');
+      spawnFloatingText(getPlayerCardEl(player.idx), `-${takeoverCost}만`, 'minus');
+      spawnFloatingText(getPlayerCardEl(owner.idx), `+${takeoverCost}만`, 'plus');
+      setTicker(msg);
+
+      if (isOnlineMode()) {
+        await pushOnlineGameState({
+          popups: [
+            { targetType: 'tile', targetId: tile.id, text: `⚔️ ${player.tag} 인수!`, variant: 'special' },
+            { targetType: 'player', targetId: player.idx, text: `-${takeoverCost}만`, variant: 'minus' },
+            { targetType: 'player', targetId: owner.idx, text: `+${takeoverCost}만`, variant: 'plus' }
+          ],
+          ticker: msg
+        });
+      }
+      await sleep(450);
+    }
+  }
+
+  async function handleLandTile(player, tile, isDouble) {
+    if (tile.owner === null) {
+      state.turnStage = 'DECIDE_BUY';
+      state.pendingData = { tileId: tile.id, isDouble };
+      if (isOnlineMode()) {
+        await pushOnlineGameState({
+          ticker: `🏠 ${player.name}님이 [${tile.name}] 구매를 고민 중입니다...`
+        });
+      }
+      await promptBuyLand(player, tile);
+      return;
+    }
+
     if (tile.owner === player.idx) {
       if (!tile.isLandmark) {
         tile.isLandmark = true;
         renderPlayerHuds();
         updateBoardTilesUI();
         const newToll = calculateToll(tile);
+        const msg = `👑 [${tile.name}] 랜드마크 승격! 이제 인수 불가 & 통행료 ${newToll}만 원!`;
         spawnFloatingText(getTileEl(tile.id), '👑 랜드마크 완성!', 'special');
-        setTicker(`👑 [${tile.name}] 랜드마크 승격! 이제 인수 불가 & 통행료 ${newToll}만 원!`);
+        setTicker(msg);
+
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'tile', targetId: tile.id, text: '👑 랜드마크 완성!', variant: 'special' }],
+            ticker: msg
+          });
+        }
+
         await showSimpleNoticeModal({
           badge: '자동 업그레이드!',
           emoji: '👑',
@@ -1071,82 +2459,94 @@
           desc: `내 땅에 다시 방문하여 즉시 랜드마크(인수 불가)로 승격되었습니다! (현재 통행료: ${newToll}만 원)`
         });
       } else {
-        setTicker(`👑 든든한 내 랜드마크 [${tile.name}]에서 잠시 쉬어갑니다.`);
+        const msg = `👑 든든한 내 랜드마크 [${tile.name}]에서 잠시 쉬어갑니다.`;
+        setTicker(msg);
         spawnFloatingText(getTileEl(tile.id), '👑 내 랜드마크', 'plus');
-        await sleep(450);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'tile', targetId: tile.id, text: '👑 내 랜드마크', variant: 'plus' }],
+            ticker: msg
+          });
+        }
+        await sleep(420);
       }
       return;
     }
 
-    // 3) 남의 땅 도착 시: 통행료 자동 지불 (면제권 보유 시 자동 방어) + 일반 땅이면 1.5배 즉시 인수 가능
+    // 남의 땅 도착: 면제권 확인 -> 통행료 지불 -> 파산 체크 -> 일반 땅이면 1.5배 인수 제안
     const owner = state.players[tile.owner];
     const toll = calculateToll(tile);
 
     if (player.shields > 0) {
       player.shields -= 1;
       renderPlayerHuds();
+      const msg = `🛡️ ${player.name}님이 통행료 면제권으로 ${owner.name}님의 통행료 ${toll}만 원을 방어했습니다!`;
       spawnFloatingText(getTileEl(tile.id), '🛡️ 통행료 면제!', 'special');
       spawnFloatingText(getPlayerCardEl(player.idx), '🛡️ 방어 성공!', 'plus');
-      setTicker(`🛡️ ${player.name}님이 통행료 면제권으로 ${owner.name}님의 통행료 ${toll}만 원을 방어했습니다!`);
-      await sleep(750);
+      setTicker(msg);
+
+      if (isOnlineMode()) {
+        await pushOnlineGameState({
+          popups: [
+            { targetType: 'tile', targetId: tile.id, text: '🛡️ 통행료 면제!', variant: 'special' },
+            { targetType: 'player', targetId: player.idx, text: '🛡️ 방어 성공!', variant: 'plus' }
+          ],
+          ticker: msg
+        });
+      }
+      await sleep(700);
     } else {
-      // 통행료 자동 지불 (현금이 부족하면 마이너스가 되어 즉시 첫 파산!)
       const actualTransfer = Math.max(0, Math.min(player.cash, toll));
       player.cash -= toll;
       owner.cash += actualTransfer;
 
       triggerScreenShake();
       renderPlayerHuds();
+
+      const msg = `💥 ${player.name}님이 ${owner.name}님에게 [${tile.name}] 통행료 ${toll}만 원을 지불했습니다!`;
+      const popups = [
+        { targetType: 'tile', targetId: tile.id, text: `💸 -${toll}만`, variant: 'minus' },
+        { targetType: 'player', targetId: player.idx, text: `-${toll}만`, variant: 'minus' }
+      ];
       spawnFloatingText(getTileEl(tile.id), `💸 -${toll}만`, 'minus');
       spawnFloatingText(getPlayerCardEl(player.idx), `-${toll}만`, 'minus');
       if (actualTransfer > 0) {
         spawnFloatingText(getPlayerCardEl(owner.idx), `+${actualTransfer}만`, 'plus');
+        popups.push({ targetType: 'player', targetId: owner.idx, text: `+${actualTransfer}만`, variant: 'plus' });
       }
-      setTicker(`💥 ${player.name}님이 ${owner.name}님에게 [${tile.name}] 통행료 ${toll}만 원을 지불했습니다!`);
+      setTicker(msg);
 
-      await sleep(800);
-      if (checkAndHandleBankruptcy()) return;
+      if (isOnlineMode() && player.cash >= 0) {
+        await pushOnlineGameState({ shake: true, popups, ticker: msg });
+      }
+
+      await sleep(750);
+      if (await checkAndHandleBankruptcy({ shake: true, popups })) return;
     }
 
-    // 생존했고 랜드마크가 아닌 일반 땅이라면 땅값 1.5배로 즉시 인수 기회 제공
-    if (!tile.isLandmark) {
-      const takeoverCost = calculateTakeoverCost(tile);
-      if (player.cash >= takeoverCost) {
-        const wantTakeover = await showDecisionModal({
-          badge: '일반 땅 인수 찬스',
-          emoji: '⚔️',
-          title: `${tile.name} 인수하기`,
-          desc: `${owner.name}님의 땅을 땅값의 1.5배(${takeoverCost}만 원)로 즉시 인수할까요?`,
-          rows: [
-            ['인수 비용 (1.5배)', `${takeoverCost}만 원`],
-            ['인수 후 내 잔액', `${player.cash - takeoverCost}만 원`]
-          ],
-          primaryText: `⚔️ 즉시 인수 (${takeoverCost}만)`,
-          primaryDisabled: false,
-          secondaryText: '포기하기'
+    if (!tile.isLandmark && player.cash >= calculateTakeoverCost(tile)) {
+      state.turnStage = 'DECIDE_TAKEOVER';
+      state.pendingData = { tileId: tile.id, isDouble };
+      if (isOnlineMode()) {
+        await pushOnlineGameState({
+          ticker: `⚔️ ${player.name}님이 [${tile.name}] 인수를 고민 중입니다...`
         });
-
-        if (wantTakeover) {
-          player.cash -= takeoverCost;
-          owner.cash += takeoverCost;
-          tile.owner = player.idx;
-          tile.isFestival = false;
-          renderPlayerHuds();
-          updateBoardTilesUI();
-          spawnFloatingText(getTileEl(tile.id), `⚔️ ${player.tag} 인수!`, 'special');
-          spawnFloatingText(getPlayerCardEl(player.idx), `-${takeoverCost}만`, 'minus');
-          spawnFloatingText(getPlayerCardEl(owner.idx), `+${takeoverCost}만`, 'plus');
-          setTicker(`⚔️ ${player.name}님이 [${tile.name}]을(를) ${takeoverCost}만 원에 전격 인수했습니다!`);
-          await sleep(500);
-        }
       }
+      await promptTakeoverLand(player, tile);
     }
   }
 
-  // ================= 7. 복불복 찬스(황금열쇠) 6종 처리 =================
+  // ================= 7. 복불복 찬스(황금열쇠) 6종 =================
   async function handleChanceCard(player) {
     state.phase = 'MODAL';
+    state.turnStage = 'CHANCE_REVEAL';
     const card = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        ticker: `🗝️ ${player.name}님이 황금열쇠 [${card.icon} ${card.title}] 카드를 뽑았습니다!`
+      });
+    }
 
     el.chanceCard.classList.remove('flipped');
     el.chanceResultIcon.textContent = card.icon;
@@ -1154,7 +2554,7 @@
     el.chanceResultDesc.textContent = card.desc;
     el.chanceModal.classList.remove('hidden');
 
-    await sleep(420);
+    await sleep(400);
     el.chanceCard.classList.add('flipped');
 
     await new Promise((resolve) => {
@@ -1166,36 +2566,59 @@
     });
 
     el.chanceModal.classList.add('hidden');
-    await sleep(180);
+    await sleep(160);
 
     switch (card.id) {
       case 'bonus': {
         player.cash += 30;
         renderPlayerHuds();
+        const msg = `💰 보너스 당첨! ${player.name}님이 +30만 원을 획득했습니다!`;
         spawnFloatingText(getTileEl(player.pos), '+30만 당첨!', 'plus');
         spawnFloatingText(getPlayerCardEl(player.idx), '+30만', 'plus');
-        setTicker(`💰 보너스 당첨! ${player.name}님이 +30만 원을 획득했습니다!`);
-        await sleep(550);
+        setTicker(msg);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [
+              { targetType: 'tile', targetId: player.pos, text: '+30만 당첨!', variant: 'plus' },
+              { targetType: 'player', targetId: player.idx, text: '+30만', variant: 'plus' }
+            ],
+            ticker: msg
+          });
+        }
+        await sleep(500);
         break;
       }
 
       case 'shield': {
         player.shields += 1;
         renderPlayerHuds();
+        const msg = `🛡️ ${player.name}님이 [통행료 면제권]을 획득했습니다!`;
         spawnFloatingText(getPlayerCardEl(player.idx), '🛡️ 면제권 획득!', 'special');
-        setTicker(`🛡️ ${player.name}님이 [통행료 면제권]을 획득했습니다!`);
-        await sleep(500);
+        setTicker(msg);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'player', targetId: player.idx, text: '🛡️ 면제권 획득!', variant: 'special' }],
+            ticker: msg
+          });
+        }
+        await sleep(450);
         break;
       }
 
       case 'donate': {
         const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
         if (myLands.length === 0) {
+          const msg = `😅 ${player.name}님은 보유한 땅이 없어 강제 기부를 면했습니다!`;
           spawnFloatingText(getTileEl(player.pos), '기부할 땅 없음 😅', 'special');
-          setTicker(`😅 ${player.name}님은 보유한 땅이 없어 강제 기부를 면했습니다!`);
-          await sleep(600);
+          setTicker(msg);
+          if (isOnlineMode()) {
+            await pushOnlineGameState({
+              popups: [{ targetType: 'tile', targetId: player.pos, text: '기부할 땅 없음 😅', variant: 'special' }],
+              ticker: msg
+            });
+          }
+          await sleep(550);
         } else {
-          // 가장 비싼 땅 선정 (땅값 기준 내림차순, 동률 시 랜드마크 우선)
           myLands.sort((a, b) => (b.price - a.price) || (Number(b.isLandmark) - Number(a.isLandmark)));
           const bestLand = myLands[0];
           const others = state.players.filter((p) => p.idx !== player.idx);
@@ -1205,35 +2628,64 @@
           bestLand.isFestival = false;
           renderPlayerHuds();
           updateBoardTilesUI();
-
           triggerScreenShake();
+
+          const msg = `😱 강제 기부! ${player.name}님의 최고가 땅 [${bestLand.name}]이(가) ${luckyTarget.name}님에게 넘어갔습니다!`;
           spawnFloatingText(getTileEl(bestLand.id), `🎁 ${luckyTarget.tag}에게 기부!`, 'special');
           spawnFloatingText(getPlayerCardEl(luckyTarget.idx), `🎁 ${bestLand.name} 획득!`, 'plus');
-          setTicker(`😱 강제 기부! ${player.name}님의 최고가 땅 [${bestLand.name}]이(가) ${luckyTarget.name}님에게 넘어갔습니다!`);
-          await sleep(800);
+          setTicker(msg);
+
+          if (isOnlineMode()) {
+            await pushOnlineGameState({
+              shake: true,
+              popups: [
+                { targetType: 'tile', targetId: bestLand.id, text: `🎁 ${luckyTarget.tag}에게 기부!`, variant: 'special' },
+                { targetType: 'player', targetId: luckyTarget.idx, text: `🎁 ${bestLand.name} 획득!`, variant: 'plus' }
+              ],
+              ticker: msg
+            });
+          }
+          await sleep(750);
         }
         break;
       }
 
       case 'go_start': {
-        const stepsToStart = (16 - player.pos) % 16 || 16;
-        setTicker(`🚀 ${player.name}님이 출발지로 즉시 이동하여 월급 +30만 원을 받습니다!`);
+        const fromPos = player.pos;
+        const stepsToStart = (16 - fromPos) % 16 || 16;
+        const msg = `🚀 ${player.name}님이 출발지로 즉시 이동하여 월급 +30만 원을 받습니다!`;
+        setTicker(msg);
         await movePlayerSteps(player, stepsToStart);
-        await sleep(350);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            move: { playerIdx: player.idx, fromPos, steps: stepsToStart },
+            popups: [{ targetType: 'player', targetId: player.idx, text: '+30만', variant: 'plus' }],
+            ticker: msg
+          });
+        }
+        await sleep(320);
         break;
       }
 
       case 'dinner_fee': {
         triggerScreenShake();
+        const popups = [{ targetType: 'tile', targetId: player.pos, text: '🍻 전원 -15만!', variant: 'minus' }];
         state.players.forEach((p) => {
           p.cash -= 15;
           spawnFloatingText(getPlayerCardEl(p.idx), '-15만', 'minus');
+          popups.push({ targetType: 'player', targetId: p.idx, text: '-15만', variant: 'minus' });
         });
         spawnFloatingText(getTileEl(player.pos), '🍻 전원 -15만!', 'minus');
         renderPlayerHuds();
-        setTicker('🍻 전체 회식비 각출! 모든 플레이어가 15만 원씩 지불했습니다!');
-        await sleep(850);
-        if (checkAndHandleBankruptcy()) return;
+        const msg = '🍻 전체 회식비 각출! 모든 플레이어가 15만 원씩 지불했습니다!';
+        setTicker(msg);
+
+        const anyBankrupt = state.players.some((p) => p.cash < 0);
+        if (isOnlineMode() && !anyBankrupt) {
+          await pushOnlineGameState({ shake: true, popups, ticker: msg });
+        }
+        await sleep(800);
+        if (await checkAndHandleBankruptcy({ shake: true, popups })) return;
         break;
       }
 
@@ -1241,15 +2693,22 @@
         player.maisanBuffs += 1;
         renderPlayerHuds();
         updateBoardTilesUI();
+        const msg = `⛰️ 마이산의 기운! ${player.name}님의 모든 땅 통행료가 영구히 +20% 상승했습니다!`;
         spawnFloatingText(getPlayerCardEl(player.idx), '⛰️ 통행료 +20%!', 'special');
-        setTicker(`⛰️ 마이산의 기운! ${player.name}님의 모든 땅 통행료가 영구히 +20% 상승했습니다!`);
-        await sleep(600);
+        setTicker(msg);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'player', targetId: player.idx, text: '⛰️ 통행료 +20%!', variant: 'special' }],
+            ticker: msg
+          });
+        }
+        await sleep(550);
         break;
       }
     }
   }
 
-  // ================= 8. 보드 칸 직접 선택 & 모달 헬퍼 =================
+  // ================= 8. 보드 칸 선택 & 모달 헬퍼 =================
   function promptBoardTileSelection(validTileIds, messageText) {
     state.phase = 'SELECT_TILE';
     el.diceControlBox.classList.add('hidden');
@@ -1269,9 +2728,7 @@
         boardSelectionResolver = null;
         state.tiles.forEach((t) => {
           const tileEl = getTileEl(t.id);
-          if (tileEl) {
-            tileEl.classList.remove('tile-selectable', 'tile-dimmed');
-          }
+          if (tileEl) tileEl.classList.remove('tile-selectable', 'tile-dimmed');
         });
         el.boardSelectPrompt.classList.add('hidden');
         el.diceControlBox.classList.remove('hidden');
@@ -1335,39 +2792,68 @@
     });
   }
 
-  // ================= 9. 턴 전환 & 첫 파산(즉시 종료) 판정 =================
-  function advanceToNextPlayer() {
+  // ================= 9. 턴 전환 & 첫 파산 판정 & 영수증 결과창 =================
+  async function advanceToNextPlayer() {
     if (!state || state.phase === 'GAME_OVER') return;
     state.consecutiveDoubles = 0;
+    state.isExtraDoubleTurn = false;
     state.currentIdx = (state.currentIdx + 1) % state.players.length;
     if (state.currentIdx === 0) {
       state.turnCount += 1;
     }
-    prepareTurn(false);
+    const nextP = state.players[state.currentIdx];
+    state.activeTileLanding = nextP.pos;
+    state.turnStage = 'READY_ROLL';
+    state.pendingData = null;
+
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        ticker: `🎲 ${nextP.tag} ${nextP.name}님의 차례입니다!`
+      });
+      syncOnlineTurnView(false);
+    } else {
+      prepareTurn(false);
+    }
   }
 
-  function checkAndHandleBankruptcy() {
+  async function checkAndHandleBankruptcy(extraFx = {}) {
     if (!state) return false;
     const bankruptPlayers = state.players.filter((p) => p.cash < 0);
     if (bankruptPlayers.length === 0) return false;
 
-    // 동시에 파산한 경우(전체 회식비 등) 잔액이 가장 적은 플레이어 우선
     bankruptPlayers.sort((a, b) => a.cash - b.cash);
     const loser = bankruptPlayers[0];
-    triggerGameOver(loser);
+    const endedAtStr = nowDateString();
+
+    state.phase = 'GAME_OVER';
+    state.turnStage = 'GAME_OVER';
+    state.pendingData = null;
+    state.result = { loserIdx: loser.idx, endedAtStr };
+    stopGaugeLoop();
+
+    const endMsg = `🎉 게임 종료! 첫 파산자 [${loser.tag} ${loser.name}]님이 오늘의 내기 당첨!`;
+    setTicker(endMsg);
+
+    if (isOnlineMode()) {
+      await pushOnlineGameState(
+        {
+          shake: Boolean(extraFx.shake),
+          popups: extraFx.popups || [],
+          ticker: endMsg
+        },
+        'finished'
+      );
+    }
+
+    showReceiptScreen(loser, endedAtStr);
     return true;
   }
 
-  function triggerGameOver(loser) {
-    state.phase = 'GAME_OVER';
-    stopGaugeLoop();
+  function showReceiptScreen(loser, endedAtOverride = null) {
+    if (!loser) return;
     el.rollActionBtn.disabled = true;
-    setTicker(`🎉 게임 종료! 첫 파산자 [${loser.tag} ${loser.name}]님이 오늘의 내기 당첨!`);
 
-    // 영수증 데이터 세팅
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    el.receiptDate.textContent = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    el.receiptDate.textContent = endedAtOverride || nowDateString();
     el.receiptTurns.textContent = `총 ${state.turnCount} 턴`;
     el.receiptBetItem.textContent = state.betTitle;
     el.receiptLoserAvatar.innerHTML = loser.svg;
@@ -1375,7 +2861,6 @@
     el.receiptLoserCash.textContent = `최종 현금: ${formatMoney(loser.cash)} (첫 파산!)`;
     el.receiptPayerShort.textContent = `${loser.tag} ${loser.name}`;
 
-    // 생존자 순위 (총자산 순)
     const survivors = state.players
       .filter((p) => p.idx !== loser.idx)
       .map((p) => ({
@@ -1393,8 +2878,66 @@
       `)
       .join('');
 
-    startConfetti();
-    el.receiptModal.classList.remove('hidden');
+    if (isOnlineMode()) {
+      const amHost = state.hostClientId === myClientId;
+      el.restartSameBtn.disabled = !amHost;
+      el.restartSameBtn.textContent = amHost ? '🔄 같은 멤버로 다시 한 판!' : '⏳ 방장 재시작 대기 중';
+      el.goLobbyFromReceiptBtn.textContent = '🚪 방 나가기';
+      el.receiptGuestHint.classList.toggle('hidden', amHost);
+    } else {
+      el.restartSameBtn.disabled = false;
+      el.restartSameBtn.textContent = '🔄 다시 한 판 하기';
+      el.goLobbyFromReceiptBtn.textContent = '⚙️ 설정 바꾸기';
+      el.receiptGuestHint.classList.add('hidden');
+    }
+
+    if (el.receiptModal.classList.contains('hidden')) {
+      startConfetti();
+      el.receiptModal.classList.remove('hidden');
+    }
+  }
+
+  async function handleRestartFromReceipt() {
+    if (!state) return;
+    if (state.mode === 'local') {
+      startLocalGame();
+      return;
+    }
+
+    // 온라인 방장 재시작 -> 모든 참가자 기기 동시에 새 판 시작!
+    if (state.hostClientId !== myClientId || !supabaseClient || !onlineCtx.roomCode) return;
+
+    el.restartSameBtn.disabled = true;
+    try {
+      const lobbyList = (state.lobbyPlayers && state.lobbyPlayers.length >= 2)
+        ? state.lobbyPlayers
+        : state.players.map((p) => ({ clientId: p.clientId, name: p.name, charId: p.charId }));
+
+      const freshGameState = buildPlayingGameState(lobbyList);
+      onlineCtx.version += 1;
+
+      const { data, error } = await supabaseClient
+        .from(CFG.tableName)
+        .update({
+          status: 'playing',
+          version: onlineCtx.version,
+          game_state: freshGameState
+        })
+        .eq('room_code', onlineCtx.roomCode)
+        .select()
+        .single();
+
+      if (error) throw error;
+      // 강제로 전체 보드 초기화 적용
+      el.gameScreen.classList.remove('active');
+      await applyOnlineRoomRow(data, true);
+      broadcastRoomRow(data);
+      showToast('🔄 같은 멤버로 새로운 내기 판이 시작되었습니다!');
+    } catch (err) {
+      console.error('Online restart error:', err);
+      showToast('❌ 재시작 처리 중 오류가 발생했습니다.');
+      el.restartSameBtn.disabled = false;
+    }
   }
 
   // ================= 10. 축하 폭죽(Confetti) 파티클 엔진 =================
@@ -1402,11 +2945,8 @@
     stopConfetti();
     const canvas = el.confettiCanvas;
     const ctx = canvas.getContext('2d');
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
 
     const colors = ['#e5533d', '#f5b427', '#249c74', '#2f76e6', '#9347e0', '#ff85a1'];
     const particles = Array.from({ length: 110 }, () => ({
@@ -1454,10 +2994,133 @@
     }
   }
 
-  // ================= 11. 전역 이벤트 바인딩 =================
-  function bindGameEvents() {
+  // ================= 11. 이벤트 바인딩 & 자동 복귀 =================
+  function bindEvents() {
+    // 대전 모드 탭 전환
+    el.modeSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mode-switch-btn');
+      if (!btn) return;
+      switchLobbyMode(btn.dataset.mode);
+    });
+
+    // 로컬 설정 이벤트
+    el.betSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.bet-btn');
+      if (!btn) return;
+      lobbyConfig.selectedBet = btn.dataset.bet;
+      el.betSelector.querySelectorAll('.bet-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+    });
+
+    el.playerCountSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.count-btn');
+      if (!btn) return;
+      lobbyConfig.playerCount = Number(btn.dataset.count);
+      el.playerCountSelector.querySelectorAll('.count-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+      renderLobbyPlayerSetup();
+    });
+
+    el.startGameBtn.addEventListener('click', startLocalGame);
+
+    // 온라인 설정 이벤트
+    el.subtabCreateBtn.addEventListener('click', () => switchOnlineSubtab('create'));
+    el.subtabJoinBtn.addEventListener('click', () => switchOnlineSubtab('join'));
+
+    el.fallbackToLocalBtn.addEventListener('click', () => switchLobbyMode('local'));
+
+    el.onlineBetSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.bet-btn');
+      if (!btn) return;
+      lobbyConfig.onlineBet = btn.dataset.bet;
+      el.onlineBetSelector.querySelectorAll('.bet-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+    });
+
+    el.onlineMaxCountSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.count-btn');
+      if (!btn) return;
+      lobbyConfig.onlineMaxPlayers = Number(btn.dataset.count);
+      el.onlineMaxCountSelector.querySelectorAll('.count-btn').forEach((b) => b.classList.toggle('selected', b === btn));
+    });
+
+    el.hostNameInput.addEventListener('input', (e) => {
+      const def = getCharacter(lobbyConfig.hostCharId).name;
+      const val = e.target.value.trim();
+      lobbyConfig.hostCustomName = val === def ? '' : val;
+    });
+
+    el.guestNameInput.addEventListener('input', (e) => {
+      const def = getCharacter(lobbyConfig.guestCharId).name;
+      const val = e.target.value.trim();
+      lobbyConfig.guestCustomName = val === def ? '' : val;
+    });
+
+    el.joinRoomCodeInput.addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
+    });
+
+    el.createRoomBtn.addEventListener('click', handleCreateOnlineRoom);
+    el.joinRoomBtn.addEventListener('click', () => handleJoinOnlineRoom(null, false));
+
+    // 이전 방 재접속 배너
+    el.reconnectRoomBtn.addEventListener('click', () => {
+      const saved = getSavedOnlineSession();
+      if (saved) handleJoinOnlineRoom(saved.roomCode, false);
+    });
+    el.dismissReconnectBtn.addEventListener('click', () => {
+      clearActiveOnlineSession();
+    });
+
+    // 대기실 이벤트
+    el.copyRoomCodeBtn.addEventListener('click', async () => {
+      const code = el.waitingRoomCode.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`📋 방 코드 [${code}]가 복사되었습니다!`);
+      } catch (_) {
+        showToast(`방 코드: ${code}`);
+      }
+    });
+
+    el.hostStartOnlineBtn.addEventListener('click', handleHostStartGame);
+    el.leaveWaitingBtn.addEventListener('click', handleLeaveWaitingRoom);
+
+    // DB 연결 설정 모달
+    el.openDbConfigBtn.addEventListener('click', () => {
+      const creds = CFG.getEffectiveCredentials();
+      el.dbUrlInput.value = creds.url || '';
+      el.dbKeyInput.value = creds.anonKey || '';
+      el.dbConfigModal.classList.remove('hidden');
+    });
+
+    el.closeDbConfigBtn.addEventListener('click', () => {
+      el.dbConfigModal.classList.add('hidden');
+    });
+
+    el.resetDbConfigBtn.addEventListener('click', () => {
+      CFG.clearRuntimeCredentials();
+      el.dbUrlInput.value = '';
+      el.dbKeyInput.value = '';
+      initSupabaseClient();
+      refreshReconnectBanner();
+      showToast('브라우저 임시 DB 키가 초기화되었습니다.');
+    });
+
+    el.saveDbConfigBtn.addEventListener('click', () => {
+      const saved = CFG.saveRuntimeCredentials(el.dbUrlInput.value, el.dbKeyInput.value);
+      if (!saved) {
+        showToast('⚠️ 올바른 Supabase URL과 Key를 입력해 주세요.');
+        return;
+      }
+      const ok = initSupabaseClient();
+      refreshReconnectBanner();
+      el.dbConfigModal.classList.add('hidden');
+      if (ok) {
+        showToast('✅ Supabase 연결 설정이 저장되었습니다!');
+      }
+    });
+
+    // 주사위 게이지 스톱
     const onGaugeStopTrigger = (e) => {
-      if (state && state.phase === 'READY_ROLL') {
+      if (state && state.phase === 'READY_ROLL' && isMyTurn()) {
         e.preventDefault();
         handleStopAndRoll();
       }
@@ -1467,12 +3130,13 @@
     el.gaugeTrack.addEventListener('pointerdown', onGaugeStopTrigger);
 
     window.addEventListener('keydown', (e) => {
-      if ((e.code === 'Space' || e.code === 'Enter') && state && state.phase === 'READY_ROLL') {
+      if ((e.code === 'Space' || e.code === 'Enter') && state && state.phase === 'READY_ROLL' && isMyTurn()) {
         e.preventDefault();
         handleStopAndRoll();
       }
     });
 
+    // 화면 크기 변경 / 태블릿 회전 / 스마트폰 화면 다시 켜짐 동기화
     window.addEventListener('resize', () => {
       requestAnimationFrame(positionAllTokens);
       setTimeout(positionAllTokens, 120);
@@ -1482,42 +3146,81 @@
       }
     });
 
-    // 로비 복귀 확인 모달
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && onlineCtx.roomCode) {
+        fetchLatestOnlineRoomRow();
+      }
+    });
+
+    // 인게임 나가기 모달
     el.backToLobbyBtn.addEventListener('click', () => {
+      if (isOnlineMode()) {
+        el.modalTitleConfirm.textContent = '온라인 방에서 나가실까요?';
+        el.modalDescConfirm.textContent = '방에서 나가 로비로 이동합니다. (방 코드를 알면 다시 복귀할 수 있습니다)';
+      } else {
+        el.modalTitleConfirm.textContent = '게임을 중단할까요?';
+        el.modalDescConfirm.textContent = '현재 진행 중인 로컬 내기 판이 초기화되고 로비로 돌아갑니다.';
+      }
       el.confirmModal.classList.remove('hidden');
     });
+
     el.cancelLeaveBtn.addEventListener('click', () => {
       el.confirmModal.classList.add('hidden');
     });
+
     el.confirmLeaveBtn.addEventListener('click', () => {
       stopGaugeLoop();
       stopConfetti();
+      if (isOnlineMode()) {
+        disconnectOnlineChannel();
+        clearActiveOnlineSession();
+        onlineCtx.roomCode = null;
+      }
       state = null;
       el.confirmModal.classList.add('hidden');
-      el.gameScreen.classList.remove('active');
-      el.lobbyScreen.classList.add('active');
+      el.receiptModal.classList.add('hidden');
+      showScreen('lobby');
     });
 
-    // 영수증 버튼들
-    el.restartSameBtn.addEventListener('click', () => {
-      startNewGame();
-    });
-
+    // 영수증 버튼
+    el.restartSameBtn.addEventListener('click', handleRestartFromReceipt);
     el.goLobbyFromReceiptBtn.addEventListener('click', () => {
       stopConfetti();
+      if (isOnlineMode()) {
+        disconnectOnlineChannel();
+        clearActiveOnlineSession();
+        onlineCtx.roomCode = null;
+      }
       state = null;
       el.receiptModal.classList.add('hidden');
-      el.gameScreen.classList.remove('active');
-      el.lobbyScreen.classList.add('active');
+      showScreen('lobby');
     });
   }
 
   // ================= 부트스트랩 =================
-  function init() {
+  async function init() {
     initDicePips();
     renderLobbyPlayerSetup();
-    bindLobbyEvents();
-    bindGameEvents();
+    renderOnlineProfilePickers();
+    initSupabaseClient();
+    refreshReconnectBanner();
+    bindEvents();
+
+    // URL 파라미터 (?room=5821) 지원
+    const params = new URLSearchParams(window.location.search);
+    const roomParam = params.get('room');
+    if (roomParam && /^[0-9]{4}$/.test(roomParam)) {
+      switchLobbyMode('online');
+      switchOnlineSubtab('join');
+      el.joinRoomCodeInput.value = roomParam;
+    }
+
+    // 새로고침 / 화면 재실행 시 최근 활성 온라인 방 자동 복귀 시도
+    const savedSession = getSavedOnlineSession();
+    if (savedSession && CFG.getEffectiveCredentials().isConfigured) {
+      switchLobbyMode('online');
+      await handleJoinOnlineRoom(savedSession.roomCode, true);
+    }
   }
 
   init();
