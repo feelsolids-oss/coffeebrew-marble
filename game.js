@@ -473,10 +473,14 @@
     let occupiedLines = 0;
     let completedLine = null;
     let bestLineInfo = { short: '1라인', owned: 0, total: 2 };
+    const occupiedLineIds = [];
 
     COLOR_LINES.forEach((line) => {
       const ownedInLine = line.tileIds.filter((id) => state.tiles[id].owner === playerIdx).length;
-      if (ownedInLine >= 1) occupiedLines += 1;
+      if (ownedInLine >= 1) {
+        occupiedLines += 1;
+        occupiedLineIds.push(line.id);
+      }
       if (ownedInLine === line.tileIds.length) {
         completedLine = line;
       }
@@ -489,6 +493,7 @@
       touristCount,
       touristTotal: TOURIST_TILE_IDS.length,
       occupiedLines,
+      occupiedLineIds,
       tripleTarget: 3,
       completedLine,
       bestLineInfo
@@ -1881,6 +1886,9 @@
           <span class="mono-chip ${lineImminent ? 'imminent' : ''}">
             🏁${mStats.bestLineInfo.short} ${mStats.bestLineInfo.owned}/${mStats.bestLineInfo.total}${lineImminent ? '⚠️' : ''}
           </span>
+          ${mStats.occupiedLineIds.length > 0
+            ? `<span class="mono-chip">📍점령 ${mStats.occupiedLineIds.join('·')}라인</span>`
+            : ''}
         </div>
       `;
 
@@ -3086,7 +3094,7 @@
 
     const resultObj = {
       reasonType: 'BANKRUPTCY',
-      reasonLabel: '💥 첫 파산 발생',
+      reasonLabel: '💥 파산 승 (첫 파산 발생)',
       winnerIdx: topWinner ? topWinner.idx : null,
       loserIdx: loser.idx,
       endedAtStr
@@ -3129,7 +3137,7 @@
     el.rollActionBtn.disabled = true;
     el.receiptDate.textContent = res.endedAtStr || nowDateString();
     el.receiptTurns.textContent = `총 ${state.turnCount} 턴`;
-    el.receiptEndReason.textContent = res.reasonLabel || '💥 첫 파산 발생';
+    el.receiptEndReason.textContent = res.reasonLabel || '💥 파산 승 (첫 파산 발생)';
     el.receiptBetItem.textContent = state.betTitle;
 
     el.receiptLoserAvatar.innerHTML = loser.svg;
