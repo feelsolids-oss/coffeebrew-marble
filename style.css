@@ -1630,39 +1630,7 @@ input {
 }
 
 /* 태블릿 가로 화면(Landscape) 적응형 최적화 */
-@media (min-aspect-ratio: 12/10) and (max-height: 780px) {
-  .game-viewport {
-    max-width: 1120px;
-    grid-template-columns: minmax(0, 1fr) clamp(240px, 28vw, 310px);
-    grid-template-rows: 46px minmax(0, 1fr);
-  }
 
-  .compact-top-bar {
-    grid-column: 1 / -1;
-  }
-
-  .center-board-area {
-    grid-column: 1 / 2;
-    grid-row: 2 / 3;
-  }
-
-  .bottom-dock {
-    grid-column: 2 / 3;
-    grid-row: 2 / 3;
-    justify-content: space-between;
-    padding: 12px;
-  }
-
-  .player-mini-strip {
-    grid-template-columns: 1fr;
-    gap: 7px;
-  }
-
-  .dock-dice-controls {
-    grid-template-columns: 1fr;
-    gap: 10px;
-  }
-}
 
 /* ================= 2-2. 칸 상세 정보 바텀시트 (Bottom Sheet) ================= */
 .sheet-backdrop {
@@ -3658,44 +3626,162 @@ body {
 }
 
 /* 가로 화면(태블릿·데스크톱·폰 가로): 보드 좌측 / 패널 우측 */
-@media (min-aspect-ratio: 12/10) {
-  .game-viewport {
-    max-width: 1180px;
-    grid-template-columns: minmax(0, 1fr) clamp(250px, 30vw, 340px);
-    grid-template-rows: 46px minmax(0, 1fr);
-  }
 
-  .compact-top-bar { grid-column: 1 / -1; }
-  .center-board-area { grid-column: 1 / 2; grid-row: 2 / 3; }
-
-  .bottom-dock {
-    grid-column: 2 / 3;
-    grid-row: 2 / 3;
-    max-height: none;
-    justify-content: space-between;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .player-mini-strip { grid-template-columns: 1fr 1fr; gap: 6px; }
-  .dock-dice-controls { grid-template-columns: 1fr; gap: 8px; }
-}
 
 /* 낮은 가로 화면(폰 가로 등) 초압축 */
-@media (min-aspect-ratio: 12/10) and (max-height: 520px) {
-  .game-viewport { gap: 4px; padding-top: 2px; padding-bottom: 4px; }
-  .compact-top-bar { height: 40px; }
-  .game-viewport { grid-template-rows: 40px minmax(0, 1fr); }
-  .bottom-dock { padding: 6px; gap: 5px; }
-  .player-hud-card { padding: 3px 4px 4px; }
-  .mini-avatar-wrap { width: 22px; height: 22px; }
-  .mini-cash .cash-amt { font-size: 0.98rem; }
-  .gauge-track { height: 24px; }
-  .roll-btn { min-height: 40px; font-size: 0.98rem; padding: 4px 8px; }
-  .mini-status { display: none; }
+
+
+
+
+
+/* =====================================================================
+   📱 세로 고정 레이아웃 (적응형 가로 모드 제거 · 오른쪽 잘림 방지)
+   ===================================================================== */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 
-@media (min-aspect-ratio: 12/10) and (max-height: 420px) {
-  .player-hud-card.active-turn .mini-status { display: flex; }
-  .gauge-zone { font-size: 0.56rem; }
+.screen,
+.game-screen {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
+
+.game-viewport {
+  width: 100%;
+  max-width: 520px;          /* 가로가 넓은 화면에서도 폰 폭으로 가운데 정렬 */
+  margin: 0 auto;
+  grid-template-columns: minmax(0, 1fr);   /* 내용 때문에 열이 넓어져 오른쪽이 잘리는 문제 방지 */
+  grid-template-rows: 46px minmax(0, 1fr) auto;
+  padding-left: max(6px, env(safe-area-inset-left, 0px));
+  padding-right: max(6px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+}
+
+.game-viewport > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.compact-top-bar {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 8px;
+  gap: 4px;
+}
+
+.top-left-cluster,
+.top-right-cluster {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.top-left-cluster {
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+
+.top-right-cluster {
+  flex: 0 0 auto;
+}
+
+.top-pill {
+  flex-shrink: 0;
+  padding: 3px 7px;
+}
+
+.bet-mini-pill {
+  display: none;
+}
+
+.center-board-area {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.bottom-dock,
+.player-mini-strip,
+.dock-dice-controls {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bottom-dock {
+  overflow: hidden;
+  max-height: none;
+}
+
+/* 플레이어 카드: 4인도 한 줄에 균등 분할, 내용이 넘치지 않게 */
+.player-mini-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+.player-hud-card,
+.mini-cash {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mini-cash {
+  overflow: visible;
+  padding: 2px 3px 3px;
+}
+
+.mini-cash .cash-amt {
+  font-size: clamp(0.95rem, 4.6vw, 1.3rem);
+}
+
+.mini-cash .cash-unit {
+  font-size: 0.5rem;
+}
+
+.mini-name {
+  max-width: 100%;
+}
+
+.cash-delta {
+  right: 0;
+}
+
+/* 주사위 조작: 항상 세로로 쌓기 */
+.dock-dice-controls {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.gauge-track {
+  width: 100%;
+  height: 28px;
+}
+
+.roll-btn {
+  width: 100%;
+  white-space: nowrap;
+}
+
+/* 짧은 세로 화면 압축 */
+@media (max-height: 760px) {
+  .game-viewport { gap: 3px; }
+  .bottom-dock { padding: 5px 8px; gap: 5px; }
+  .player-hud-card { padding: 3px 4px 4px; row-gap: 2px; }
+  .mini-avatar-wrap { width: 24px; height: 24px; }
+  .gauge-track { height: 24px; }
+  .roll-btn { min-height: 42px; padding: 6px 10px; }
+}
+
+/* 아주 좁은 화면 */
+@media (max-width: 360px) {
+  .mode-mini-pill { display: none; }
+  .mini-name { font-size: 0.6rem; }
+}
+
+.modal-card, .lobby-card, .bottom-sheet { max-width: calc(100vw - 12px); }
+.lobby-screen { overflow-x: hidden; }
+
