@@ -451,6 +451,7 @@
         <div class="receipt-body">
           <div class="receipt-store">COFFEE BREW</div>
           <div class="receipt-store-sub">진안 고원 감성 로스터리 · 테이블 보드게임</div>
+          <div class="receipt-store-sub" style="font-weight:800;letter-spacing:1px;">COFFEE BREW BET RECEIPT</div>
           <div class="receipt-title-box">💸 커피브루마블 결제 당첨 영수증</div>
 
           <div class="receipt-meta-row">
@@ -483,6 +484,25 @@
 
           <div class="receipt-divider">--------------------------------</div>
 
+          <div class="receipt-meta-row">
+            <span>🏆 최종 승자</span>
+            <strong id="receiptWinnerName">-</strong>
+          </div>
+          <div class="receipt-meta-row">
+            <span>⏱️ 플레이 시간</span>
+            <span id="receiptPlaytime">-</span>
+          </div>
+          <div class="receipt-meta-row">
+            <span>💸 최고 통행료</span>
+            <span id="receiptMaxToll">-</span>
+          </div>
+          <div class="receipt-meta-row">
+            <span>🏘️ 보유 지역/랜드마크</span>
+            <span id="receiptHoldings">-</span>
+          </div>
+
+          <div class="receipt-divider">--------------------------------</div>
+
           <div class="receipt-standings-title">[최종 플레이어 자산 내역]</div>
           <div id="receiptStandings" class="receipt-standings"></div>
 
@@ -504,6 +524,7 @@
           <div class="receipt-actions">
             <button id="restartSameBtn" type="button" class="receipt-btn primary jelly-btn">🔄 다시 한 판 하기</button>
             <button id="goLobbyFromReceiptBtn" type="button" class="receipt-btn secondary">🏠 로비로</button>
+            <button id="receiptShareBtn" type="button" class="receipt-btn secondary">📋 결과 복사/공유</button>
           </div>
         </div>
 

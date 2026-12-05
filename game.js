@@ -264,8 +264,72 @@
       icon: '🍻',
       title: '상생 회식비!',
       desc: '현재 총자산 1등 플레이어가 나머지 플레이어들에게 각 15만 원씩 회식비를 분배합니다!'
+    },
+    {
+      id: 'jump',
+      icon: '🚀',
+      title: '원하는 곳으로 점프!',
+      desc: '빈 땅 또는 내 땅 1곳을 골라 즉시 이동합니다! (출발지를 지나면 월급 +30만)'
+    },
+    {
+      id: 'festival_time',
+      icon: '🎊',
+      title: '페스티벌 타임!',
+      desc: '지금부터 한 바퀴(전원 1턴씩) 동안 모든 통행료가 1.5배로 적용됩니다!'
+    },
+    {
+      id: 'emergency_fund',
+      icon: '🚑',
+      title: '긴급 자금 지원!',
+      desc: '총자산 최하위 플레이어에게 구제 자금 +40만 원! (본인이 최하위가 아니면 +15만 원)'
+    },
+    {
+      id: 'maintenance',
+      icon: '🧾',
+      title: '세금·정비 비용!',
+      desc: '보유 건물 수에 비례한 정비비(건물 1개당 2만 원, 최소 5만 원)를 은행에 냅니다.'
     }
   ];
+
+  // 덱 소진 시 자동 셔플되는 찬스 덱 (카드 순서는 기기별 로컬 보관, 효과 결과만 서버 동기화)
+  let chanceDeck = [];
+  let lastReceiptText = '';
+  async function shareReceiptResult() {
+    const text = lastReceiptText || '커피브루마블 결과';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: '커피브루 내기 영수증', text });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('📋 결과가 복사되었습니다!');
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_e) { ok = false; }
+      document.body.removeChild(ta);
+      showToast(ok ? '📋 결과가 복사되었습니다!' : '⚠️ 복사에 실패했습니다.');
+    }
+  }
+  function drawChanceCard() {
+    if (!Array.isArray(chanceDeck) || chanceDeck.length === 0) {
+      chanceDeck = CHANCE_CARDS.slice();
+      for (let i = chanceDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [chanceDeck[i], chanceDeck[j]] = [chanceDeck[j], chanceDeck[i]];
+      }
+    }
+    return chanceDeck.pop();
+  }
 
   const DIE_PIPS = {
     1: [4],
@@ -331,17 +395,28 @@
         playTone(659.25, 0.12, 'triangle', 0.08, 0.07);
         break;
       case 'landmark':
-        playTone(523.25, 0.09, 'triangle', 0.09);
-        playTone(659.25, 0.09, 'triangle', 0.09, 0.08);
-        playTone(783.99, 0.16, 'triangle', 0.1, 0.16);
+        // 밝은 팡파르 코드 (C-E-G 동시 + 상승 하이 C)
+        [523.25, 659.25, 783.99].forEach((f) => playTone(f, 0.42, 'triangle', 0.07));
+        playTone(1046.5, 0.3, 'triangle', 0.08, 0.2);
+        playTone(1318.5, 0.34, 'triangle', 0.07, 0.3);
         break;
       case 'pay':
         playTone(300, 0.12, 'sawtooth', 0.06);
         playTone(210, 0.16, 'sawtooth', 0.06, 0.09);
         break;
+      case 'bankrupt':
+        playTone(196, 0.28, 'sawtooth', 0.08);
+        playTone(147, 0.32, 'sawtooth', 0.08, 0.2);
+        playTone(98, 0.5, 'sawtooth', 0.09, 0.42);
+        break;
+      case 'roll':
+        for (let i = 0; i < 6; i++) {
+          playTone(260 + (i % 3) * 90, 0.04, 'square', 0.035, i * 0.055);
+        }
+        break;
       case 'chance':
-        playTone(660, 0.08, 'sine', 0.07);
-        playTone(880, 0.14, 'sine', 0.07, 0.08);
+        // 반짝이는 스윕
+        [660, 784, 988, 1175, 1568].forEach((f, i) => playTone(f, 0.1, 'sine', 0.06, i * 0.05));
         break;
       case 'win':
         [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
@@ -564,6 +639,11 @@
     receiptGuestHint: document.getElementById('receiptGuestHint'),
     restartSameBtn: document.getElementById('restartSameBtn'),
     goLobbyFromReceiptBtn: document.getElementById('goLobbyFromReceiptBtn'),
+    receiptShareBtn: document.getElementById('receiptShareBtn'),
+    receiptWinnerName: document.getElementById('receiptWinnerName'),
+    receiptPlaytime: document.getElementById('receiptPlaytime'),
+    receiptMaxToll: document.getElementById('receiptMaxToll'),
+    receiptHoldings: document.getElementById('receiptHoldings'),
 
     confirmModal: document.getElementById('confirmModal'),
     modalTitleConfirm: document.getElementById('modalTitleConfirm'),
@@ -681,12 +761,19 @@
     return (BUILD_STAGES[lv] && BUILD_STAGES[lv].short) || '부지 보유';
   }
 
+  // 페스티벌 타임(찬스카드): 남은 턴 동안 전체 통행료 배율 (null/undefined 안전)
+  function getFestivalTimeMult() {
+    const ft = state && state.festivalTime;
+    if (ft && Number(ft.turnsLeft) > 0 && Number(ft.mult) > 1) return Number(ft.mult);
+    return 1;
+  }
+
   // 통행료 계산: 땅만 보유(1배) / 1단계(2배) / 2단계(4배) / 3단계(7배) / 4단계 랜드마크(12배) + 축제(x2)
   function calculateToll(tile, previewLevel = null) {
     if (!tile || tile.type !== 'land') return 0;
     if (previewLevel === null && (!state || tile.owner === null)) return 0;
 
-    const festMult = tile.isFestival ? 2 : 1;
+    const festMult = (tile.isFestival ? 2 : 1) * getFestivalTimeMult();
     if (tile.isTourist) {
       const base = tile.isLandmark ? Math.round(tile.price * 2.5) : tile.price;
       return Math.max(1, Math.round(base * festMult));
@@ -1225,6 +1312,8 @@
         popups: [],
         ticker: '💡 칸을 터치하면 통행료와 상세 정보를 볼 수 있어요!'
       },
+      festivalTime: { mult: 1, turnsLeft: 0 },
+      stats: { startedAt: Date.now(), maxToll: null },
       result: null
     };
   }
@@ -1778,6 +1867,14 @@
       pendingData: gs.pendingData || null,
       dice: gs.dice || { d1: 1, d2: 6, sum: 7, isDouble: false, rollSeq: 0 },
       fx: gs.fx || { seq: 0, actorClientId: '', move: null, shake: false, popups: [], ticker: '' },
+      festivalTime: {
+        mult: Number(gs.festivalTime && gs.festivalTime.mult) || 1,
+        turnsLeft: Number(gs.festivalTime && gs.festivalTime.turnsLeft) || 0
+      },
+      stats: {
+        startedAt: Number(gs.stats && gs.stats.startedAt) || Date.now(),
+        maxToll: (gs.stats && gs.stats.maxToll) || null
+      },
       result: gs.result || null
     };
   }
@@ -1812,6 +1909,8 @@
       pendingData: state.pendingData,
       dice: state.dice,
       fx: state.fx,
+      festivalTime: state.festivalTime || { mult: 1, turnsLeft: 0 },
+      stats: state.stats || { startedAt: Date.now(), maxToll: null },
       result: state.result
     };
   }
@@ -2029,6 +2128,7 @@
         READY_ROLL: `${currentP.name}님이 주사위 게이지를 조준 중입니다...`,
         SELECT_FESTIVAL: `🎉 ${currentP.name}님이 축제 땅을 고르는 중입니다...`,
         SELECT_CITY_SWAP: `🔄 ${currentP.name}님이 교환할 땅을 고르는 중입니다...`,
+        SELECT_JUMP: `🚀 ${currentP.name}님이 점프할 땅을 고르는 중입니다...`,
         SELECT_FORCED_SALE: `🏦 ${currentP.name}님이 매각할 땅을 고르는 중입니다...`,
         DECIDE_BUY: `🏗️ ${currentP.name}님이 토지 및 건물 건설을 선택 중입니다...`,
         DECIDE_UPGRADE: `🏗️ ${currentP.name}님이 추가 건설·랜드마크를 선택 중입니다...`,
@@ -2187,8 +2287,11 @@
       isExtraDoubleTurn: false,
       dice: { d1: 1, d2: 6, sum: 7, isDouble: false, rollSeq: 0 },
       fx: {},
+      festivalTime: { mult: 1, turnsLeft: 0 },
+      stats: { startedAt: Date.now(), maxToll: null },
       result: null
     };
+    chanceDeck = [];
 
     showScreen('game');
     setupGameTopHeader();
@@ -2537,7 +2640,7 @@
     stopGaugeLoop();
     el.rollActionBtn.disabled = true;
     el.rollActionBtn.classList.remove('pulse-ready');
-    playSfx('tap');
+    playSfx('roll');
 
     try {
       const player = state.players[state.currentIdx];
@@ -3338,9 +3441,13 @@
       const actualTransfer = Math.max(0, Math.min(player.cash, toll));
       player.cash -= toll;
       owner.cash += actualTransfer;
+      if (!state.stats) state.stats = { startedAt: Date.now(), maxToll: null };
+      if (!state.stats.maxToll || toll > Number(state.stats.maxToll.amount || 0)) {
+        state.stats.maxToll = { amount: toll, payerIdx: player.idx, ownerIdx: owner.idx, tileName: tile.shortName || tile.name };
+      }
 
-      playSfx('pay');
-      triggerScreenShake();
+      playSfx(player.cash < 0 ? 'bankrupt' : 'pay');
+      if (toll >= 25 || player.cash < 0) triggerScreenShake();
       renderPlayerHuds();
 
       const msg = `💥 ${player.name}님이 ${owner.name}님에게 [${tile.shortName}] 통행료 ${toll}만 원 지불!`;
@@ -3386,9 +3493,12 @@
     );
 
     if (myNormalLands.length === 0 || oppNormalLands.length === 0) {
-      const msg = '🔄 맞교환할 일반 땅이 부족해 도시 체인지를 넘어갑니다.';
+      player.cash += 20;
+      playSfx('buy');
+      renderPlayerHuds();
+      const msg = '🔄 맞교환할 일반 땅이 부족해 보너스 +20만 원을 대신 받습니다!';
       setTicker(msg);
-      spawnFloatingText(getTileEl(player.pos), '교환 대상 없음', 'special');
+      spawnFloatingText(getPlayerCardEl(player.idx), '+20만', 'plus');
       if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
       await sleep(550);
       return;
@@ -3498,7 +3608,7 @@
   async function handleChanceCard(player, isDouble) {
     state.phase = 'MODAL';
     state.turnStage = 'CHANCE_REVEAL';
-    const card = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+    const card = drawChanceCard();
     playSfx('chance');
 
     if (isOnlineMode()) {
@@ -3676,6 +3786,108 @@
         }
         break;
       }
+
+      case 'jump': {
+        const targets = state.tiles.filter(
+          (t) => t.type === 'land' && t.id !== player.pos && (t.owner === null || t.owner === player.idx)
+        );
+        if (targets.length === 0) {
+          const msg = '🚀 이동할 수 있는 빈 땅/내 땅이 없어 점프를 넘어갑니다.';
+          setTicker(msg);
+          if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
+          await sleep(500);
+          break;
+        }
+        state.turnStage = 'SELECT_JUMP';
+        state.pendingData = { isDouble };
+        if (isOnlineMode()) {
+          await pushOnlineGameState({ ticker: `🚀 ${player.name}님이 점프할 땅을 고르는 중입니다!` });
+        }
+        const pickedId = await promptBoardTileSelection(
+          targets.map((t) => t.id),
+          '🚀 이동할 [빈 땅 또는 내 땅]을 터치하세요!'
+        );
+        if (!state || state.phase === 'GAME_OVER') return;
+        const fromPos = player.pos;
+        const stepsToTarget = (pickedId - fromPos + 16) % 16 || 16;
+        const msg = `🚀 ${player.name}님이 [${state.tiles[pickedId].name}](으)로 점프!`;
+        setTicker(msg);
+        state.pendingData = null;
+        await movePlayerSteps(player, stepsToTarget);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            move: { playerIdx: player.idx, fromPos, steps: stepsToTarget },
+            ticker: msg
+          });
+        }
+        if (!state || state.phase === 'GAME_OVER') return;
+        await handleTileArrival(player, player.pos, isDouble);
+        break;
+      }
+
+      case 'festival_time': {
+        state.festivalTime = { mult: 1.5, turnsLeft: state.players.length };
+        playSfx('landmark');
+        updateBoardTilesUI();
+        const msg = `🎊 페스티벌 타임! 한 바퀴 동안 모든 통행료 1.5배!`;
+        spawnFloatingText(getTileEl(player.pos), '🎊 통행료 x1.5', 'special');
+        setTicker(msg);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'tile', targetId: player.pos, text: '🎊 통행료 x1.5', variant: 'special' }],
+            ticker: msg
+          });
+        }
+        await sleep(520);
+        break;
+      }
+
+      case 'emergency_fund': {
+        const ranked = state.players
+          .map((p) => ({ p, assets: calculateTotalAssets(p.idx) }))
+          .sort((a, b) => (a.assets - b.assets) || (a.p.cash - b.p.cash));
+        const lowest = ranked[0].p;
+        const target = lowest.idx === player.idx ? player : player;
+        const amount = lowest.idx === player.idx ? 40 : 15;
+        target.cash += amount;
+        playSfx('buy');
+        renderPlayerHuds();
+        const msg = lowest.idx === player.idx
+          ? `🚑 긴급 자금 지원! 최하위 ${player.name}님 +40만 원!`
+          : `🚑 긴급 자금 지원! ${player.name}님 +15만 원!`;
+        spawnFloatingText(getPlayerCardEl(target.idx), `+${amount}만`, 'plus');
+        setTicker(msg);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'player', targetId: target.idx, text: `+${amount}만`, variant: 'plus' }],
+            ticker: msg
+          });
+        }
+        await sleep(480);
+        break;
+      }
+
+      case 'maintenance': {
+        const buildingCount = state.tiles
+          .filter((t) => t.type === 'land' && t.owner === player.idx)
+          .reduce((acc, t) => acc + (t.isTourist ? (t.isLandmark ? 1 : 0) : Number(t.buildLevel || 0)), 0);
+        const fee = Math.max(5, buildingCount * 2);
+        player.cash -= fee;
+        playSfx(player.cash < 0 ? 'bankrupt' : 'pay');
+        renderPlayerHuds();
+        const msg = `🧾 정비비 청구! ${player.name}님 건물 ${buildingCount}개 → -${fee}만 원`;
+        spawnFloatingText(getPlayerCardEl(player.idx), `-${fee}만`, 'minus');
+        setTicker(msg);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [{ targetType: 'player', targetId: player.idx, text: `-${fee}만`, variant: 'minus' }],
+            ticker: msg
+          });
+        }
+        await sleep(520);
+        await checkAndHandleBankruptcy({});
+        break;
+      }
     }
   }
 
@@ -3773,6 +3985,13 @@
     if (!state || state.phase === 'GAME_OVER') return;
     state.consecutiveDoubles = 0;
     state.isExtraDoubleTurn = false;
+    if (state.festivalTime && state.festivalTime.turnsLeft > 0) {
+      state.festivalTime.turnsLeft -= 1;
+      if (state.festivalTime.turnsLeft <= 0) {
+        state.festivalTime = { mult: 1, turnsLeft: 0 };
+        setTicker('🎊 페스티벌 타임이 끝났습니다. 통행료가 원래대로 돌아옵니다.');
+      }
+    }
     state.currentIdx = (state.currentIdx + 1) % state.players.length;
     if (state.currentIdx === 0) {
       state.turnCount += 1;
@@ -3875,7 +4094,8 @@
       reasonLabel: '💥 파산 승 (첫 파산 발생)',
       winnerIdx: topWinner ? topWinner.idx : null,
       loserIdx: loser.idx,
-      endedAtStr
+      endedAtStr,
+      endedAtMs: Date.now()
     };
 
     state.phase = 'GAME_OVER';
@@ -3883,7 +4103,8 @@
     state.pendingData = null;
     state.result = resultObj;
     stopGaugeLoop();
-    playSfx('win');
+    playSfx('bankrupt');
+    setTimeout(() => playSfx('win'), 900);
 
     const endMsg = `🎉 게임 종료! 첫 파산자 [${loser.name}]님 내기 당첨!`;
     setTicker(endMsg);
@@ -3927,6 +4148,38 @@
     el.receiptLoserAvatar.innerHTML = loser.svg;
     el.receiptLoserName.textContent = `${loser.tag} ${loser.name}`;
     el.receiptPayerShort.textContent = `${loser.tag} ${loser.name}`;
+
+    // 주요 기록 요약 (null/undefined 안전)
+    const st = state.stats || {};
+    const endMs = Number(res.endedAtMs) || Date.now();
+    const playSec = Math.max(0, Math.round((endMs - (Number(st.startedAt) || endMs)) / 1000));
+    const playText = `${Math.floor(playSec / 60)}분 ${String(playSec % 60).padStart(2, '0')}초`;
+    const mt = st.maxToll;
+    const maxTollText = mt && Number(mt.amount) > 0
+      ? `${mt.amount}만 원 (${(state.players[mt.payerIdx] || {}).name || '?'} → ${(state.players[mt.ownerIdx] || {}).name || '?'}, ${mt.tileName || ''})`
+      : '기록 없음';
+    const holdingLines = state.players.map((p) => {
+      const owned = state.tiles.filter((t) => t.type === 'land' && t.owner === p.idx);
+      const lm = owned.filter((t) => t.isLandmark || t.buildLevel === 4).length;
+      return `${p.name} ${owned.length}곳/👑${lm}`;
+    });
+    el.receiptWinnerName.textContent = winner ? `${winner.tag} ${winner.name}` : '-';
+    el.receiptPlaytime.textContent = playText;
+    el.receiptMaxToll.textContent = maxTollText;
+    el.receiptHoldings.textContent = holdingLines.join(' · ');
+
+    lastReceiptText = [
+      '☕ COFFEE BREW BET RECEIPT',
+      `일시: ${res.endedAtStr || nowDateString()}`,
+      `내기: ${state.betTitle}`,
+      `종료: ${res.reasonLabel || '파산'}`,
+      `🏆 승자: ${winner ? winner.name : '-'}`,
+      `💸 오늘의 물주: ${loser.name}`,
+      `총 ${state.turnCount}턴 · ${playText}`,
+      `최고 통행료: ${maxTollText}`,
+      `보유: ${holdingLines.join(' / ')}`,
+      '맛있게 잘 먹겠습니다! 커피브루마블 https://feelsolids-oss.github.io/coffeebrew-marble/'
+    ].join('\n');
 
     if (isMonopolyWin && winner) {
       el.receiptLoserLabel.textContent = '독점 패배 · 최저 자산 꼴찌 (오늘의 물주)';
@@ -4313,6 +4566,7 @@
     });
 
     el.restartSameBtn.addEventListener('click', handleRestartFromReceipt);
+    el.receiptShareBtn.addEventListener('click', () => { playSfx('tap'); shareReceiptResult(); });
     el.goLobbyFromReceiptBtn.addEventListener('click', returnToLobbyFromReceipt);
 
     ['pointerdown', 'keydown'].forEach((evtName) => {

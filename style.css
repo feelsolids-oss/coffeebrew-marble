@@ -2291,7 +2291,12 @@ input {
 
 .receipt-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.receipt-actions #receiptShareBtn {
+  flex-basis: 100%;
 }
 
 .receipt-btn {
