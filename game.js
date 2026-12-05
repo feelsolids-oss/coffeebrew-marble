@@ -111,13 +111,15 @@
   ];
 
   const TOURIST_TILE_IDS = [5, 10, 15];
+  const SHUTTLE_TILE_ID = 3;
+  const ISLAND_BAIL = 20; // 폭설 고립 보석금 (만 원)
 
   // 16칸 시계방향 보드판: 코너 4곳(0, 4, 8, 12) + 컬러라인 일반 땅 8곳 + 관광지(인수불가) 3곳 + 찬스 보너스칸(3)
   const BOARD_TEMPLATE = [
     { id: 0,  row: 5, col: 1, type: 'start',    emoji: '🏁', name: '출발',           sub: '월급 +30만', corner: true },
     { id: 1,  row: 4, col: 1, type: 'land',     emoji: '🍎', name: '진안 사과밭',     price: 10, line: 1, isTourist: false },
     { id: 2,  row: 3, col: 1, type: 'land',     emoji: '🍉', name: '진안 수박밭',     price: 12, line: 1, isTourist: false },
-    { id: 3,  row: 2, col: 1, type: 'chance',   emoji: '🎁', name: '복불복 찬스',     sub: '찬스카드 8종' },
+    { id: 3,  row: 2, col: 1, type: 'shuttle',  emoji: '🚚', name: '커피부릉 셔틀',   sub: '원하는 칸 이동' },
     { id: 4,  row: 1, col: 1, type: 'island',   emoji: '⛄', name: '폭설 고립',       sub: '무인도·1턴휴식', corner: true },
     { id: 5,  row: 1, col: 2, type: 'land',     emoji: '🌊', name: '용담댐',         price: 16, line: null, isTourist: true },
     { id: 6,  row: 1, col: 3, type: 'land',     emoji: '🏞️', name: '운일암반일암',   price: 18, line: 2, isTourist: false },
@@ -137,8 +139,8 @@
     {
       id: 'bonus',
       icon: '💰',
-      title: '보너스 지원금!',
-      desc: '진안군 여행 보너스 당첨! 즉시 +30만 원을 수령합니다.'
+      title: '진안군 지원금!',
+      desc: '진안군 여행 지원금 당첨! 즉시 +30만 원을 수령합니다.'
     },
     {
       id: 'free_pass',
@@ -174,13 +176,13 @@
       id: 'go_island',
       icon: '⛄',
       title: '폭설 고립 이동!',
-      desc: '갑작스러운 폭설 주의보! 폭설 고립(4번) 칸으로 즉시 이동합니다.'
+      desc: '갑작스러운 폭설 주의보! 폭설 고립(4번) 칸으로 즉시 이동합니다. (다음 턴에 보석금 20만 탈출 또는 더블 도전)'
     },
     {
       id: 'fair_dinner',
       icon: '🍻',
-      title: '공평한 회식비!',
-      desc: '현재 총자산 1위 플레이어가 회식비(최대 20만 원)를 쾌척해 나머지 참가자들에게 공평히 나눕니다!'
+      title: '상생 회식비!',
+      desc: '현재 총자산 1등 플레이어가 나머지 플레이어들에게 각 15만 원씩 회식비를 나눠 줍니다! (1등 현금이 부족하면 가진 만큼만)'
     }
   ];
 
@@ -1617,7 +1619,9 @@
         SELECT_FORCED_SALE: `🏦 ${currentP.name}님이 매각할 땅을 고르는 중입니다...`,
         DECIDE_BUY: `🏠 ${currentP.name}님이 토지 구매 여부를 선택 중입니다...`,
         DECIDE_TAKEOVER: `⚔️ ${currentP.name}님이 일반 땅 인수 여부를 선택 중입니다...`,
-        CHANCE_REVEAL: `🗝️ ${currentP.name}님이 복불복 찬스카드를 확인 중입니다...`
+        CHANCE_REVEAL: `🗝️ ${currentP.name}님이 복불복 찬스카드를 확인 중입니다...`,
+        SELECT_SHUTTLE: `🚚 ${currentP.name}님이 커피부릉 셔틀로 이동할 칸을 고르는 중입니다...`,
+        DECIDE_ISLAND: `⛄ ${currentP.name}님이 폭설 고립 탈출 방법(보석금 / 더블)을 고르는 중입니다...`
       };
       el.turnSubtext.textContent = stageDescriptions[state.turnStage] || `${currentP.name}님이 턴을 진행 중입니다...`;
       return;
@@ -1644,6 +1648,12 @@
       if (state.turnStage === 'SELECT_FESTIVAL') {
         await executeFestivalChoice(player);
         await finishTurnAfterArrival(player, wasDouble, false);
+        return;
+      }
+      if (state.turnStage === 'SELECT_SHUTTLE') {
+        await executeShuttleMove(player, wasDouble);
+        if (!state || state.phase === 'GAME_OVER') return;
+        await finishTurnAfterArrival(player, wasDouble, player.pos === 4);
         return;
       }
       if (state.turnStage === 'SELECT_FORCED_SALE') {
@@ -1768,6 +1778,7 @@
       const extraClasses = [];
       if (tile.corner) extraClasses.push('corner-tile');
       if (tile.type === 'chance') extraClasses.push('chance-tile');
+      if (tile.type === 'shuttle') extraClasses.push('special-tile');
       if (tile.isTourist) extraClasses.push('tourist-tile');
       if (tile.line) extraClasses.push(`line-${tile.line}`);
 
@@ -1787,7 +1798,7 @@
             <span class="tile-building"></span>
           </div>
           ${lineBadgeHtml}
-          <span class="tile-Festival-tag hidden">🎉x2</span>
+          <span class="tile-Festival-tag hidden">🎉FESTIVAL</span>
           <div class="tile-icon-wrap">
             <span class="tile-emoji">${tile.emoji}</span>
           </div>
@@ -1867,7 +1878,7 @@
 
       const statusBadges = [];
       if (isMe) statusBadges.push('<span class="me-pill">나</span>');
-      if (p.shields > 0) statusBadges.push(`<span class="status-pill shield">🎫 무료통행 x${p.shields}</span>`);
+      if (p.shields > 0) statusBadges.push(`<span class="status-pill shield">🛡️ 무료통행권 x${p.shields}</span>`);
       if (p.islandTurns > 0) statusBadges.push('<span class="status-pill island">⛄ 고립중</span>');
 
       // 독점 진행도 배지 3종
@@ -2022,6 +2033,57 @@
     if (isOnlineMode() && !isMyTurn()) {
       syncOnlineTurnView(false);
       return;
+    }
+
+    // 폭설 고립 상태로 턴 시작: [보석금 20만 내고 바로 출발] 또는 [더블 노리기(실패 시 1턴 휴식)] 선택
+    if (player.islandTurns > 0) {
+      onlineCtx.isBusyActing = true;
+      try {
+        state.turnStage = 'DECIDE_ISLAND';
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            ticker: `⛄ ${player.name}님이 폭설 고립 탈출 방법을 고르는 중입니다...`
+          });
+        }
+
+        const canPayBail = player.cash >= ISLAND_BAIL;
+        const payBail = await showDecisionModal({
+          badge: '폭설 고립 탈출',
+          emoji: '⛄',
+          title: '어떻게 탈출할까요?',
+          desc: canPayBail
+            ? `보석금 ${ISLAND_BAIL}만 원을 내고 바로 주사위를 굴리거나, 더블을 노려 무료 탈출을 시도하세요. (더블 실패 시 이번 턴은 휴식)`
+            : `보석금(${ISLAND_BAIL}만 원)이 부족합니다. 더블을 노려 탈출을 시도하세요. (실패 시 이번 턴은 휴식)`,
+          rows: [
+            ['보석금', `${ISLAND_BAIL}만 원`],
+            ['내 보유 현금', `${player.cash}만 원`]
+          ],
+          primaryText: canPayBail ? `💸 보석금 내고 출발` : '보석금 부족',
+          primaryDisabled: !canPayBail,
+          secondaryText: '🎲 더블 노리기'
+        });
+
+        if (!state || state.phase === 'GAME_OVER') return;
+
+        if (payBail && canPayBail) {
+          player.cash -= ISLAND_BAIL;
+          player.islandTurns = 0;
+          renderPlayerHuds();
+          const bailMsg = `💸 ${player.name}님이 보석금 ${ISLAND_BAIL}만 원을 내고 폭설 고립에서 탈출했습니다!`;
+          const popups = [
+            { targetType: 'tile', targetId: 4, text: '💸 보석금 탈출!', variant: 'special' },
+            { targetType: 'player', targetId: player.idx, text: `-${ISLAND_BAIL}만`, variant: 'minus' }
+          ];
+          spawnFloatingText(getTileEl(4), '💸 보석금 탈출!', 'special');
+          spawnFloatingText(getPlayerCardEl(player.idx), `-${ISLAND_BAIL}만`, 'minus');
+          setTicker(bailMsg);
+          if (isOnlineMode()) {
+            await pushOnlineGameState({ popups, ticker: bailMsg });
+          }
+        }
+      } finally {
+        onlineCtx.isBusyActing = false;
+      }
     }
 
     el.gaugeTrack.classList.remove('gauge-locked');
@@ -2302,6 +2364,45 @@
     await sleep(480);
   }
 
+  // 커피부릉 셔틀: 도착 즉시 원하는 칸을 골라 시계방향으로 이동 (출발지를 지나면 월급 +30만) 후 그 칸 효과 발동
+  async function executeShuttleMove(player, isDouble) {
+    state.turnStage = 'SELECT_SHUTTLE';
+    state.pendingData = { isDouble };
+
+    const boardMsg = `🚚 ${player.name}님이 커피부릉 셔틀에 탑승! 이동할 칸을 고르는 중...`;
+    spawnFloatingText(getTileEl(SHUTTLE_TILE_ID), '🚚 셔틀 탑승!', 'plus');
+    setTicker(boardMsg);
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        popups: [{ targetType: 'tile', targetId: SHUTTLE_TILE_ID, text: '🚚 셔틀 탑승!', variant: 'plus' }],
+        ticker: boardMsg
+      });
+    }
+
+    const targetId = await promptBoardTileSelection(
+      state.tiles.filter((t) => t.id !== SHUTTLE_TILE_ID).map((t) => t.id),
+      '🚚 커피부릉 셔틀! 바로 이동할 칸을 터치하세요! (출발지를 지나면 월급 +30만)'
+    );
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    const fromPos = player.pos;
+    const steps = (targetId - fromPos + 16) % 16;
+    await movePlayerSteps(player, steps);
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    state.pendingData = null;
+    const arriveMsg = `🚚 ${player.name}님이 셔틀을 타고 [${state.tiles[player.pos].name}](으)로 이동했습니다!`;
+    setTicker(arriveMsg);
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        move: { playerIdx: player.idx, fromPos, steps },
+        ticker: arriveMsg
+      });
+    }
+
+    await handleTileArrival(player, player.pos, isDouble);
+  }
+
   async function handleTileArrival(player, tileId, isDouble) {
     if (!state || state.phase === 'GAME_OVER') return;
     const tile = state.tiles[tileId];
@@ -2331,7 +2432,7 @@
           badge: '코너 특수칸',
           emoji: '⛄',
           title: '폭설 고립 (무인도)',
-          desc: '진안 고원 폭설로 1턴 쉬어갑니다. 다음 턴에 더블이 나오면 즉시 탈출할 수 있습니다!'
+          desc: '진안 고원 폭설에 갇혔습니다! 다음 턴 시작 시 [보석금 20만 원 내고 바로 출발] 또는 [더블 노리기(실패 시 휴식)] 중 하나를 고를 수 있어요.'
         });
         break;
       }
@@ -2358,6 +2459,11 @@
 
       case 'chance': {
         await handleChanceCard(player, isDouble);
+        break;
+      }
+
+      case 'shuttle': {
+        await executeShuttleMove(player, isDouble);
         break;
       }
 
@@ -2860,15 +2966,15 @@
       }
 
       case 'fair_dinner': {
-        // 총자산 1위(동률 시 보유 현금 1위) 선두가 최대 20만 원을 내어 나머지에게 균등 분배 (파산 유발 없음)
+        // 총자산 1위(동률 시 보유 현금 1위)가 나머지에게 각 15만 원씩 분배. 현금이 모자라면 가진 만큼만 균등 분배해 파산은 유발하지 않음
         const ranked = state.players
           .map((p) => ({ p, assets: calculateTotalAssets(p.idx) }))
           .sort((a, b) => (b.assets - a.assets) || (b.p.cash - a.p.cash));
 
         const leader = ranked[0].p;
         const others = state.players.filter((p) => p.idx !== leader.idx);
-        const rawPot = Math.min(leader.cash, 20);
-        const share = others.length > 0 ? Math.floor(rawPot / others.length) : 0;
+        const affordableShare = others.length > 0 ? Math.floor(Math.max(0, leader.cash) / others.length) : 0;
+        const share = Math.min(15, affordableShare);
         const actualDonated = share * others.length;
 
         if (actualDonated <= 0) {
@@ -2892,7 +2998,7 @@
 
           triggerScreenShake();
           renderPlayerHuds();
-          const msg = `🍻 공평한 회식비! 1위 ${leader.name}님이 ${actualDonated}만 원을 쏴서 나머지에게 +${share}만 원씩 분배했습니다!`;
+          const msg = `🍻 상생 회식비! 1등 ${leader.name}님이 나머지 플레이어들에게 ${share}만 원씩, 총 ${actualDonated}만 원을 나눴습니다!`;
           setTicker(msg);
 
           if (isOnlineMode()) {
