@@ -3271,3 +3271,431 @@ body {
     animation: none !important;
   }
 }
+
+
+/* =====================================================================
+   🧭 LAYOUT & READABILITY REFACTOR — 24칸(7x7) 보드 / 100dvh 무스크롤 / 금액 가독성 / 건물 시인성
+   ===================================================================== */
+
+/* ---- 7x7 사각 루프 (외곽 24칸) ---- */
+.board-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 0.6vmin, 6px);
+  padding: clamp(4px, 1vmin, 9px);
+  border-radius: clamp(16px, 3vmin, 26px);
+}
+
+.center-stage {
+  grid-column: 2 / 7;
+  grid-row: 2 / 7;
+  padding: clamp(6px, 1.8vmin, 16px);
+}
+
+.board-tile {
+  border-radius: clamp(8px, 1.7vmin, 14px);
+  padding: clamp(1px, 0.3vmin, 3px) 1px clamp(1px, 0.4vmin, 4px);
+  border-width: 2px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -3px 0 rgba(150, 110, 70, 0.16),
+    0 3px 0 #c9a77a,
+    0 5px 7px rgba(90, 60, 30, 0.16);
+}
+
+.tile-owner-ribbon {
+  height: clamp(5px, 1vmin, 9px);
+}
+
+.tile-emoji {
+  font-size: clamp(0.95rem, 3.3vmin, 1.7rem);
+}
+
+.tile-short-name {
+  font-size: clamp(0.5rem, 1.55vmin, 0.78rem);
+  letter-spacing: -0.04em;
+  position: relative;
+  z-index: 4;
+  background: rgba(255, 255, 255, 0.72);
+  padding: 0 3px;
+  border-radius: 6px;
+  max-width: 98%;
+  overflow: hidden;
+  text-overflow: clip;
+}
+
+.tile-tier-stars {
+  font-size: clamp(0.42rem, 1.15vmin, 0.62rem);
+  min-height: clamp(7px, 1.3vmin, 12px);
+}
+
+.board-tile.has-building .tile-tier-stars {
+  display: none;
+}
+
+/* 소유자 색을 한눈에: 두꺼운 소유자 컬러 테두리 */
+.board-tile.owned-tile {
+  box-shadow:
+    inset 0 0 0 2.5px var(--owner-color, #d6b98f),
+    inset 0 -3px 0 rgba(150, 110, 70, 0.14),
+    0 3px 0 var(--owner-color, #c9a77a),
+    0 5px 7px rgba(90, 60, 30, 0.2);
+}
+
+.board-tile.landmark-built {
+  box-shadow:
+    inset 0 0 0 2.5px var(--owner-color, #d6b98f),
+    0 0 0 3px rgba(255, 214, 80, 0.85),
+    0 0 14px rgba(255, 200, 40, 0.75),
+    0 3px 0 #c99a2c;
+}
+
+/* ---- 건물: 칸 면적의 큰 비중을 차지하되 이름/소유자색은 가리지 않음 ---- */
+.tile-building {
+  left: 1%;
+  right: 1%;
+  top: 15%;
+  bottom: 22%;
+}
+
+.tile-building svg {
+  filter: drop-shadow(0 2px 0 rgba(90, 60, 30, 0.3)) drop-shadow(0 0 1px rgba(255, 255, 255, 0.9));
+}
+
+.tile-flag {
+  position: absolute;
+  top: clamp(5px, 1.1vmin, 10px);
+  right: 2px;
+  min-width: 12px;
+  padding: 0 3px;
+  border-radius: 6px 6px 6px 1px;
+  font-family: var(--font-display);
+  font-size: clamp(0.4rem, 1.1vmin, 0.58rem);
+  line-height: 1.3;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(60, 35, 15, 0.55);
+  z-index: 6;
+  display: none;
+}
+
+.tile-flag.on {
+  display: block;
+}
+
+.tile-lv-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 21%;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(0.42rem, 1.15vmin, 0.62rem);
+  line-height: 1.35;
+  color: #fff;
+  background: #8b7a6a;
+  border: 1px solid rgba(60, 35, 15, 0.6);
+  box-shadow: 0 1px 0 rgba(60, 35, 15, 0.4);
+  z-index: 6;
+  display: none;
+}
+
+.tile-lv-badge.on { display: block; }
+.tile-lv-badge[data-lv="1"] { background: #3fb871; }
+.tile-lv-badge[data-lv="2"] { background: #3d8fe8; }
+.tile-lv-badge[data-lv="3"] { background: #8a5ee8; }
+.tile-lv-badge[data-lv="4"] { background: linear-gradient(180deg, #ffd84a, #ff9f1a); color: #5a3300; text-shadow: none; }
+
+.tile-fest-dot {
+  right: auto;
+  left: 2px;
+  top: clamp(5px, 1.1vmin, 10px);
+  z-index: 6;
+}
+
+/* ---- 토큰: 24칸용으로 살짝 축소 ---- */
+.board-token {
+  --tk: clamp(20px, 4.7vmin, 36px);
+}
+
+/* ---- 보유 금액 가독성 (HUD) ---- */
+.player-hud-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 5px;
+  row-gap: 3px;
+  align-items: center;
+  padding: 5px 5px 6px;
+}
+
+.mini-info {
+  display: contents;
+}
+
+.mini-avatar-wrap { grid-column: 1; grid-row: 1; }
+.mini-name-line { grid-column: 2; grid-row: 1; min-width: 0; }
+.mini-cash,
+.mini-status { grid-column: 1 / -1; }
+
+.mini-name {
+  font-size: clamp(0.64rem, 1.7vmin, 0.8rem);
+}
+
+.mini-cash {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px;
+  background: #3d281d;
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 2px 6px 3px;
+  text-shadow: none;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18), 0 2px 0 rgba(0, 0, 0, 0.25);
+  line-height: 1.1;
+  overflow: visible;
+}
+
+.mini-cash .cash-amt {
+  font-family: var(--font-display);
+  font-size: clamp(1.1rem, 3.5vmin, 1.55rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #ffe27a;
+}
+
+.mini-cash .cash-unit {
+  font-size: clamp(0.52rem, 1.3vmin, 0.7rem);
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.mini-cash.low-cash {
+  background: #b3261a;
+}
+
+.mini-cash.low-cash .cash-amt {
+  color: #fff;
+  animation: lowCashBlink 1s ease-in-out infinite;
+}
+
+@keyframes lowCashBlink {
+  50% { opacity: 0.55; }
+}
+
+.cash-flash-up { animation: cashFlashUp 1.7s ease-out both; }
+.cash-flash-down { animation: cashFlashDown 1.7s ease-out both; }
+
+@keyframes cashFlashUp {
+  0% { background: #14a85a; transform: scale(1.14); }
+  25% { transform: scale(1.04); }
+  100% { background: #3d281d; transform: scale(1); }
+}
+
+@keyframes cashFlashDown {
+  0% { background: #e0301e; transform: scale(1.14) translateX(-2px); }
+  20% { transform: scale(1.06) translateX(2px); }
+  100% { background: #3d281d; transform: scale(1); }
+}
+
+.cash-delta {
+  position: absolute;
+  right: -3px;
+  top: -13px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(0.62rem, 1.6vmin, 0.8rem);
+  line-height: 1.35;
+  color: #fff;
+  border: 1.5px solid #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  animation: deltaRise 1.7s ease-out both;
+  z-index: 8;
+  white-space: nowrap;
+}
+
+.cash-delta.up { background: #12a150; }
+.cash-delta.down { background: #e0301e; }
+
+@keyframes deltaRise {
+  0% { opacity: 0; transform: translateY(8px) scale(0.6); }
+  15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  75% { opacity: 1; transform: translateY(-3px) scale(1); }
+  100% { opacity: 0; transform: translateY(-8px) scale(0.95); }
+}
+
+.mini-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  justify-content: center;
+}
+
+.turn-flag,
+.build-chip {
+  font-family: var(--font-display);
+  font-size: clamp(0.5rem, 1.3vmin, 0.66rem);
+  line-height: 1.35;
+  padding: 0 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1.5px solid rgba(60, 35, 15, 0.5);
+}
+
+.turn-flag {
+  background: #ffd84a;
+  color: #5a3300;
+}
+
+.build-chip.ok { background: #d8f7e6; color: #0c7a41; border-color: #34b574; }
+.build-chip.no { background: #ffe1dc; color: #b3261a; border-color: #e0301e; }
+
+.player-hud-card.is-me {
+  outline: 2px dashed var(--p-color, #ff7b68);
+  outline-offset: 1px;
+}
+
+/* 상단 보유금 칩도 크게 */
+.top-asset-chip {
+  background: #3d281d;
+  border-color: #3d281d;
+  padding: 3px 11px;
+}
+
+.top-asset-chip strong,
+.top-asset-chip #topMyAssetText {
+  color: #ffe27a;
+  font-size: 1.02rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* ---- 금액 변동 팝업 (+ 초록 / - 빨강) ---- */
+.float-popup {
+  font-size: clamp(1.05rem, 3.2vmin, 1.6rem);
+  font-weight: 900;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.float-popup.minus {
+  background: #fff0ee;
+  color: #d12a17;
+  border-color: #e0301e;
+}
+
+.float-popup.plus {
+  background: #e6fbef;
+  color: #0c8a45;
+  border-color: #14a85a;
+}
+
+/* ---- 건설 모달: 방문 횟수 / 해금 안내 ---- */
+.build-unlock-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 2px;
+  padding: 7px 12px;
+  background: #eef6ff;
+  border: 2px solid #8ec1f5;
+  border-radius: 14px;
+  color: #1f4f86;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-align: left;
+  word-break: keep-all;
+}
+
+.build-unlock-info b {
+  color: #0b3a73;
+  font-weight: 900;
+}
+
+.build-unlock-info:empty {
+  display: none;
+}
+
+/* ---- 터치 타겟 / 버튼 텍스트 줄바꿈 방지 ---- */
+.roll-btn {
+  min-height: 48px;
+  white-space: nowrap;
+}
+
+.modal-btn,
+.receipt-btn {
+  min-height: 46px;
+  word-break: keep-all;
+}
+
+.top-icon-btn {
+  width: 38px;
+  height: 38px;
+}
+
+/* ---- 100dvh 무스크롤 보장: 짧은 화면 압축 ---- */
+.game-viewport {
+  grid-template-rows: 46px minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.bottom-dock {
+  flex-shrink: 0;
+  max-height: 46dvh;
+}
+
+@media (max-height: 700px) and (max-aspect-ratio: 12/10) {
+  .game-viewport { gap: 3px; }
+  .bottom-dock { padding: 5px 8px; gap: 5px; }
+  .player-hud-card { padding: 3px 4px 4px; row-gap: 2px; }
+  .mini-avatar-wrap { width: 24px; height: 24px; }
+  .mini-cash .cash-amt { font-size: 1rem; }
+  .gauge-track { height: 26px; }
+  .roll-btn { min-height: 42px; padding: 6px 10px; }
+}
+
+/* 가로 화면(태블릿·데스크톱·폰 가로): 보드 좌측 / 패널 우측 */
+@media (min-aspect-ratio: 12/10) {
+  .game-viewport {
+    max-width: 1180px;
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 30vw, 340px);
+    grid-template-rows: 46px minmax(0, 1fr);
+  }
+
+  .compact-top-bar { grid-column: 1 / -1; }
+  .center-board-area { grid-column: 1 / 2; grid-row: 2 / 3; }
+
+  .bottom-dock {
+    grid-column: 2 / 3;
+    grid-row: 2 / 3;
+    max-height: none;
+    justify-content: space-between;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .player-mini-strip { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .dock-dice-controls { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* 낮은 가로 화면(폰 가로 등) 초압축 */
+@media (min-aspect-ratio: 12/10) and (max-height: 520px) {
+  .game-viewport { gap: 4px; padding-top: 2px; padding-bottom: 4px; }
+  .compact-top-bar { height: 40px; }
+  .game-viewport { grid-template-rows: 40px minmax(0, 1fr); }
+  .bottom-dock { padding: 6px; gap: 5px; }
+  .player-hud-card { padding: 3px 4px 4px; }
+  .mini-avatar-wrap { width: 22px; height: 22px; }
+  .mini-cash .cash-amt { font-size: 0.98rem; }
+  .gauge-track { height: 24px; }
+  .roll-btn { min-height: 40px; font-size: 0.98rem; padding: 4px 8px; }
+  .mini-status { display: none; }
+}
+
+@media (min-aspect-ratio: 12/10) and (max-height: 420px) {
+  .player-hud-card.active-turn .mini-status { display: flex; }
+  .gauge-zone { font-size: 0.56rem; }
+}

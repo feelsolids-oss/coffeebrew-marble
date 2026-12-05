@@ -119,108 +119,153 @@
     { color: '#eda820', soft: '#fff6d6', label: '4P' }
   ];
 
-  // ================= 4개 컬러 라인 & 관광지 3곳 & 16칸 보드 데이터 =================
+  // ================= 4개 컬러 라인 & 관광지 3곳 & 24칸(7x7 사각 루프) 보드 데이터 =================
   const COLOR_LINES = [
-    { id: 1, name: '1라인 · 특산물', short: '1라인', tileIds: [1, 2] },
-    { id: 2, name: '2라인 · 수변계곡', short: '2라인', tileIds: [6, 7] },
-    { id: 3, name: '3라인 · 힐링명소', short: '3라인', tileIds: [9, 11] },
-    { id: 4, name: '4라인 · 브루도심', short: '4라인', tileIds: [13, 14] }
+    { id: 1, name: '1라인 · 특산물', short: '1라인', tileIds: [1, 2, 4] },
+    { id: 2, name: '2라인 · 수변계곡', short: '2라인', tileIds: [7, 9, 10] },
+    { id: 3, name: '3라인 · 힐링명소', short: '3라인', tileIds: [13, 15, 16] },
+    { id: 4, name: '4라인 · 브루도심', short: '4라인', tileIds: [19, 21, 22] }
   ];
 
-  const TOURIST_TILE_IDS = [5, 10, 15];
+  const TOURIST_TILE_IDS = [5, 11, 23];
   // 보드 한 변(코너 사이)의 소유 가능 지역 (클래식 '한 변 독점')
   const BOARD_SIDES = [
-    { name: '1번 변', tileIds: [1, 2] },
-    { name: '2번 변', tileIds: [5, 6, 7] },
-    { name: '3번 변', tileIds: [9, 10, 11] },
-    { name: '4번 변', tileIds: [13, 14, 15] }
+    { name: '1번 변', tileIds: [1, 2, 4, 5] },
+    { name: '2번 변', tileIds: [7, 9, 10, 11] },
+    { name: '3번 변', tileIds: [13, 15, 16] },
+    { name: '4번 변', tileIds: [19, 21, 22, 23] }
   ];
   const SHUTTLE_TILE_ID = 3;
-  const ISLAND_BAIL = 20;
+  const ISLAND_TILE_ID = 6;
+  const START_SALARY = 40;
+  const START_CASH = 150;
+  const ISLAND_BAIL = 25;
 
   // 보드에는 2~4글자 짧은 이름(shortName)만 깔끔하게 표시하고, 터치 시 상세 바텀시트에서 name과 story를 노출
+  // 7x7 그리드 외곽 24칸: 0(좌하) → 위로 1~5 → 6(좌상) → 오른쪽 7~11 → 12(우상) → 아래로 13~17 → 18(우하) → 왼쪽 19~23
   const BOARD_TEMPLATE = [
     {
-      id: 0, row: 5, col: 1, type: 'start', emoji: '🏁',
+      id: 0, row: 7, col: 1, type: 'start', emoji: '🏁',
       shortName: '출발', name: '출발점 (START)', corner: true,
-      story: '한 바퀴를 돌아 지나가거나 도착할 때마다 따뜻한 원두 월급 +30만 원을 받습니다.'
+      story: `한 바퀴를 돌아 지나가거나 도착할 때마다 따뜻한 원두 월급 +${START_SALARY}만 원을 받습니다.`
     },
     {
-      id: 1, row: 4, col: 1, type: 'land', emoji: '🍎',
+      id: 1, row: 6, col: 1, type: 'land', emoji: '🍎',
       shortName: '사과밭', name: '진안 사과밭', price: 10, line: 1, isTourist: false,
       story: '일교차 큰 진안 고원에서 자란 아삭하고 달콤한 꿀사과 농원입니다.'
     },
     {
-      id: 2, row: 3, col: 1, type: 'land', emoji: '🍉',
+      id: 2, row: 5, col: 1, type: 'land', emoji: '🍉',
       shortName: '수박밭', name: '진안 수박밭', price: 12, line: 1, isTourist: false,
       story: '여름철 시원한 과즙이 가득한 진안 고원 명품 수박 단지입니다.'
     },
     {
-      id: 3, row: 2, col: 1, type: 'shuttle', emoji: '🚚',
+      id: 3, row: 4, col: 1, type: 'shuttle', emoji: '🚚',
       shortName: '부릉셔틀', name: '커피부릉 셔틀',
       story: '도착 즉시 보드판 위 원하는 칸을 골라 부릉부릉 날아갈 수 있는 특급 셔틀입니다!'
     },
     {
-      id: 4, row: 1, col: 1, type: 'island', emoji: '⛄',
-      shortName: '폭설고립', name: '폭설 고립 (무인도)', corner: true,
-      story: '고원의 눈보라에 잠시 발이 묶였습니다. 다음 턴에 보석금(20만)을 내거나 더블로 탈출하세요!'
+      id: 4, row: 3, col: 1, type: 'land', emoji: '🐄',
+      shortName: '한우목장', name: '진안 한우목장', price: 14, line: 1, isTourist: false,
+      story: '맑은 공기와 풀로 키운 진안 고원 한우가 자라는 목장입니다.'
     },
     {
-      id: 5, row: 1, col: 2, type: 'land', emoji: '🌊',
+      id: 5, row: 2, col: 1, type: 'land', emoji: '🌊',
       shortName: '용담댐', name: '용담댐 · 관광지', price: 16, line: null, isTourist: true,
       story: '푸른 물결이 반짝이는 진안 대표 호수! 한 번 구매하면 상대가 인수할 수 없는 핵심 관광지입니다.'
     },
     {
-      id: 6, row: 1, col: 3, type: 'land', emoji: '🏞️',
+      id: 6, row: 1, col: 1, type: 'island', emoji: '⛄',
+      shortName: '폭설고립', name: '폭설 고립 (무인도)', corner: true,
+      story: `고원의 눈보라에 잠시 발이 묶였습니다. 다음 턴에 보석금(${ISLAND_BAIL}만)을 내거나 더블로 탈출하세요!`
+    },
+    {
+      id: 7, row: 1, col: 2, type: 'land', emoji: '🏞️',
       shortName: '운일암', name: '운일암반일암', price: 18, line: 2, isTourist: false,
       story: '기암괴석과 맑은 계곡물이 어우러진 시원한 힐링 협곡입니다.'
     },
     {
-      id: 7, row: 1, col: 4, type: 'land', emoji: '🌉',
+      id: 8, row: 1, col: 3, type: 'chance', emoji: '🗝️',
+      shortName: '황금열쇠', name: '복불복 황금열쇠', corner: false,
+      story: '판세를 뒤흔드는 클린 찬스카드 중 1장을 뽑습니다!'
+    },
+    {
+      id: 9, row: 1, col: 4, type: 'land', emoji: '🌉',
       shortName: '구봉산', name: '구봉산 출렁다리', price: 20, line: 2, isTourist: false,
       story: '아홉 봉우리 사이를 아찔하게 가로지르는 진안의 파노라마 전망 명소입니다.'
     },
     {
-      id: 8, row: 1, col: 5, type: 'festival', emoji: '🎉',
-      shortName: '고원축제', name: '진안고원 축제', corner: true,
-      story: '신나는 축제가 열립니다! 내 땅 중 한 곳을 골라 통행료를 2배로 끌어올리세요.'
+      id: 10, row: 1, col: 5, type: 'land', emoji: '🏖️',
+      shortName: '주자천', name: '주자천 계곡', price: 22, line: 2, isTourist: false,
+      story: '발을 담그면 시원함이 온몸으로 퍼지는 진안 대표 물놀이 계곡입니다.'
     },
     {
-      id: 9, row: 2, col: 5, type: 'land', emoji: '♨️',
-      shortName: '홍삼스파', name: '진안홍삼스파', price: 22, line: 3, isTourist: false,
-      story: '마이산을 바라보며 따뜻한 홍삼 노천탕을 즐기는 프리미엄 스파입니다.'
-    },
-    {
-      id: 10, row: 3, col: 5, type: 'land', emoji: '⛰️',
+      id: 11, row: 1, col: 6, type: 'land', emoji: '⛰️',
       shortName: '마이산', name: '마이산 탑영제 · 관광지', price: 25, line: null, isTourist: true,
       story: '신비로운 돌탑과 호수가 어우러진 진안의 상징! 상대가 절대 빼앗을 수 없는 관광지 거점입니다.'
     },
     {
-      id: 11, row: 4, col: 5, type: 'land', emoji: '🌲',
+      id: 12, row: 1, col: 7, type: 'festival', emoji: '🎉',
+      shortName: '고원축제', name: '진안고원 축제', corner: true,
+      story: '신나는 축제가 열립니다! 내 땅 중 한 곳을 골라 통행료를 2배로 끌어올리세요.'
+    },
+    {
+      id: 13, row: 2, col: 7, type: 'land', emoji: '♨️',
+      shortName: '홍삼스파', name: '진안홍삼스파', price: 22, line: 3, isTourist: false,
+      story: '마이산을 바라보며 따뜻한 홍삼 노천탕을 즐기는 프리미엄 스파입니다.'
+    },
+    {
+      id: 14, row: 3, col: 7, type: 'rest', emoji: '🛋️',
+      shortName: '쉼터', name: '고원 카페 쉼터',
+      story: '따뜻한 커피 한 잔으로 숨을 돌리는 쉼터! 도착하면 용돈 +10만 원을 받습니다.'
+    },
+    {
+      id: 15, row: 4, col: 7, type: 'land', emoji: '🌲',
       shortName: '데미샘', name: '데미샘 자연휴양림', price: 24, line: 3, isTourist: false,
       story: '섬진강 발원지의 피톤치드 가득한 숲속 휴양림입니다.'
     },
     {
-      id: 12, row: 5, col: 5, type: 'chance', emoji: '🗝️',
-      shortName: '황금열쇠', name: '복불복 황금열쇠', corner: true,
-      story: '판세를 뒤흔드는 8종의 클린 찬스카드 중 1장을 뽑습니다!'
+      id: 16, row: 5, col: 7, type: 'land', emoji: '🛕',
+      shortName: '은수사', name: '마이산 은수사', price: 26, line: 3, isTourist: false,
+      story: '마이산 자락에 고요히 자리한 천년 고찰, 청실배나무로 유명한 사찰입니다.'
     },
     {
-      id: 13, row: 5, col: 4, type: 'land', emoji: '🥪',
+      id: 17, row: 6, col: 7, type: 'chance', emoji: '🗝️',
+      shortName: '황금열쇠', name: '복불복 황금열쇠', corner: false,
+      story: '판세를 뒤흔드는 클린 찬스카드 중 1장을 뽑습니다!'
+    },
+    {
+      id: 18, row: 7, col: 7, type: 'chance', emoji: '🗝️',
+      shortName: '황금열쇠', name: '복불복 황금열쇠', corner: true,
+      story: '판세를 뒤흔드는 클린 찬스카드 중 1장을 뽑습니다!'
+    },
+    {
+      id: 19, row: 7, col: 6, type: 'land', emoji: '🥪',
       shortName: '레이어스', name: '브루레이어스', price: 28, line: 4, isTourist: false,
       story: '갓 구운 수제 브런치와 디저트 향기가 가득한 인기 플래그십 공간입니다.'
     },
     {
-      id: 14, row: 5, col: 3, type: 'land', emoji: '🥐',
+      id: 20, row: 7, col: 5, type: 'rest', emoji: '🛋️',
+      shortName: '쉼터', name: '브루 라운지 쉼터',
+      story: '푹신한 소파에서 한숨 돌리는 쉼터! 도착하면 용돈 +10만 원을 받습니다.'
+    },
+    {
+      id: 21, row: 7, col: 4, type: 'land', emoji: '🥐',
       shortName: '베이커리', name: '브루 베이커리', price: 30, line: 4, isTourist: false,
       story: '겉바속촉 크루아상과 고소한 스페셜티 페어링이 빛나는 베이커리 라운지입니다.'
     },
     {
-      id: 15, row: 5, col: 2, type: 'land', emoji: '☕',
+      id: 22, row: 7, col: 3, type: 'land', emoji: '🔥',
+      shortName: '로스팅랩', name: '브루 로스팅랩', price: 32, line: 4, isTourist: false,
+      story: '생두가 갓 볶여 나오는 고소한 향기의 로스팅 실험실입니다.'
+    },
+    {
+      id: 23, row: 7, col: 2, type: 'land', emoji: '☕',
       shortName: '커피브루', name: '커피브루 본점 · 관광지', price: 35, line: null, isTourist: true,
       story: '진안 로스터리의 자존심이자 최고가 명소! 한 번 점령하면 인수할 수 없는 최강 거점입니다.'
     }
   ];
+  const BOARD_SIZE = BOARD_TEMPLATE.length;
 
   // 클린 찬스카드 8종
   const CHANCE_CARDS = [
@@ -258,13 +303,13 @@
       id: 'go_start',
       icon: '🏁',
       title: '출발지로 이동!',
-      desc: '출발(0번) 칸으로 즉시 이동하며 월급 +30만 원을 수령합니다!'
+      desc: '출발 칸으로 즉시 이동하며 출발 월급을 수령합니다!'
     },
     {
       id: 'go_island',
       icon: '⛄',
       title: '폭설 고립 이동!',
-      desc: '갑작스러운 폭설 주의보! 폭설 고립(4번) 칸으로 이동합니다. (다음 턴 보석금/더블 선택)'
+      desc: '갑작스러운 폭설 주의보! 폭설 고립 칸으로 이동합니다. (다음 턴 보석금/더블 선택)'
     },
     {
       id: 'fair_dinner',
@@ -276,7 +321,7 @@
       id: 'jump',
       icon: '🚀',
       title: '원하는 곳으로 점프!',
-      desc: '빈 땅 또는 내 땅 1곳을 골라 즉시 이동합니다! (출발지를 지나면 월급 +30만)'
+      desc: '빈 땅 또는 내 땅 1곳을 골라 즉시 이동합니다! (출발지를 지나면 월급)'
     },
     {
       id: 'festival_time',
@@ -482,11 +527,21 @@
     return Boolean(state) && normalizeGameMode(state.gameMode) === 'classic';
   }
 
-  // 클래식: 플레이어 완주 바퀴 수별 최대 건설 단계 (0바퀴→1, 1바퀴→2, 2바퀴→3, 3바퀴+→4)
-  function getMaxBuildLevelForPlayer(player) {
-    if (!isClassicMode()) return 4;
-    const laps = Math.max(0, Number(player && player.lapCount) || 0);
-    return Math.min(4, laps + 1);
+  // 방문 횟수 기반 건물 해금: N번째 방문 = 최대 N단계 (1→1, 2→2, 3→3, 4회 이상→4단계 랜드마크)
+  function getUnlockedLevel(tile) {
+    const v = Math.max(0, Number(tile && tile.visits) || 0);
+    return Math.max(1, Math.min(4, v));
+  }
+
+  function stageLabelShort(lv) {
+    return lv >= 4 ? '랜드마크' : `${lv}단계`;
+  }
+
+  function buildUnlockInfoHtml(visits, unlocked) {
+    const next = unlocked >= 4
+      ? '🎉 모든 단계 해금 완료!'
+      : `🔓 ${visits + 1}번째 방문 시 ${stageLabelShort(unlocked + 1)} 해금`;
+    return `<span>📍 현재 방문 <b>${visits}회</b> · 해금 최대 <b>${stageLabelShort(unlocked)}</b></span><span>${next}</span>`;
   }
 
   // ================= 로비 설정 상태 =================
@@ -584,6 +639,7 @@
     gameModeSelector: document.getElementById('gameModeSelector'),
     onlineGameModeSelector: document.getElementById('onlineGameModeSelector'),
     gameModeBadge: document.getElementById('gameModeBadge'),
+    buildUnlockInfo: document.getElementById('buildUnlockInfo'),
     receiptModeBadge: document.getElementById('receiptModeBadge'),
     waitingRoomCode: document.getElementById('waitingRoomCode'),
     copyRoomCodeBtn: document.getElementById('copyRoomCodeBtn'),
@@ -847,7 +903,7 @@
 
     let occupiedLines = 0;
     let completedLine = null;
-    let bestLineInfo = { short: '1라인', owned: 0, total: 2 };
+    let bestLineInfo = { short: '1라인', owned: 0, total: 3 };
     const occupiedLineIds = [];
 
     COLOR_LINES.forEach((line) => {
@@ -957,6 +1013,17 @@
                 ? `⚔️ ${calculateTakeoverCost(tile)}만 원 (투자금 ${getInvestedCost(tile)}만의 1.5배)`
                 : `땅값 🫘 ${tile.price}만 원`));
 
+      let unlockText;
+      if (tile.isTourist) {
+        unlockText = '🏝️ 관광지는 재방문하면 명소로 업그레이드돼요.';
+      } else if (tile.owner === null) {
+        unlockText = '첫 방문: 땅 매입 + 1단계(테이크아웃 부스)까지 · 이후 재방문마다 1단계씩 해금';
+      } else {
+        const v = Math.max(1, Number(tile.visits) || 0);
+        const un = getUnlockedLevel(tile);
+        unlockText = `📍 방문 ${v}회 · 해금 최대 ${stageLabelShort(un)} / ${un >= 4 ? '모든 단계 해금 완료' : `🔓 ${v + 1}번째 방문 시 ${stageLabelShort(un + 1)} 해금`}`;
+      }
+
       el.sheetStatsGrid.innerHTML = `
         <div class="sheet-stat-box">
           <span class="sheet-stat-label">소유자 · 현재 단계</span>
@@ -965,6 +1032,10 @@
         <div class="sheet-stat-box">
           <span class="sheet-stat-label">현재 통행료</span>
           <span class="sheet-stat-val">💸 ${currentToll}</span>
+        </div>
+        <div class="sheet-stat-box" style="grid-column: 1 / -1;">
+          <span class="sheet-stat-label">방문 횟수 · 건물 해금</span>
+          <span class="sheet-stat-val" style="font-size:0.86rem;">${unlockText}</span>
         </div>
         <div class="sheet-stat-box" style="grid-column: 1 / -1;">
           <span class="sheet-stat-label">단계별 통행료 배율 (부지 → 부스 → 브루랩 → 로스터리 → 랜드마크)</span>
@@ -978,11 +1049,12 @@
     } else {
       el.sheetBadge.textContent = tile.corner ? '⭐ 코너 특수칸' : '✨ 스페셜 칸';
       const ruleSummary = {
-        start: ['보너스 효과', '지나갈 때마다 +30만 원'],
+        start: ['보너스 효과', `지나갈 때마다 +${START_SALARY}만 원`],
+        rest: ['쉼터 효과', '도착하면 용돈 +10만 원'],
         shuttle: ['특수 효과', '원하는 칸 즉시 선택 이동'],
-        island: ['탈출 조건', '보석금 20만 원 또는 더블'],
+        island: ['탈출 조건', `보석금 ${ISLAND_BAIL}만 원 또는 더블`],
         festival: ['축제 효과', '내 땅 1곳 통행료 2배'],
-        chance: ['카드 구성', '클린 찬스카드 8종 랜덤']
+        chance: ['카드 구성', '클린 찬스카드 12종 랜덤']
       }[tile.type] || ['효과', '특수 이벤트 발동'];
 
       el.sheetStatsGrid.innerHTML = `
@@ -1190,6 +1262,24 @@
 
   const moodTimers = {};
   const imminentSeen = new Set();
+  const lastCashSeen = {};
+  const cashDelta = {};
+
+  // 이 플레이어가 지금 자금으로 '다음에' 무언가 지을 수 있는지 (가장 싼 건설/매입 비용 기준)
+  function getCheapestBuildCost(p) {
+    if (!state) return Infinity;
+    let cheapest = Infinity;
+    state.tiles.forEach((t) => {
+      if (t.type !== 'land') return;
+      if (t.owner === null) {
+        cheapest = Math.min(cheapest, t.isTourist ? t.price : t.price + getStageBuildCost(t, 1));
+      } else if (t.owner === p.idx && !t.isTourist && !t.isLandmark && (t.buildLevel || 0) < 4) {
+        const next = (t.buildLevel || 0) + 1;
+        cheapest = Math.min(cheapest, getStageBuildCost(t, next));
+      }
+    });
+    return cheapest;
+  }
   function setPlayerMood(playerIdx, mood, ms = 1500) {
     const token = document.getElementById(`token-p${playerIdx}`);
     if (!token || !MOOD_SVGS[mood]) return;
@@ -1514,7 +1604,7 @@
         charId: ch.id,
         color: theme.color,
         soft: theme.soft,
-        cash: 100,
+        cash: START_CASH,
         pos: 0,
         islandTurns: 0,
         shields: 0,
@@ -1526,6 +1616,7 @@
       id: t.id,
       owner: null,
       buildLevel: 0,
+      visits: 0,
       isLandmark: false,
       isFestival: false
     }));
@@ -2085,6 +2176,9 @@
         ...tmpl,
         owner: saved.owner !== undefined ? saved.owner : null,
         buildLevel: saved.owner !== null && saved.owner !== undefined ? bLv : 0,
+        visits: saved.owner !== null && saved.owner !== undefined
+          ? (saved.visits !== undefined ? Math.max(0, Number(saved.visits) || 0) : Math.max(1, bLv))
+          : 0,
         isLandmark: isLm,
         isFestival: Boolean(saved.isFestival)
       };
@@ -2141,6 +2235,7 @@
         id: t.id,
         owner: t.owner,
         buildLevel: t.buildLevel || 0,
+        visits: Math.max(0, Number(t.visits) || 0),
         isLandmark: Boolean(t.isLandmark || t.buildLevel === 4),
         isFestival: t.isFestival
       })),
@@ -2292,7 +2387,7 @@
           mPlayer.pos = incomingFx.move.fromPos;
           const tokenEl = document.getElementById(`token-p${mPlayer.idx}`);
           for (let s = 1; s <= incomingFx.move.steps; s++) {
-            mPlayer.pos = (mPlayer.pos + 1) % 16;
+            mPlayer.pos = (mPlayer.pos + 1) % BOARD_SIZE;
             state.activeTileLanding = mPlayer.pos;
             playSfx('step');
             if (tokenEl) {
@@ -2303,7 +2398,7 @@
             positionAllTokens();
             updateBoardTilesUI();
             if (mPlayer.pos === 0) {
-              spawnFloatingText(getTileEl(0), '🏁 +30만!', 'plus');
+              spawnFloatingText(getTileEl(0), `🏁 +${START_SALARY}만!`, 'plus');
             }
             await sleep(165);
           }
@@ -2408,7 +2503,7 @@
       if (state.turnStage === 'SELECT_SHUTTLE') {
         await executeShuttleMove(player, wasDouble);
         if (!state || state.phase === 'GAME_OVER') return;
-        await finishTurnAfterArrival(player, wasDouble, player.pos === 4);
+        await finishTurnAfterArrival(player, wasDouble, player.pos === ISLAND_TILE_ID);
         return;
       }
       if (state.turnStage === 'SELECT_START_BONUS') {
@@ -2480,10 +2575,10 @@
     if (state.mode === 'online') {
       const myIdx = getMyPlayerIdx();
       const targetP = myIdx >= 0 ? state.players[myIdx] : state.players[state.currentIdx];
-      if (targetP) el.topMyAssetText.textContent = `${targetP.cash}만`;
+      if (targetP) el.topMyAssetText.textContent = `${targetP.cash}만 원`;
     } else {
       const curP = state.players[state.currentIdx];
-      if (curP) el.topMyAssetText.textContent = `${curP.tag} ${curP.cash}만`;
+      if (curP) el.topMyAssetText.textContent = `${curP.tag} ${curP.cash}만 원`;
     }
   }
 
@@ -2512,7 +2607,7 @@
         svg: ch.svg,
         color: theme.color,
         soft: theme.soft,
-        cash: 100,
+        cash: START_CASH,
         pos: 0,
         islandTurns: 0,
         shields: 0,
@@ -2524,6 +2619,7 @@
       ...t,
       owner: null,
       buildLevel: 0,
+      visits: 0,
       isLandmark: false,
       isFestival: false
     }));
@@ -2586,6 +2682,8 @@
         <span class="tile-fest-dot hidden" title="축제 통행료 2배">🎉</span>
         <div class="tile-emoji">${tile.emoji}</div>
         <div class="tile-building"></div>
+        <span class="tile-flag"></span>
+        <span class="tile-lv-badge"></span>
         <div class="tile-short-name">${tile.shortName}</div>
         <div class="tile-tier-stars"></div>
       `;
@@ -2637,6 +2735,36 @@
         div.classList.toggle('has-building', showLv > 0);
       }
 
+      // 소유자 깃발(플레이어 컬러+태그) + 건물 단계 뱃지: 보드를 훑어봐도 누가 몇 단계인지 한눈에
+      const flagEl = div.querySelector('.tile-flag');
+      const lvBadgeEl = div.querySelector('.tile-lv-badge');
+      const ownerP = tile.type === 'land' && tile.owner !== null ? state.players[tile.owner] : null;
+      if (flagEl) {
+        if (ownerP) {
+          flagEl.textContent = ownerP.tag;
+          flagEl.style.background = ownerP.color;
+          flagEl.classList.add('on');
+        } else {
+          flagEl.textContent = '';
+          flagEl.classList.remove('on');
+        }
+      }
+      if (lvBadgeEl) {
+        const lvNow = Number(div.dataset.bLv || 0);
+        if (ownerP && lvNow > 0) {
+          lvBadgeEl.textContent = lvNow >= 4 ? '👑' : `Lv${lvNow}`;
+          lvBadgeEl.dataset.lv = String(lvNow);
+          lvBadgeEl.classList.add('on');
+        } else if (ownerP) {
+          lvBadgeEl.textContent = tile.isTourist ? '🏝️' : '부지';
+          lvBadgeEl.dataset.lv = '0';
+          lvBadgeEl.classList.add('on');
+        } else {
+          lvBadgeEl.textContent = '';
+          lvBadgeEl.classList.remove('on');
+        }
+      }
+
       if (tile.type === 'land') {
         const isLm = Boolean(tile.isLandmark || tile.buildLevel === 4);
         div.classList.toggle('landmark-built', tile.owner !== null && isLm);
@@ -2671,7 +2799,8 @@
         festDot.classList.toggle('hidden', !tile.isFestival);
       } else {
         const cornerHints = {
-          start: '+30만',
+          start: `+${START_SALARY}만`,
+          rest: '+10만',
           shuttle: '즉시이동',
           island: '휴식',
           festival: 'x2배',
@@ -2692,6 +2821,18 @@
 
     // 독점 임박(클래식) 최초 감지 시 '독점 찬스!' 배너 (같은 상태에서는 1회만)
     if (state.turnCount <= 1) imminentSeen.clear();
+    // 보유금 변동 추적 (새 판 시작 시 초기화)
+    if (state.players.every((pp) => pp.cash === START_CASH)) {
+      Object.keys(lastCashSeen).forEach((k) => delete lastCashSeen[k]);
+      Object.keys(cashDelta).forEach((k) => delete cashDelta[k]);
+    }
+    state.players.forEach((pp, i) => {
+      const ck = `${state.roomCode || 'local'}:${i}`;
+      const prev = lastCashSeen[ck];
+      if (prev !== undefined && prev !== pp.cash) cashDelta[ck] = { val: pp.cash - prev, at: Date.now() };
+      lastCashSeen[ck] = pp.cash;
+    });
+
     state.players.forEach((p, i) => {
       const key = `${state.roomCode || 'local'}:${i}`;
       if (getPlayerMonopolyStats(i).hasImminentWarning) {
@@ -2718,9 +2859,25 @@
         cornerPill = '<span class="mini-alert-dot">⛄</span>';
       }
 
+      const ck2 = `${state.roomCode || 'local'}:${idx}`;
+      const dl = cashDelta[ck2];
+      const elapsed = dl ? Date.now() - dl.at : 99999;
+      const recent = dl && elapsed < 1700;
+      const flashCls = recent ? (dl.val > 0 ? 'cash-flash-up' : 'cash-flash-down') : '';
+      const delayStyle = recent ? `style="animation-delay:-${elapsed}ms"` : '';
+      const deltaChip = recent
+        ? `<span class="cash-delta ${dl.val > 0 ? 'up' : 'down'}" ${delayStyle}>${dl.val > 0 ? '+' : '-'}${Math.abs(dl.val)}만</span>`
+        : '';
+      let statusChip = '';
+      if (isActive) {
+        const canBuild = p.cash >= getCheapestBuildCost(p);
+        statusChip = `<span class="turn-flag">${isMe ? '내 차례!' : '차례'}</span>`
+          + `<span class="build-chip ${canBuild ? 'ok' : 'no'}">${canBuild ? '🏗️ 건설 가능' : '💸 자금 부족'}</span>`;
+      }
+
       return `
         <div
-          class="player-hud-card ${isActive ? 'active-turn' : ''}"
+          class="player-hud-card ${isActive ? 'active-turn' : ''}${isMe ? ' is-me' : ''}"
           data-player-idx="${idx}"
           style="--p-color:${p.color}; --p-soft:${p.soft}"
           title="터치하여 보유 땅·독점 진행도 보기"
@@ -2734,7 +2891,10 @@
             <div class="mini-name-line">
               <span class="mini-name">${isMe ? `나·${p.name}` : p.name}</span>
             </div>
-            <div class="mini-cash ${p.cash <= 25 ? 'low-cash' : ''}">🫘 ${p.cash}만</div>
+            <div class="mini-cash ${p.cash <= 25 ? 'low-cash' : ''} ${flashCls}" ${delayStyle}>
+              <span class="cash-amt">${p.cash}</span><span class="cash-unit">만 원</span>${deltaChip}
+            </div>
+            ${statusChip ? `<div class="mini-status">${statusChip}</div>` : ''}
           </div>
         </div>
       `;
@@ -2892,10 +3052,10 @@
           renderPlayerHuds();
           const bailMsg = `💸 ${player.name}님이 보석금 ${ISLAND_BAIL}만 원으로 즉시 탈출했습니다!`;
           const popups = [
-            { targetType: 'tile', targetId: 4, text: '💸 탈출!', variant: 'special' },
+            { targetType: 'tile', targetId: ISLAND_TILE_ID, text: '💸 탈출!', variant: 'special' },
             { targetType: 'player', targetId: player.idx, text: `-${ISLAND_BAIL}만`, variant: 'minus' }
           ];
-          spawnFloatingText(getTileEl(4), '💸 탈출!', 'special');
+          spawnFloatingText(getTileEl(ISLAND_TILE_ID), '💸 탈출!', 'special');
           spawnFloatingText(getPlayerCardEl(player.idx), `-${ISLAND_BAIL}만`, 'minus');
           setTicker(bailMsg);
           if (isOnlineMode()) {
@@ -3040,9 +3200,9 @@
       // 3연속 더블 폭설 고립 직행
       if (isDouble && state.consecutiveDoubles >= 2) {
         state.consecutiveDoubles = 0;
-        player.pos = 4;
+        player.pos = ISLAND_TILE_ID;
         player.islandTurns = 1;
-        state.activeTileLanding = 4;
+        state.activeTileLanding = ISLAND_TILE_ID;
         playSfx('pay');
         triggerScreenShake();
         positionAllTokens();
@@ -3051,12 +3211,12 @@
 
         const tripleDoubleMsg = `🚨 3연속 더블! ${player.name}님이 폭설 고립 칸으로 직행합니다!`;
         setTicker(tripleDoubleMsg);
-        spawnFloatingText(getTileEl(4), '🚨 3연속 더블!', 'minus');
+        spawnFloatingText(getTileEl(ISLAND_TILE_ID), '🚨 3연속 더블!', 'minus');
 
         if (isOnlineMode()) {
           await pushOnlineGameState({
             shake: true,
-            popups: [{ targetType: 'tile', targetId: 4, text: '🚨 3연속 더블!', variant: 'minus' }],
+            popups: [{ targetType: 'tile', targetId: ISLAND_TILE_ID, text: '🚨 3연속 더블!', variant: 'minus' }],
             ticker: tripleDoubleMsg
           });
         }
@@ -3065,7 +3225,7 @@
           badge: '3연속 더블!',
           emoji: '🚨',
           title: '폭설 고립 직행!',
-          desc: '연속 3번 더블이 나와 폭설 고립(4번) 칸으로 이동하며 턴이 종료됩니다.'
+          desc: '연속 3번 더블이 나와 폭설 고립 칸으로 이동하며 턴이 종료됩니다.'
         });
 
         await advanceToNextPlayer();
@@ -3085,7 +3245,7 @@
         });
       }
 
-      const landedOnIsland = player.pos === 4;
+      const landedOnIsland = player.pos === ISLAND_TILE_ID;
       await handleTileArrival(player, player.pos, isDouble, true);
       if (!state || state.phase === 'GAME_OVER') return;
 
@@ -3121,7 +3281,7 @@
     const tokenEl = document.getElementById(`token-p${player.idx}`);
 
     for (let s = 1; s <= steps; s++) {
-      player.pos = (player.pos + 1) % 16;
+      player.pos = (player.pos + 1) % BOARD_SIZE;
       state.activeTileLanding = player.pos;
       playSfx('step');
 
@@ -3135,12 +3295,12 @@
 
       if (player.pos === 0) {
         player.lapCount = (Number(player.lapCount) || 0) + 1;
-        player.cash += 30;
+        player.cash += START_SALARY;
         playSfx('buy');
         renderPlayerHuds();
-        spawnFloatingText(getTileEl(0), '🏁 +30만!', 'plus');
-        spawnFloatingText(getPlayerCardEl(player.idx), '+30만', 'plus');
-        setTicker(`🏁 ${player.name}님 출발지 통과! 월급 +30만 원!`);
+        spawnFloatingText(getTileEl(0), `🏁 +${START_SALARY}만!`, 'plus');
+        spawnFloatingText(getPlayerCardEl(player.idx), `+${START_SALARY}만`, 'plus');
+        setTicker(`🏁 ${player.name}님 출발지 통과! 월급 +${START_SALARY}만 원!`);
       }
 
       await sleep(195);
@@ -3207,7 +3367,7 @@
     if (!state || state.phase === 'GAME_OVER') return;
 
     const fromPos = player.pos;
-    const steps = (targetId - fromPos + 16) % 16;
+    const steps = (targetId - fromPos + BOARD_SIZE) % BOARD_SIZE;
     await movePlayerSteps(player, steps);
     if (!state || state.phase === 'GAME_OVER') return;
 
@@ -3251,6 +3411,7 @@
     const nextLv = Math.min(4, (tile.buildLevel || 0) + 1);
     tile.buildLevel = tile.isTourist ? (nextLv >= 1 ? 4 : 0) : nextLv;
     tile.isLandmark = tile.buildLevel === 4;
+    tile.visits = Math.max(Number(tile.visits) || 0, tile.buildLevel);
     state.pendingData = null;
     playSfx(tile.isLandmark ? 'landmark' : 'buy');
     renderPlayerHuds();
@@ -3287,12 +3448,12 @@
         player.islandTurns = 1;
         renderPlayerHuds();
         const msg = `⛄ ${player.name}님이 폭설 고립 칸에 갇혔습니다!`;
-        spawnFloatingText(getTileEl(4), '⛄ 폭설 고립!', 'special');
+        spawnFloatingText(getTileEl(ISLAND_TILE_ID), '⛄ 폭설 고립!', 'special');
         setTicker(msg);
 
         if (isOnlineMode()) {
           await pushOnlineGameState({
-            popups: [{ targetType: 'tile', targetId: 4, text: '⛄ 폭설 고립!', variant: 'special' }],
+            popups: [{ targetType: 'tile', targetId: ISLAND_TILE_ID, text: '⛄ 폭설 고립!', variant: 'special' }],
             ticker: msg
           });
         }
@@ -3306,12 +3467,33 @@
         break;
       }
 
+      case 'rest': {
+        player.cash += 10;
+        playSfx('buy');
+        renderPlayerHuds();
+        const restMsg = `🛋️ ${player.name}님이 쉼터에서 커피 한 잔! 용돈 +10만 원`;
+        spawnFloatingText(getTileEl(tile.id), '🛋️ +10만', 'plus');
+        spawnFloatingText(getPlayerCardEl(player.idx), '+10만', 'plus');
+        setTicker(restMsg);
+        if (isOnlineMode()) {
+          await pushOnlineGameState({
+            popups: [
+              { targetType: 'tile', targetId: tile.id, text: '🛋️ +10만', variant: 'plus' },
+              { targetType: 'player', targetId: player.idx, text: '+10만', variant: 'plus' }
+            ],
+            ticker: restMsg
+          });
+        }
+        await sleep(420);
+        break;
+      }
+
       case 'festival': {
         const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
         if (myLands.length === 0) {
           const msg = `🎉 진안고원 축제에 도착했지만 아직 보유한 땅이 없어요.`;
           setTicker(msg);
-          spawnFloatingText(getTileEl(8), '보유 땅 없음', 'special');
+          spawnFloatingText(getTileEl(12), '보유 땅 없음', 'special');
           if (isOnlineMode()) {
             await pushOnlineGameState({
               popups: [{ targetType: 'tile', targetId: 8, text: '보유 땅 없음', variant: 'special' }],
@@ -3350,24 +3532,27 @@
     const curLv = isFirstBuy ? -1 : (tile.buildLevel || 0);
     const isLandmarkStep = !isFirstBuy && curLv === 3;
     const minTarget = isFirstBuy ? 0 : (isLandmarkStep ? 4 : curLv + 1);
-    const baseMax = isFirstBuy ? 2 : (isLandmarkStep ? 4 : 3);
+    const baseMax = isFirstBuy ? 1 : (isLandmarkStep ? 4 : 3);
 
-    // 클래식: 완주 바퀴 수에 따른 건설 상한 + 인수 직후엔 기존 단계보다 한 단계 높은 범위까지만
-    const classic = isClassicMode();
-    const lapCap = getMaxBuildLevelForPlayer(player);
-    let maxTarget = Math.min(baseMax, lapCap);
+    // 방문 횟수 기반 해금: 해금된 최대 단계까지만 건설 가능 (클래식 인수 직후엔 기존 단계 +1 이내)
+    const visitCount = isFirstBuy ? 1 : Math.max(1, Number(tile.visits) || 0);
+    const unlockedLv = isFirstBuy ? 1 : getUnlockedLevel(tile);
+    let maxTarget = Math.min(baseMax, unlockedLv);
     const takeoverFrom = state.pendingData && state.pendingData.takeoverFromLevel;
-    if (classic && takeoverFrom !== undefined && takeoverFrom !== null) {
+    if (isClassicMode() && takeoverFrom !== undefined && takeoverFrom !== null) {
       maxTarget = Math.min(maxTarget, Number(takeoverFrom) + 1);
     }
-    const laps = Math.max(0, Number(player.lapCount) || 0);
 
     if (maxTarget < minTarget) {
-      const needLaps = minTarget === 4 ? 3 : Math.max(1, minTarget - 1);
-      const lockMsg = `🔒 클래식 모드: ${laps}바퀴째라 아직 ${minTarget === 4 ? '랜드마크' : `${minTarget}단계`} 건설이 불가능해요! (${needLaps}바퀴 완주 필요)`;
+      const lockMsg = `🔒 현재 방문 ${visitCount}회 · 해금 최대 ${stageLabelShort(unlockedLv)}. `
+        + `${stageLabelShort(minTarget)} 건설은 ${minTarget}번째 방문 시 해금돼요!`;
       setTicker(lockMsg);
-      showToast(lockMsg);
-      return Promise.resolve(null);
+      return showSimpleNoticeModal({
+        badge: '🔒 건설 해금 대기',
+        emoji: '🔒',
+        title: tile.name,
+        desc: lockMsg
+      }).then(() => null);
     }
 
     state.phase = 'MODAL';
@@ -3392,19 +3577,18 @@
 
     const lineObj = COLOR_LINES.find((l) => l.id === tile.line);
     const lineTitle = lineObj ? lineObj.name : `${tile.line}라인`;
+    const maxLabel = stageLabelShort(maxTarget);
     el.buildModalBadge.textContent = isFirstBuy
-      ? `${lineTitle} · 첫 방문 건설 (최대 ${Math.min(2, maxTarget)}단계)`
-      : (isLandmarkStep ? `${lineTitle} · 👑 랜드마크 승격!` : `${lineTitle} · 추가 증축 (최대 ${Math.min(3, maxTarget)}단계)`);
+      ? `${lineTitle} · 첫 방문 (1단계까지)`
+      : (isLandmarkStep ? `${lineTitle} · 👑 랜드마크 승격!` : `${lineTitle} · 추가 증축 (최대 ${maxLabel})`);
     el.buildModalEmoji.textContent = tile.emoji;
     el.buildModalTitle.textContent = tile.name;
     el.buildModalSubtitle.textContent = isFirstBuy
-      ? '땅 구매와 함께 최대 2단계(브루랩 매장)까지 체크해 한 번에 지을 수 있어요!'
+      ? '땅을 사고 1단계 테이크아웃 부스를 지을 수 있어요. 더 높은 건물은 재방문할 때마다 해금돼요!'
       : (isLandmarkStep
-          ? '3단계 대형 로스터리가 완공된 땅입니다! 인수 불가 4단계 랜드마크를 세울까요?'
-          : '체크박스를 터치해 원하는 단계까지 추가로 증축하세요!');
-    if (classic) {
-      el.buildModalSubtitle.textContent += ` (👑 클래식 · ${laps}바퀴째: 최대 ${maxTarget >= 4 ? '랜드마크' : maxTarget + '단계'}까지)`;
-    }
+          ? '3단계 대형 로스터리 완공! 4번째 방문부터 인수 불가 랜드마크를 세울 수 있어요.'
+          : '체크박스를 터치해 해금된 단계까지 증축하세요!');
+    if (el.buildUnlockInfo) el.buildUnlockInfo.innerHTML = buildUnlockInfoHtml(visitCount, unlockedLv);
 
     el.buildCancelBtn.textContent = isFirstBuy ? '그냥 지나가기' : '증축 안 함';
 
@@ -3432,11 +3616,7 @@
         let rightTag = `+${stepCost}만`;
         if (isBuilt) rightTag = '완공됨';
         else if (isLocked) {
-          if (classic && lv <= baseMax && lv > maxTarget) {
-            rightTag = lv === 4 ? '3바퀴 후 가능' : `${Math.max(1, lv - 1)}바퀴 후 가능`;
-          } else {
-            rightTag = lv === 4 ? '3단계 후 재방문' : '재방문 시 가능';
-          }
+          rightTag = `${lv}번째 방문 시`;
         }
 
         const lockExtra = lv === 4 ? ' · 🔒인수불가' : '';
@@ -3575,6 +3755,7 @@
     player.cash -= choice.totalCost;
     tile.owner = player.idx;
     tile.buildLevel = choice.targetLevel;
+    tile.visits = 1;
     tile.isLandmark = false;
     renderPlayerHuds();
     updateBoardTilesUI();
@@ -3670,6 +3851,7 @@
     owner.cash += takeoverCost;
     tile.owner = player.idx;
     tile.isFestival = false;
+    tile.visits = Math.max(0, Number(tile.visits) || 0) + 1;
     playSfx('landmark');
     renderPlayerHuds();
     updateBoardTilesUI();
@@ -3760,6 +3942,7 @@
 
       // 일반 땅 재방문: 4단계 랜드마크 미완성 상태면 증축/랜드마크 모달 오픈
       if (!tile.isLandmark && (tile.buildLevel || 0) < 4) {
+        tile.visits = Math.max(0, Number(tile.visits) || 0) + 1;
         state.turnStage = 'DECIDE_UPGRADE';
         state.pendingData = { tileId: tile.id, isDouble };
         if (isOnlineMode()) {
@@ -3952,6 +4135,7 @@
     const refund = calculateSellRefund(soldTile);
     soldTile.owner = null;
     soldTile.buildLevel = 0;
+      soldTile.visits = 0;
     soldTile.isLandmark = false;
     soldTile.isFestival = false;
     player.cash += refund;
@@ -4002,6 +4186,7 @@
       player.cash += refund;
       soldTile.owner = null;
       soldTile.buildLevel = 0;
+      soldTile.visits = 0;
       soldTile.isLandmark = false;
       soldTile.isFestival = false;
       playSfx('buy');
@@ -4123,14 +4308,14 @@
 
       case 'go_start': {
         const fromPos = player.pos;
-        const stepsToStart = (16 - fromPos) % 16 || 16;
-        const msg = `🏁 ${player.name}님 출발지로 직행! 월급 +30만 원!`;
+        const stepsToStart = (BOARD_SIZE - fromPos) % BOARD_SIZE || BOARD_SIZE;
+        const msg = `🏁 ${player.name}님 출발지로 직행! 월급 +${START_SALARY}만 원!`;
         setTicker(msg);
         await movePlayerSteps(player, stepsToStart);
         if (isOnlineMode()) {
           await pushOnlineGameState({
             move: { playerIdx: player.idx, fromPos, steps: stepsToStart },
-            popups: [{ targetType: 'player', targetId: player.idx, text: '+30만', variant: 'plus' }],
+            popups: [{ targetType: 'player', targetId: player.idx, text: `+${START_SALARY}만`, variant: 'plus' }],
             ticker: msg
           });
         }
@@ -4139,20 +4324,20 @@
       }
 
       case 'go_island': {
-        player.pos = 4;
+        player.pos = ISLAND_TILE_ID;
         player.islandTurns = 1;
-        state.activeTileLanding = 4;
+        state.activeTileLanding = ISLAND_TILE_ID;
         playSfx('pay');
         positionAllTokens();
         updateBoardTilesUI();
         renderPlayerHuds();
 
         const msg = `⛄ 폭설 주의보! ${player.name}님이 폭설 고립 칸으로 이동했습니다.`;
-        spawnFloatingText(getTileEl(4), '⛄ 폭설 고립!', 'special');
+        spawnFloatingText(getTileEl(ISLAND_TILE_ID), '⛄ 폭설 고립!', 'special');
         setTicker(msg);
         if (isOnlineMode()) {
           await pushOnlineGameState({
-            popups: [{ targetType: 'tile', targetId: 4, text: '⛄ 폭설 고립!', variant: 'special' }],
+            popups: [{ targetType: 'tile', targetId: ISLAND_TILE_ID, text: '⛄ 폭설 고립!', variant: 'special' }],
             ticker: msg
           });
         }
@@ -4226,7 +4411,7 @@
         );
         if (!state || state.phase === 'GAME_OVER') return;
         const fromPos = player.pos;
-        const stepsToTarget = (pickedId - fromPos + 16) % 16 || 16;
+        const stepsToTarget = (pickedId - fromPos + BOARD_SIZE) % BOARD_SIZE || BOARD_SIZE;
         const msg = `🚀 ${player.name}님이 [${state.tiles[pickedId].name}](으)로 점프!`;
         setTicker(msg);
         state.pendingData = null;
