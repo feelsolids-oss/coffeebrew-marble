@@ -128,6 +128,13 @@
   ];
 
   const TOURIST_TILE_IDS = [5, 10, 15];
+  // 보드 한 변(코너 사이)의 소유 가능 지역 (클래식 '한 변 독점')
+  const BOARD_SIDES = [
+    { name: '1번 변', tileIds: [1, 2] },
+    { name: '2번 변', tileIds: [5, 6, 7] },
+    { name: '3번 변', tileIds: [9, 10, 11] },
+    { name: '4번 변', tileIds: [13, 14, 15] }
+  ];
   const SHUTTLE_TILE_ID = 3;
   const ISLAND_BAIL = 20;
 
@@ -456,9 +463,37 @@
 
   const myClientId = getOrCreateClientId();
 
+  // ================= 게임 모드 (speed / classic) =================
+  const GAME_MODES = {
+    speed: { id: 'speed', icon: '⚡', name: '스피드 커피내기', short: '스피드', time: '5~10분' },
+    classic: { id: 'classic', icon: '👑', name: '클래식 정통모드', short: '클래식', time: '20~30분' }
+  };
+
+  // gameMode 값이 없거나 이상하면 'speed' (기존 방/저장 데이터 호환)
+  function normalizeGameMode(mode) {
+    return mode === 'classic' ? 'classic' : 'speed';
+  }
+
+  function getGameModeInfo(mode) {
+    return GAME_MODES[normalizeGameMode(mode)];
+  }
+
+  function isClassicMode() {
+    return Boolean(state) && normalizeGameMode(state.gameMode) === 'classic';
+  }
+
+  // 클래식: 플레이어 완주 바퀴 수별 최대 건설 단계 (0바퀴→1, 1바퀴→2, 2바퀴→3, 3바퀴+→4)
+  function getMaxBuildLevelForPlayer(player) {
+    if (!isClassicMode()) return 4;
+    const laps = Math.max(0, Number(player && player.lapCount) || 0);
+    return Math.min(4, laps + 1);
+  }
+
   // ================= 로비 설정 상태 =================
   const lobbyConfig = {
     mode: 'local',
+    gameMode: 'speed',
+    onlineGameMode: 'speed',
     onlineSubtab: 'create',
     selectedBet: '☕ 아메리카노 쏘기',
     playerCount: 3,
@@ -546,6 +581,10 @@
     joinRoomBtn: document.getElementById('joinRoomBtn'),
 
     waitingBetBadge: document.getElementById('waitingBetBadge'),
+    gameModeSelector: document.getElementById('gameModeSelector'),
+    onlineGameModeSelector: document.getElementById('onlineGameModeSelector'),
+    gameModeBadge: document.getElementById('gameModeBadge'),
+    receiptModeBadge: document.getElementById('receiptModeBadge'),
     waitingRoomCode: document.getElementById('waitingRoomCode'),
     copyRoomCodeBtn: document.getElementById('copyRoomCodeBtn'),
     waitingCountStatus: document.getElementById('waitingCountStatus'),
@@ -825,14 +864,16 @@
       }
     });
 
-    const hasImminentWarning =
+    const hasImminentWarning = isClassicMode() && (
       touristCount === TOURIST_TILE_IDS.length - 1 ||
       occupiedLines === 2 ||
-      bestLineInfo.owned === bestLineInfo.total - 1;
+      bestLineInfo.owned === bestLineInfo.total - 1
+    );
 
     return {
       touristCount,
       touristTotal: TOURIST_TILE_IDS.length,
+      completedSide: BOARD_SIDES.find((side) => side.tileIds.every((id) => state.tiles[id].owner === playerIdx)) || null,
       occupiedLines,
       occupiedLineIds,
       tripleTarget: 3,
@@ -1265,7 +1306,7 @@
   }
 
   // ================= 2. marble_rooms 어댑터 & 온라인 방 관리 =================
-  function buildPlayingGameState(lobbyPlayers) {
+  function buildPlayingGameState(lobbyPlayers, gameMode = 'speed') {
     const players = lobbyPlayers.map((lp, i) => {
       const ch = getCharacter(lp.charId);
       const theme = PLAYER_THEMES[i];
@@ -1280,7 +1321,8 @@
         cash: 100,
         pos: 0,
         islandTurns: 0,
-        shields: 0
+        shields: 0,
+        lapCount: 0
       };
     });
 
@@ -1293,6 +1335,7 @@
     }));
 
     return {
+      gameMode: normalizeGameMode(gameMode),
       lobbyPlayers,
       players,
       tiles: compactTiles,
@@ -1423,6 +1466,7 @@
         max_players: lobbyConfig.onlineMaxPlayers,
         version: 1,
         game_state: {
+          gameMode: normalizeGameMode(lobbyConfig.onlineGameMode),
           lobbyPlayers: [
             {
               clientId: myClientId,
@@ -1525,7 +1569,7 @@
       const isRoomFullNow = lobbyPlayers.length >= room.max_players;
       const nextStatus = isRoomFullNow ? 'playing' : 'waiting';
       const nextGameState = isRoomFullNow
-        ? buildPlayingGameState(lobbyPlayers)
+        ? buildPlayingGameState(lobbyPlayers, gs.gameMode)
         : { ...gs, lobbyPlayers };
 
       const updatedRoom = await dbUpdateRoom({
@@ -1646,7 +1690,7 @@
     const maxP = row.max_players || 4;
     const isHost = row.host_client_id === myClientId;
 
-    el.waitingBetBadge.textContent = row.bet_title;
+    el.waitingBetBadge.textContent = `${getGameModeInfo(gs.gameMode).icon} ${getGameModeInfo(gs.gameMode).short} · ${row.bet_title}`;
     el.waitingRoomCode.textContent = row.room_code;
     el.waitingCountStatus.textContent = `참가자 ${lobbyPlayers.length} / ${maxP}명`;
 
@@ -1771,7 +1815,7 @@
         return;
       }
 
-      const playingState = buildPlayingGameState(lobbyPlayers);
+      const playingState = buildPlayingGameState(lobbyPlayers, room.game_state && room.game_state.gameMode);
       const updated = await dbUpdateRoom({
         ...room,
         status: 'playing',
@@ -1829,7 +1873,8 @@
         soft: theme.soft,
         svg: ch.svg,
         shields: p.shields || 0,
-        islandTurns: p.islandTurns || 0
+        islandTurns: p.islandTurns || 0,
+        lapCount: Math.max(0, Number(p.lapCount) || 0)
       };
     });
 
@@ -1851,6 +1896,7 @@
 
     return {
       mode: 'online',
+      gameMode: normalizeGameMode(gs.gameMode),
       roomCode: row.room_code,
       hostClientId: row.host_client_id,
       betTitle: row.bet_title,
@@ -1881,6 +1927,7 @@
 
   function serializeRuntimeStateForDb() {
     return {
+      gameMode: normalizeGameMode(state.gameMode),
       lobbyPlayers: state.lobbyPlayers || [],
       players: state.players.map((p) => ({
         idx: p.idx,
@@ -1891,7 +1938,8 @@
         cash: p.cash,
         pos: p.pos,
         islandTurns: p.islandTurns,
-        shields: p.shields
+        shields: p.shields,
+        lapCount: Math.max(0, Number(p.lapCount) || 0)
       })),
       tiles: state.tiles.map((t) => ({
         id: t.id,
@@ -2129,6 +2177,8 @@
         SELECT_FESTIVAL: `🎉 ${currentP.name}님이 축제 땅을 고르는 중입니다...`,
         SELECT_CITY_SWAP: `🔄 ${currentP.name}님이 교환할 땅을 고르는 중입니다...`,
         SELECT_JUMP: `🚀 ${currentP.name}님이 점프할 땅을 고르는 중입니다...`,
+        SELECT_START_BONUS: `🏁 ${currentP.name}님이 출발지 보너스 땅을 고르는 중입니다...`,
+        SELECT_DEBT_SALE: `🏦 ${currentP.name}님이 지불 자금 마련을 위해 땅을 매각 중입니다...`,
         SELECT_FORCED_SALE: `🏦 ${currentP.name}님이 매각할 땅을 고르는 중입니다...`,
         DECIDE_BUY: `🏗️ ${currentP.name}님이 토지 및 건물 건설을 선택 중입니다...`,
         DECIDE_UPGRADE: `🏗️ ${currentP.name}님이 추가 건설·랜드마크를 선택 중입니다...`,
@@ -2163,6 +2213,12 @@
         await executeShuttleMove(player, wasDouble);
         if (!state || state.phase === 'GAME_OVER') return;
         await finishTurnAfterArrival(player, wasDouble, player.pos === 4);
+        return;
+      }
+      if (state.turnStage === 'SELECT_START_BONUS') {
+        await executeStartExactBonus(player);
+        if (!state || state.phase === 'GAME_OVER') return;
+        await finishTurnAfterArrival(player, wasDouble, false);
         return;
       }
       if (state.turnStage === 'SELECT_FESTIVAL') {
@@ -2211,6 +2267,9 @@
   function setupGameTopHeader() {
     const shortBet = state.betTitle.replace(' 쏘기', '').replace(' 내기', '');
     el.activeBetBadge.textContent = shortBet;
+    const gm = getGameModeInfo(state.gameMode);
+    el.gameModeBadge.textContent = `${gm.icon} ${gm.short}`;
+    el.gameModeBadge.title = `${gm.name} (${gm.time})`;
     if (state.mode === 'online') {
       el.onlineRoomBadge.textContent = `🌐 ${state.roomCode}`;
       el.onlineRoomBadge.classList.remove('hidden');
@@ -2260,7 +2319,8 @@
         cash: 100,
         pos: 0,
         islandTurns: 0,
-        shields: 0
+        shields: 0,
+        lapCount: 0
       });
     }
 
@@ -2274,6 +2334,7 @@
 
     state = {
       mode: 'local',
+      gameMode: normalizeGameMode(lobbyConfig.gameMode),
       betTitle: lobbyConfig.selectedBet,
       players,
       tiles,
@@ -2720,7 +2781,7 @@
             });
           }
 
-          await handleTileArrival(player, player.pos, false);
+          await handleTileArrival(player, player.pos, false, true);
           if (!state || state.phase === 'GAME_OVER') return;
           await finishTurnAfterArrival(player, false, false);
           return;
@@ -2793,7 +2854,7 @@
       }
 
       const landedOnIsland = player.pos === 4;
-      await handleTileArrival(player, player.pos, isDouble);
+      await handleTileArrival(player, player.pos, isDouble, true);
       if (!state || state.phase === 'GAME_OVER') return;
 
       await finishTurnAfterArrival(player, isDouble, landedOnIsland);
@@ -2841,6 +2902,7 @@
       updateBoardTilesUI();
 
       if (player.pos === 0) {
+        player.lapCount = (Number(player.lapCount) || 0) + 1;
         player.cash += 30;
         playSfx('buy');
         renderPlayerHuds();
@@ -2930,7 +2992,52 @@
     await handleTileArrival(player, player.pos, isDouble);
   }
 
-  async function handleTileArrival(player, tileId, isDouble) {
+  // 클래식 보너스: 주사위로 출발지에 정확히 멈추면 내 땅 1곳 무료 1단계 업그레이드 (3단계 땅은 랜드마크 승격)
+  async function executeStartExactBonus(player) {
+    const candidates = state.tiles.filter(
+      (t) => t.type === 'land' && t.owner === player.idx && !t.isLandmark && (t.buildLevel || 0) < 4
+    );
+    if (candidates.length === 0) {
+      const msg = '🏁 출발지 정확히 도착! 하지만 무료로 업그레이드할 내 땅이 없어요.';
+      setTicker(msg);
+      if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
+      await sleep(420);
+      return;
+    }
+
+    state.turnStage = 'SELECT_START_BONUS';
+    if (isOnlineMode()) {
+      await pushOnlineGameState({ ticker: `🏁 ${player.name}님이 출발지 보너스 땅을 선택 중입니다!` });
+    }
+    const pickedId = await promptBoardTileSelection(
+      candidates.map((t) => t.id),
+      '🏁 출발지 정확히 도착! 무료 1단계 업그레이드할 [내 땅]을 터치하세요!'
+    );
+    if (!state || state.phase === 'GAME_OVER') return;
+
+    const tile = state.tiles[pickedId];
+    const nextLv = Math.min(4, (tile.buildLevel || 0) + 1);
+    tile.buildLevel = tile.isTourist ? (nextLv >= 1 ? 4 : 0) : nextLv;
+    tile.isLandmark = tile.buildLevel === 4;
+    state.pendingData = null;
+    playSfx(tile.isLandmark ? 'landmark' : 'buy');
+    renderPlayerHuds();
+    updateBoardTilesUI();
+
+    const label = tile.isLandmark ? '👑 무료 랜드마크!' : `🎁 무료 ${tile.buildLevel}단계!`;
+    const msg = `🏁 출발지 정확히 도착 보너스! [${tile.name}] ${tile.isLandmark ? '랜드마크 승격' : tile.buildLevel + '단계 무료 증축'}!`;
+    spawnFloatingText(getTileEl(tile.id), label, 'special');
+    setTicker(msg);
+    if (isOnlineMode()) {
+      await pushOnlineGameState({
+        popups: [{ targetType: 'tile', targetId: tile.id, text: label, variant: 'special' }],
+        ticker: msg
+      });
+    }
+    await sleep(480);
+  }
+
+  async function handleTileArrival(player, tileId, isDouble, fromDice = false) {
     if (!state || state.phase === 'GAME_OVER') return;
     const tile = state.tiles[tileId];
 
@@ -2938,6 +3045,9 @@
       case 'start': {
         setTicker(`🏁 ${player.name}님이 출발점에 도착했습니다!`);
         await sleep(260);
+        if (fromDice && isClassicMode()) {
+          await executeStartExactBonus(player);
+        }
         break;
       }
 
@@ -3004,12 +3114,31 @@
   // 4단계 체크박스형 건설 선택 모달 (신규 매입 시 최대 2단계 / 재방문·인수 직후 3단계 / 3단계 완공 시 4단계 랜드마크)
   function showCheckboxBuildModal(player, tile, isFirstBuy) {
     closeTileDetailSheet();
-    state.phase = 'MODAL';
 
     const curLv = isFirstBuy ? -1 : (tile.buildLevel || 0);
     const isLandmarkStep = !isFirstBuy && curLv === 3;
     const minTarget = isFirstBuy ? 0 : (isLandmarkStep ? 4 : curLv + 1);
-    const maxTarget = isFirstBuy ? 2 : (isLandmarkStep ? 4 : 3);
+    const baseMax = isFirstBuy ? 2 : (isLandmarkStep ? 4 : 3);
+
+    // 클래식: 완주 바퀴 수에 따른 건설 상한 + 인수 직후엔 기존 단계보다 한 단계 높은 범위까지만
+    const classic = isClassicMode();
+    const lapCap = getMaxBuildLevelForPlayer(player);
+    let maxTarget = Math.min(baseMax, lapCap);
+    const takeoverFrom = state.pendingData && state.pendingData.takeoverFromLevel;
+    if (classic && takeoverFrom !== undefined && takeoverFrom !== null) {
+      maxTarget = Math.min(maxTarget, Number(takeoverFrom) + 1);
+    }
+    const laps = Math.max(0, Number(player.lapCount) || 0);
+
+    if (maxTarget < minTarget) {
+      const needLaps = minTarget === 4 ? 3 : Math.max(1, minTarget - 1);
+      const lockMsg = `🔒 클래식 모드: ${laps}바퀴째라 아직 ${minTarget === 4 ? '랜드마크' : `${minTarget}단계`} 건설이 불가능해요! (${needLaps}바퀴 완주 필요)`;
+      setTicker(lockMsg);
+      showToast(lockMsg);
+      return Promise.resolve(null);
+    }
+
+    state.phase = 'MODAL';
 
     const calcTotalCostForTarget = (targetLv) => {
       let sum = 0;
@@ -3032,8 +3161,8 @@
     const lineObj = COLOR_LINES.find((l) => l.id === tile.line);
     const lineTitle = lineObj ? lineObj.name : `${tile.line}라인`;
     el.buildModalBadge.textContent = isFirstBuy
-      ? `${lineTitle} · 첫 방문 건설 (최대 2단계)`
-      : (isLandmarkStep ? `${lineTitle} · 👑 랜드마크 승격!` : `${lineTitle} · 추가 증축 (최대 3단계)`);
+      ? `${lineTitle} · 첫 방문 건설 (최대 ${Math.min(2, maxTarget)}단계)`
+      : (isLandmarkStep ? `${lineTitle} · 👑 랜드마크 승격!` : `${lineTitle} · 추가 증축 (최대 ${Math.min(3, maxTarget)}단계)`);
     el.buildModalEmoji.textContent = tile.emoji;
     el.buildModalTitle.textContent = tile.name;
     el.buildModalSubtitle.textContent = isFirstBuy
@@ -3041,6 +3170,9 @@
       : (isLandmarkStep
           ? '3단계 대형 로스터리가 완공된 땅입니다! 인수 불가 4단계 랜드마크를 세울까요?'
           : '체크박스를 터치해 원하는 단계까지 추가로 증축하세요!');
+    if (classic) {
+      el.buildModalSubtitle.textContent += ` (👑 클래식 · ${laps}바퀴째: 최대 ${maxTarget >= 4 ? '랜드마크' : maxTarget + '단계'}까지)`;
+    }
 
     el.buildCancelBtn.textContent = isFirstBuy ? '그냥 지나가기' : '증축 안 함';
 
@@ -3068,7 +3200,11 @@
         let rightTag = `+${stepCost}만`;
         if (isBuilt) rightTag = '완공됨';
         else if (isLocked) {
-          rightTag = lv === 4 ? '3단계 후 재방문' : '재방문 시 가능';
+          if (classic && lv <= baseMax && lv > maxTarget) {
+            rightTag = lv === 4 ? '3바퀴 후 가능' : `${Math.max(1, lv - 1)}바퀴 후 가능`;
+          } else {
+            rightTag = lv === 4 ? '3단계 후 재방문' : '재방문 시 가능';
+          }
         }
 
         const lockExtra = lv === 4 ? ' · 🔒인수불가' : '';
@@ -3297,6 +3433,7 @@
     state.pendingData = null;
     if (!wantTakeover) return;
 
+    const levelBeforeTakeover = tile.buildLevel || 0;
     player.cash -= takeoverCost;
     owner.cash += takeoverCost;
     tile.owner = player.idx;
@@ -3330,7 +3467,7 @@
 
     if ((tile.buildLevel || 0) < 4 && player.cash >= nextStepMinCost) {
       state.turnStage = 'DECIDE_UPGRADE';
-      state.pendingData = { tileId: tile.id, isDouble };
+      state.pendingData = { tileId: tile.id, isDouble, takeoverFromLevel: levelBeforeTakeover };
       if (isOnlineMode()) {
         await pushOnlineGameState({
           ticker: `🏗️ ${player.name}님이 인수한 [${tile.name}] 추가 증축을 선택 중입니다...`
@@ -3438,6 +3575,8 @@
       }
       await sleep(650);
     } else {
+      await sellLandsToCoverDebt(player, toll);
+      if (!state || state.phase === 'GAME_OVER') return;
       const actualTransfer = Math.max(0, Math.min(player.cash, toll));
       player.cash -= toll;
       owner.cash += actualTransfer;
@@ -3603,6 +3742,52 @@
       await pushOnlineGameState({ popups, ticker: msg });
     }
     await sleep(500);
+  }
+
+  // 클래식 모드: 통행료/비용이 부족하면 즉시 파산하지 않고 땅(랜드마크 제외)을 투입액의 50%에 매각해 방어
+  async function sellLandsToCoverDebt(player, needed) {
+    if (!isClassicMode() || !state) return;
+    const prevStage = state.turnStage;
+    while (state && state.phase !== 'GAME_OVER' && player.cash < needed) {
+      const sellable = state.tiles.filter(
+        (t) => t.type === 'land' && t.owner === player.idx && !t.isLandmark && (t.buildLevel || 0) < 4
+      );
+      if (sellable.length === 0) break;
+
+      state.turnStage = 'SELECT_DEBT_SALE';
+      if (isOnlineMode()) {
+        await pushOnlineGameState({ ticker: `🏦 ${player.name}님이 지불 자금 마련을 위해 땅을 매각 중입니다...` });
+      }
+      const shortage = needed - player.cash;
+      const pickedId = await promptBoardTileSelection(
+        sellable.map((t) => t.id),
+        `🏦 ${shortage}만 부족! 매각할 [내 땅]을 터치하세요 (투입액의 50% 환급)`
+      );
+      if (!state || state.phase === 'GAME_OVER') return;
+
+      const soldTile = state.tiles[pickedId];
+      const refund = Math.max(1, Math.round(getInvestedCost(soldTile) * 0.5));
+      player.cash += refund;
+      soldTile.owner = null;
+      soldTile.buildLevel = 0;
+      soldTile.isLandmark = false;
+      soldTile.isFestival = false;
+      playSfx('buy');
+      renderPlayerHuds();
+      updateBoardTilesUI();
+
+      const msg = `🏦 ${player.name}님이 [${soldTile.name}]을(를) 매각해 ${refund}만 원을 마련했습니다.`;
+      const popups = [
+        { targetType: 'tile', targetId: soldTile.id, text: '🏦 매각', variant: 'special' },
+        { targetType: 'player', targetId: player.idx, text: `+${refund}만`, variant: 'plus' }
+      ];
+      spawnFloatingText(getTileEl(soldTile.id), '🏦 매각', 'special');
+      spawnFloatingText(getPlayerCardEl(player.idx), `+${refund}만`, 'plus');
+      setTicker(msg);
+      if (isOnlineMode()) await pushOnlineGameState({ popups, ticker: msg });
+      await sleep(420);
+    }
+    if (state && state.phase !== 'GAME_OVER') state.turnStage = prevStage;
   }
 
   async function handleChanceCard(player, isDouble) {
@@ -3872,6 +4057,8 @@
           .filter((t) => t.type === 'land' && t.owner === player.idx)
           .reduce((acc, t) => acc + (t.isTourist ? (t.isLandmark ? 1 : 0) : Number(t.buildLevel || 0)), 0);
         const fee = Math.max(5, buildingCount * 2);
+        await sellLandsToCoverDebt(player, fee);
+        if (!state || state.phase === 'GAME_OVER') return;
         player.cash -= fee;
         playSfx(player.cash < 0 ? 'bankrupt' : 'pay');
         renderPlayerHuds();
@@ -4013,6 +4200,8 @@
 
   async function checkAndHandleMonopolyVictory(candidateIdx, extraFx = {}) {
     if (!state || state.phase === 'GAME_OVER') return false;
+    // 독점 즉시 승리는 클래식 모드 전용 (스피드는 첫 파산 승부)
+    if (!isClassicMode()) return false;
     const stats = getPlayerMonopolyStats(candidateIdx);
 
     let reasonType = null;
@@ -4020,10 +4209,13 @@
 
     if (stats.touristCount >= stats.touristTotal) {
       reasonType = 'TOURIST_MONOPOLY';
-      reasonLabel = '🏝️ 관광지 독점 (3대 명소 완성)';
+      reasonLabel = '🏝️ 명소(관광지) 독점 승리 (3대 명소 완성)';
     } else if (stats.completedLine) {
       reasonType = 'LINE_MONOPOLY';
-      reasonLabel = `🏁 라인 독점 (${stats.completedLine.short} 완성)`;
+      reasonLabel = `🎨 컬러/테마 독점 승리 (${stats.completedLine.short} 완성)`;
+    } else if (stats.completedSide) {
+      reasonType = 'SIDE_MONOPOLY';
+      reasonLabel = `🏁 라인(한 변) 독점 승리 (${stats.completedSide.name} 완성)`;
     } else if (stats.occupiedLines >= stats.tripleTarget) {
       reasonType = 'TRIPLE_MONOPOLY';
       reasonLabel = '🌈 트리플 독점 (3개 라인 점령)';
@@ -4144,6 +4336,7 @@
     el.receiptTurns.textContent = `총 ${state.turnCount} 턴`;
     el.receiptEndReason.textContent = res.reasonLabel || '💥 파산 승 (첫 파산 발생)';
     el.receiptBetItem.textContent = state.betTitle;
+    el.receiptModeBadge.textContent = `${getGameModeInfo(state.gameMode).icon} ${getGameModeInfo(state.gameMode).name}`;
 
     el.receiptLoserAvatar.innerHTML = loser.svg;
     el.receiptLoserName.textContent = `${loser.tag} ${loser.name}`;
@@ -4172,6 +4365,7 @@
       '☕ COFFEE BREW BET RECEIPT',
       `일시: ${res.endedAtStr || nowDateString()}`,
       `내기: ${state.betTitle}`,
+      `모드: ${getGameModeInfo(state.gameMode).icon} ${getGameModeInfo(state.gameMode).name}`,
       `종료: ${res.reasonLabel || '파산'}`,
       `🏆 승자: ${winner ? winner.name : '-'}`,
       `💸 오늘의 물주: ${loser.name}`,
@@ -4276,7 +4470,7 @@
         ? state.lobbyPlayers
         : state.players.map((p) => ({ clientId: p.clientId, name: p.name, charId: p.charId }));
 
-      const freshGameState = buildPlayingGameState(lobbyList);
+      const freshGameState = buildPlayingGameState(lobbyList, state.gameMode);
       onlineCtx.version += 1;
 
       const data = await dbUpdateRoom({
@@ -4356,6 +4550,21 @@
       if (!btn) return;
       playSfx('tap');
       switchLobbyMode(btn.dataset.mode);
+    });
+
+    el.gameModeSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.game-mode-card');
+      if (!btn) return;
+      playSfx('tap');
+      lobbyConfig.gameMode = normalizeGameMode(btn.dataset.gamemode);
+      el.gameModeSelector.querySelectorAll('.game-mode-card').forEach((b) => b.classList.toggle('selected', b === btn));
+    });
+    el.onlineGameModeSelector.addEventListener('click', (e) => {
+      const btn = e.target.closest('.game-mode-card');
+      if (!btn) return;
+      playSfx('tap');
+      lobbyConfig.onlineGameMode = normalizeGameMode(btn.dataset.gamemode);
+      el.onlineGameModeSelector.querySelectorAll('.game-mode-card').forEach((b) => b.classList.toggle('selected', b === btn));
     });
 
     el.betSelector.addEventListener('click', (e) => {

@@ -41,6 +41,22 @@
       <!-- [A] 로컬 대전 설정 패널 -->
       <div id="localSetupPanel" class="mode-panel">
         <div class="setup-section">
+          <h2 class="setup-label">⚙️ 게임 모드</h2>
+          <div id="gameModeSelector" class="game-mode-grid">
+            <button type="button" class="game-mode-card selected" data-gamemode="speed">
+              <span class="gm-title">⚡ 스피드 커피내기</span>
+              <span class="gm-time">5~10분</span>
+              <span class="gm-desc">첫 파산자 발생 시 즉시 종료</span>
+            </button>
+            <button type="button" class="game-mode-card" data-gamemode="classic">
+              <span class="gm-title">👑 클래식 정통모드</span>
+              <span class="gm-time">20~30분</span>
+              <span class="gm-desc">바퀴별 건설 제한 · 독점 승리 · 매각 방어</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="setup-section">
           <h2 class="setup-label">1. 오늘의 내기 종목</h2>
           <div id="betSelector" class="bet-grid">
             <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
@@ -122,7 +138,20 @@
 
         <!-- 방 만들기 -->
         <div id="onlineCreateBox" class="setup-section online-form-box">
-          <h2 class="setup-label">1. 내기 종목 선택</h2>
+          <h2 class="setup-label">⚙️ 게임 모드</h2>
+          <div id="onlineGameModeSelector" class="game-mode-grid">
+            <button type="button" class="game-mode-card selected" data-gamemode="speed">
+              <span class="gm-title">⚡ 스피드 커피내기</span>
+              <span class="gm-time">5~10분</span>
+              <span class="gm-desc">첫 파산자 발생 시 즉시 종료</span>
+            </button>
+            <button type="button" class="game-mode-card" data-gamemode="classic">
+              <span class="gm-title">👑 클래식 정통모드</span>
+              <span class="gm-time">20~30분</span>
+              <span class="gm-desc">바퀴별 건설 제한 · 독점 승리 · 매각 방어</span>
+            </button>
+          </div>
+          <h2 class="setup-label mt-10">1. 내기 종목 선택</h2>
           <div id="onlineBetSelector" class="bet-grid">
             <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
               <span class="bet-icon">☕</span>
@@ -258,6 +287,7 @@
         <div class="top-left-cluster">
           <span id="turnCounterBadge" class="top-pill turn-pill">1턴</span>
           <span id="onlineRoomBadge" class="top-pill room-pill hidden">🌐 0000</span>
+          <span id="gameModeBadge" class="top-pill mode-mini-pill" title="게임 모드">⚡ 스피드</span>
           <span id="activeBetBadge" class="top-pill bet-mini-pill" title="오늘의 내기 종목">☕ 아메리카노</span>
         </div>
 
@@ -457,6 +487,10 @@
           <div class="receipt-meta-row">
             <span>발행일시</span>
             <span id="receiptDate">2026.12.05 15:10</span>
+          </div>
+          <div class="receipt-meta-row">
+            <span>게임 모드</span>
+            <strong id="receiptModeBadge">⚡ 스피드 커피내기</strong>
           </div>
           <div class="receipt-meta-row">
             <span>총 플레이 턴 수</span>
