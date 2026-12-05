@@ -14,10 +14,10 @@
 (function (global) {
   'use strict';
 
-  // ▼▼▼ 여기에 본인의 Supabase URL과 Publishable(또는 anon) Key를 입력하세요 ▼▼▼
-  const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-  const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
-  // ▲▲▲ 예: 'https://jetqghsrndiwfblbjmpn.supabase.co', 'sb_publishable_...' ▲▲▲
+  // ▼▼▼ Supabase 'GOWON' 프로젝트 실시간 온라인 대전 연결 완료 ▼▼▼
+  const SUPABASE_URL = 'https://jlxsngavjjsflsmuzryk.supabase.co';
+  const SUPABASE_ANON_KEY = 'sb_publishable_ngK_Vk-kiXooV5eCx5HPwQ_0Ftj6UcK';
+  // ▲▲▲ 프론트엔드 안전 공개 키(Publishable Key) 및 RLS 적용됨 ▲▲▲
 
   const STORAGE_KEYS = {
     clientId: 'coffeebrew_marble_client_id_v1',
