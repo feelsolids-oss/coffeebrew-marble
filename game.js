@@ -1116,8 +1116,204 @@
   }
 
   // ================= 시각 연출 헬퍼 =================
+  // ================= 비주얼 업그레이드: SD 피규어 코스튬 / 미니어처 건물 / 연출 =================
+  // 슬롯(P1~P4)별 코스튬 오버레이 (캐릭터 얼굴 SVG 위에 겹침, viewBox 64)
+  const COSTUME_SVGS = [
+    // P1 힙망이: 파란 스냅백 + 목에 건 미니 헤드폰
+    `<svg class="tk-costume" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M13 24 Q14 5 32 5 Q50 5 51 24 Z" fill="#3b82f6" stroke="#1d4ed8" stroke-width="1.6"/>
+      <rect x="10" y="22" width="44" height="4.5" rx="2.2" fill="#1d4ed8"/>
+      <path d="M45 25 L62 28 Q60 33 44 29 Z" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.2"/>
+      <circle cx="32" cy="12" r="2.4" fill="#93c5fd"/>
+      <path d="M14 52 Q32 68 50 52" stroke="#334155" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+      <circle cx="14" cy="52" r="4.6" fill="#f43f5e" stroke="#9f1239" stroke-width="1.2"/>
+      <circle cx="50" cy="52" r="4.6" fill="#f43f5e" stroke="#9f1239" stroke-width="1.2"/>
+    </svg>`,
+    // P2 브루니: 코랄 바리스타 베레모 + 휘핑크림 리본
+    `<svg class="tk-costume" viewBox="0 0 64 64" aria-hidden="true">
+      <ellipse cx="31" cy="12" rx="23" ry="9.5" fill="#ff7b68" stroke="#d95441" stroke-width="1.6" transform="rotate(-8 31 12)"/>
+      <circle cx="43" cy="3.5" r="3.2" fill="#d95441"/>
+      <g transform="translate(51 24)">
+        <path d="M0 0 L10 -7 L10 7 Z M0 0 L-10 -7 L-10 7 Z" fill="#fff7ee" stroke="#ffc2b6" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle r="3.2" fill="#ffb3a6" stroke="#ff8a78" stroke-width="1"/>
+      </g>
+    </svg>`,
+    // P3 로스터 킴: 고글 (앞치마·핸드드립 포트는 CSS 바디)
+    `<svg class="tk-costume" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M9 19 H55" stroke="#8a5a1a" stroke-width="4.4" stroke-linecap="round"/>
+      <circle cx="23" cy="19" r="8" fill="#a5ecff" stroke="#e0a800" stroke-width="3.2"/>
+      <circle cx="41" cy="19" r="8" fill="#a5ecff" stroke="#e0a800" stroke-width="3.2"/>
+      <path d="M18 16 Q21 13 25 15" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M36 16 Q39 13 43 15" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    // P4 마이산 수호자: 쌍봉우리 왕관 (망토는 CSS 바디)
+    `<svg class="tk-costume" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M14 23 L21 2 L32 15 L43 2 L50 23 Z" fill="#a78bfa" stroke="#6d4fd6" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M14 23 H50 V27.5 H14 Z" fill="#5ee0c0" stroke="#2fb98e" stroke-width="1.4"/>
+      <circle cx="21" cy="2.5" r="3" fill="#fde047" stroke="#d4a017" stroke-width="1"/>
+      <circle cx="43" cy="2.5" r="3" fill="#fde047" stroke="#d4a017" stroke-width="1"/>
+    </svg>`
+  ];
+
+  const CHEEK_SVG = `<svg class="tk-cheeks" viewBox="0 0 64 64" aria-hidden="true">
+      <ellipse cx="15.5" cy="41" rx="5" ry="3" fill="#ff8aa0" opacity="0.38"/>
+      <ellipse cx="48.5" cy="41" rx="5" ry="3" fill="#ff8aa0" opacity="0.38"/>
+    </svg>`;
+
+  const MOOD_SVGS = {
+    cheer: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#ffe27a" stroke="#6a3f26" stroke-width="2"/>
+      <path d="M8 14 Q11 9 14 14" stroke="#6a3f26" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M18 14 Q21 9 24 14" stroke="#6a3f26" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M9 19 Q16 29 23 19 Z" fill="#c2412d" stroke="#6a3f26" stroke-width="1.8" stroke-linejoin="round"/>
+      <ellipse cx="7" cy="20" rx="3" ry="2" fill="#ff8aa0" opacity="0.7"/><ellipse cx="25" cy="20" rx="3" ry="2" fill="#ff8aa0" opacity="0.7"/></svg>`,
+    panic: `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#cfe9ff" stroke="#6a3f26" stroke-width="2"/>
+      <circle cx="11" cy="13" r="3.6" fill="#fff" stroke="#6a3f26" stroke-width="1.6"/><circle cx="21" cy="13" r="3.6" fill="#fff" stroke="#6a3f26" stroke-width="1.6"/>
+      <circle cx="11" cy="13.5" r="1.4" fill="#2b1a10"/><circle cx="21" cy="13.5" r="1.4" fill="#2b1a10"/>
+      <path d="M10 23 Q13 20 16 23 Q19 26 22 23" stroke="#6a3f26" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+      <path d="M27 4 Q31 10 27 12 Q23 10 27 4 Z" fill="#6cc4ff" stroke="#2f7fd0" stroke-width="1.2"/></svg>`
+  };
+
+  function buildTokenFigureHTML(p) {
+    const slot = Math.max(0, Math.min(3, Number(p.idx) || 0));
+    return `
+      <span class="tk-ring r2"></span><span class="tk-ring r1"></span><span class="tk-shadow"></span>
+      <div class="tk-figure">
+        <span class="tk-cape"></span>
+        <span class="tk-leg l"></span><span class="tk-leg r"></span>
+        <span class="tk-body"></span>
+        <span class="tk-arm l"></span><span class="tk-arm r"></span>
+        <div class="tk-head">${p.svg}${CHEEK_SVG}${COSTUME_SVGS[slot]}</div>
+      </div>
+      <span class="tk-mood"></span>
+      <span class="token-tag">${p.tag}</span>`;
+  }
+
+  const moodTimers = {};
+  const imminentSeen = new Set();
+  function setPlayerMood(playerIdx, mood, ms = 1500) {
+    const token = document.getElementById(`token-p${playerIdx}`);
+    if (!token || !MOOD_SVGS[mood]) return;
+    const moodEl = token.querySelector('.tk-mood');
+    if (moodEl) moodEl.innerHTML = MOOD_SVGS[mood];
+    token.classList.remove('mood-cheer', 'mood-panic');
+    void token.offsetWidth;
+    token.classList.add(`mood-${mood}`);
+    clearTimeout(moodTimers[playerIdx]);
+    moodTimers[playerIdx] = setTimeout(() => token.classList.remove('mood-cheer', 'mood-panic'), ms);
+  }
+
+  // 미니어처 건물 SVG (1~3단계 + 4단계 랜드마크). 지붕/차양 색은 소유자 컬러 사용
+  function buildingSvg(lv) {
+    const oc = 'var(--owner-color, #ff7b68)';
+    const base = `<ellipse cx="24" cy="44" rx="19" ry="3.6" fill="rgba(80,50,30,0.2)"/>`;
+    if (lv === 1) {
+      return `<svg viewBox="0 0 48 48">${base}
+        <rect x="9" y="22" width="30" height="21" rx="3" fill="#fff3df" stroke="#a97c4e" stroke-width="1.6"/>
+        <rect x="13" y="29" width="22" height="6" rx="1.5" fill="#8b5a3c"/>
+        <circle cx="19" cy="27" r="2.6" fill="#fff" stroke="#a97c4e" stroke-width="1"/><circle cx="29" cy="27" r="2.6" fill="#ffd9a0" stroke="#a97c4e" stroke-width="1"/>
+        <path d="M5 23 L9 9 H39 L43 23 Z" fill="#fff" stroke="#a97c4e" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M9 9 H16 L15 23 H7 Z" fill="${oc}"/><path d="M23 9 H32 L31 23 H22 Z" fill="${oc}"/><path d="M39 9 L43 23 H39 L36 9Z" fill="${oc}"/>
+        <path d="M5 23 Q9 27 13 23 Q17 27 21 23 Q25 27 29 23 Q33 27 37 23 Q40 26 43 23" fill="#fff" stroke="#a97c4e" stroke-width="1.2"/>
+      </svg>`;
+    }
+    if (lv === 2) {
+      return `<svg viewBox="0 0 48 48">${base}
+        <rect x="9" y="12" width="30" height="31" rx="2.5" fill="#f1b48a" stroke="#a9623a" stroke-width="1.6"/>
+        <path d="M9 22 H39 M9 32 H39" stroke="#d98f62" stroke-width="1.2"/>
+        <rect x="13" y="15" width="8" height="8" rx="1.5" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1.2"/><rect x="27" y="15" width="8" height="8" rx="1.5" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1.2"/>
+        <rect x="13" y="26" width="8" height="7" rx="1.5" fill="#fff6c8" stroke="#6a3f26" stroke-width="1.2"/>
+        <rect x="26" y="29" width="9" height="14" rx="2" fill="#7a4b2c" stroke="#4a2b16" stroke-width="1.2"/>
+        <rect x="14" y="7" width="20" height="7" rx="2" fill="#fff" stroke="${oc}" stroke-width="2"/>
+        <text x="24" y="12.6" font-size="6" text-anchor="middle" fill="#6a3f26" font-weight="bold">CAFE</text>
+        <path d="M8 12 H40 L38 9 H10 Z" fill="${oc}"/>
+      </svg>`;
+    }
+    if (lv === 3) {
+      return `<svg viewBox="0 0 48 48">${base}
+        <circle class="smoke-puff" cx="35" cy="3" r="3" fill="#fff" opacity="0.85"/>
+        <rect x="31" y="6" width="6" height="12" rx="1.2" fill="#b86a4a" stroke="#6a3f26" stroke-width="1.2"/>
+        <rect x="7" y="9" width="34" height="34" rx="2.5" fill="#f4c9a0" stroke="#a9623a" stroke-width="1.6"/>
+        <path d="M7 20 H41 M7 31 H41" stroke="#d9a36e" stroke-width="1.2"/>
+        <path d="M5 9 L24 2 L43 9 Z" fill="${oc}" stroke="#6a3f26" stroke-width="1.4" stroke-linejoin="round"/>
+        <rect x="11" y="12" width="7" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/><rect x="21" y="12" width="7" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/>
+        <rect x="11" y="23" width="7" height="6" rx="1" fill="#fff6c8" stroke="#6a3f26" stroke-width="1"/><rect x="21" y="23" width="7" height="6" rx="1" fill="#fff6c8" stroke="#6a3f26" stroke-width="1"/>
+        <rect x="5" y="31" width="38" height="3" rx="1" fill="#fff" stroke="#6a3f26" stroke-width="1"/>
+        <path d="M7 34 V38 M13 34 V38 M19 34 V38 M25 34 V38 M31 34 V38 M37 34 V38 M41 34 V38" stroke="#fff" stroke-width="1.4"/>
+        <circle cx="33" cy="25" r="3.2" fill="#8b5a3c" stroke="#4a2b16" stroke-width="1"/>
+        <rect x="19" y="35" width="10" height="8" rx="2" fill="#7a4b2c" stroke="#4a2b16" stroke-width="1.2"/>
+      </svg>`;
+    }
+    // 4단계 랜드마크: 마이산 쌍봉우리 + 황금 왕관 + 빛나는 링
+    return `<svg viewBox="0 0 48 48">
+      <ellipse class="landmark-ring" cx="24" cy="38" rx="21" ry="6" fill="none" stroke="#ffe066" stroke-width="2.6"/>
+      <ellipse cx="24" cy="44" rx="19" ry="3.6" fill="rgba(80,50,30,0.22)"/>
+      <path d="M3 42 L14 20 L22 34 L30 17 L45 42 Z" fill="#9fd9b8" stroke="#4a9a78" stroke-width="1.4" stroke-linejoin="round"/>
+      <rect x="15" y="20" width="18" height="23" rx="2" fill="#fff4cf" stroke="#c99a2c" stroke-width="1.6"/>
+      <rect x="19" y="24" width="4.5" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/><rect x="26" y="24" width="4.5" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/>
+      <rect x="20" y="33" width="9" height="10" rx="2" fill="${oc}" stroke="#6a3f26" stroke-width="1.2"/>
+      <path d="M13 20 L16 8 L20 14 L24 4 L28 14 L32 8 L35 20 Z" fill="#ffd84a" stroke="#c9961a" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="24" cy="4.5" r="2.4" fill="#ff6a55" stroke="#c9961a" stroke-width="1"/>
+      <circle cx="16" cy="8.5" r="1.6" fill="#5ee0c0"/><circle cx="32" cy="8.5" r="1.6" fill="#5ee0c0"/>
+      <path d="M40 10 L41.2 13 L44 14 L41.2 15 L40 18 L38.8 15 L36 14 L38.8 13 Z" fill="#fff6a8"/>
+    </svg>`;
+  }
+
+  // 만화풍 텍스트 배너 + 색종이 버스트 (1~1.5초)
+  let bannerTimer = null;
+  function burstConfetti(count = 26) {
+    if (!el.fxLayer) return;
+    const colors = ['#ff7b68', '#f8c646', '#4ec49f', '#63abf9', '#9e82f7', '#ffa6b2'];
+    for (let i = 0; i < count; i++) {
+      const bit = document.createElement('span');
+      bit.className = 'confetti-bit';
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 90 + Math.random() * 150;
+      bit.style.setProperty('--dx', `${Math.cos(ang) * dist}px`);
+      bit.style.setProperty('--dy', `${Math.sin(ang) * dist - 30}px`);
+      bit.style.setProperty('--rot', `${(Math.random() - 0.5) * 900}deg`);
+      bit.style.setProperty('--c', colors[i % colors.length]);
+      el.fxLayer.appendChild(bit);
+      setTimeout(() => bit.remove(), 1400);
+    }
+  }
+
+  function showComicBanner(text, kind = 'gold') {
+    if (!el.fxLayer) return;
+    el.fxLayer.querySelectorAll('.comic-banner').forEach((n) => n.remove());
+    const b = document.createElement('div');
+    b.className = `comic-banner ${kind}`;
+    b.textContent = text;
+    el.fxLayer.appendChild(b);
+    burstConfetti(kind === 'danger' ? 16 : 30);
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => b.remove(), 1500);
+  }
+
+  // 칸 위 팝업 문구로 캐릭터 표정/연출 트리거 (로컬·온라인 원격 팝업 공통 경로)
+  function reactToTilePopup(targetEl, text) {
+    try {
+      if (!state || !targetEl || !targetEl.classList || !targetEl.classList.contains('board-tile')) return;
+      const tile = state.tiles[Number(targetEl.dataset.tileId)];
+      if (!tile) return;
+      if (/랜드마크 완성|명소 완성|무료 랜드마크/.test(text)) {
+        showComicBanner('👑 LANDMARK!', 'gold');
+      }
+      const tollMatch = /^💸 -(\d+)만/.exec(text);
+      if (tollMatch) {
+        if (state.players[state.currentIdx]) setPlayerMood(state.currentIdx, 'panic');
+        if (tile.owner !== null && tile.owner !== state.currentIdx) setPlayerMood(tile.owner, 'cheer');
+        if (Number(tollMatch[1]) >= 25) showComicBanner(`💸 통행료 ${tollMatch[1]}만!`, 'danger');
+        return;
+      }
+      if (tile.owner !== null && /☕|토지 매입|랜드마크|증축|점령|인수|무료/.test(text)) {
+        setPlayerMood(tile.owner, 'cheer');
+      }
+    } catch (_) {}
+  }
+
   function spawnFloatingText(targetEl, text, variant = 'minus', offsetY = 0) {
     if (!targetEl) return;
+    reactToTilePopup(targetEl, text);
     const rect = targetEl.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
     const pop = document.createElement('div');
@@ -2389,6 +2585,7 @@
         <div class="tile-owner-ribbon"></div>
         <span class="tile-fest-dot hidden" title="축제 통행료 2배">🎉</span>
         <div class="tile-emoji">${tile.emoji}</div>
+        <div class="tile-building"></div>
         <div class="tile-short-name">${tile.shortName}</div>
         <div class="tile-tier-stars"></div>
       `;
@@ -2418,6 +2615,27 @@
 
       const festDot = div.querySelector('.tile-fest-dot');
       const tierEl = div.querySelector('.tile-tier-stars');
+      const bldEl = div.querySelector('.tile-building');
+
+      // 미니어처 건물: 1~3단계 + 랜드마크(4). 단계가 바뀔 때만 팝업(Scale Bounce) 애니메이션
+      if (bldEl) {
+        let showLv = 0;
+        if (tile.type === 'land' && tile.owner !== null) {
+          if (tile.isLandmark || tile.buildLevel === 4) showLv = 4;
+          else if (!tile.isTourist) showLv = Math.max(0, Math.min(3, tile.buildLevel || 0));
+        }
+        const prevLv = Number(div.dataset.bLv || 0);
+        if (showLv !== prevLv) {
+          div.dataset.bLv = String(showLv);
+          bldEl.innerHTML = showLv > 0 ? buildingSvg(showLv) : '';
+          if (showLv > prevLv) {
+            bldEl.classList.remove('pop-build');
+            void bldEl.offsetWidth;
+            bldEl.classList.add('pop-build');
+          }
+        }
+        div.classList.toggle('has-building', showLv > 0);
+      }
 
       if (tile.type === 'land') {
         const isLm = Boolean(tile.isLandmark || tile.buildLevel === 4);
@@ -2472,6 +2690,20 @@
 
     const myIdx = getMyPlayerIdx();
 
+    // 독점 임박(클래식) 최초 감지 시 '독점 찬스!' 배너 (같은 상태에서는 1회만)
+    if (state.turnCount <= 1) imminentSeen.clear();
+    state.players.forEach((p, i) => {
+      const key = `${state.roomCode || 'local'}:${i}`;
+      if (getPlayerMonopolyStats(i).hasImminentWarning) {
+        if (!imminentSeen.has(key)) {
+          imminentSeen.add(key);
+          showComicBanner(`🌈 독점 찬스! ${p.name}`, 'chance');
+        }
+      } else {
+        imminentSeen.delete(key);
+      }
+    });
+
     el.playerHudList.innerHTML = state.players.map((p, idx) => {
       const isActive = idx === state.currentIdx;
       const isMe = state.mode === 'online' && idx === myIdx;
@@ -2521,10 +2753,10 @@
       el.tokensLayer.innerHTML = '';
       state.players.forEach((p) => {
         const token = document.createElement('div');
-        token.className = 'board-token';
+        token.className = `board-token tk-p${Math.min(3, p.idx)}`;
         token.id = `token-p${p.idx}`;
         token.style.setProperty('--token-color', p.color);
-        token.innerHTML = `${p.svg}<span class="token-tag">${p.tag}</span>`;
+        token.innerHTML = buildTokenFigureHTML(p);
         el.tokensLayer.appendChild(token);
       });
     }

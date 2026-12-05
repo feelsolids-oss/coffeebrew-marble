@@ -2601,3 +2601,673 @@ input {
   color: #5b3bb0;
   white-space: nowrap;
 }
+
+
+/* =====================================================================
+   ✨ VISUAL UPGRADE — 화사한 파스텔 미니어처 보드게임 (모두의마블 감성)
+   (레이아웃/100dvh 구조는 그대로, 비주얼 레이어만 덮어쓰기)
+   ===================================================================== */
+:root {
+  --sun-glow: #fff0b8;
+  --wood-1: #f6e2c0;
+  --wood-2: #ecd0a2;
+  --wood-edge: #cfa56e;
+  --outline: #6a3f26;
+}
+
+html,
+body {
+  background: linear-gradient(180deg, #c9ecff 0%, #fff4dc 60%, #d6f1b8 100%);
+}
+
+/* 낮 햇살 무대: 하늘 + 해 + 구름 + 잔디 */
+.game-screen {
+  background:
+    radial-gradient(circle at 10% 4%, rgba(255, 240, 170, 0.95) 0, rgba(255, 240, 170, 0) 24%),
+    radial-gradient(ellipse 26% 5% at 78% 9%, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 20% 4% at 24% 17%, rgba(255, 255, 255, 0.85) 0, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(ellipse 18% 4% at 90% 30%, rgba(255, 255, 255, 0.7) 0, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(180deg, #bfe6ff 0%, #e2f5ff 36%, #fdf3dc 64%, #cdeeb0 100%);
+}
+
+.compact-top-bar,
+.bottom-dock {
+  background: rgba(255, 252, 244, 0.94);
+  border: 2.5px solid var(--outline);
+  box-shadow: 0 4px 0 #b88a5c, 0 10px 18px rgba(80, 55, 30, 0.14);
+}
+
+.compact-top-bar {
+  border-radius: 20px;
+}
+
+/* ---- 보드 테이블: 두꺼운 우드 프레임 + 접지 그림자 ---- */
+.board-grid {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 3px, rgba(160, 110, 60, 0.05) 3px 6px),
+    linear-gradient(145deg, var(--wood-1), var(--wood-2));
+  border: 3px solid var(--outline);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.7),
+    0 8px 0 var(--wood-edge),
+    0 12px 0 #a47c4c,
+    0 22px 26px rgba(70, 45, 20, 0.28);
+}
+
+/* ---- 입체 블록(Beveled Tile) ---- */
+.board-tile {
+  background: linear-gradient(180deg, #fffefb 0%, #fbf0df 100%);
+  border: 2.5px solid #d6b98f;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -4px 0 rgba(150, 110, 70, 0.16),
+    0 5px 0 #c9a77a,
+    0 8px 10px rgba(90, 60, 30, 0.16);
+}
+
+.board-tile:active {
+  transform: translateY(3px) scale(0.97);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 2px 0 #c9a77a;
+}
+
+.board-tile.corner-tile {
+  background: linear-gradient(180deg, #fffdf0 0%, #ffe9a8 100%);
+  border-color: #e0b64c;
+  box-shadow: inset 0 3px 0 #fff, inset 0 -4px 0 rgba(200, 140, 20, 0.2), 0 5px 0 #c99a2c, 0 8px 10px rgba(120, 80, 10, 0.2);
+}
+
+.board-tile.chance-tile {
+  background: linear-gradient(180deg, #fffbe6 0%, #ffe48a 100%);
+  border-color: #e6bd3b;
+}
+
+.board-tile.special-tile {
+  background: linear-gradient(180deg, #f4faff 0%, #bfe0ff 100%);
+  border-color: #7fb6ee;
+}
+
+.board-tile.tourist-tile {
+  background: linear-gradient(180deg, #f2fffa 0%, #b9efd9 100%);
+  border-color: #5fcfaa;
+}
+
+.board-tile.owned-tile {
+  background: linear-gradient(180deg, #ffffff 0%, var(--owner-soft, #fff) 100%);
+  border-color: var(--owner-color, #d6b98f);
+}
+
+.tile-owner-ribbon {
+  height: clamp(7px, 1.35vmin, 11px);
+  border-radius: 999px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+}
+
+.board-tile.line-1 .tile-owner-ribbon { background: linear-gradient(#8fe3b8, #52c88c); }
+.board-tile.line-2 .tile-owner-ribbon { background: linear-gradient(#8fc6fa, #4f9bee); }
+.board-tile.line-3 .tile-owner-ribbon { background: linear-gradient(#bfa9fb, #8f6ef0); }
+.board-tile.line-4 .tile-owner-ribbon { background: linear-gradient(#ffb7a8, #ff7d66); }
+.board-tile.tourist-tile .tile-owner-ribbon { background: linear-gradient(#7fe3c3, #34c49b); }
+.board-tile.owned-tile .tile-owner-ribbon { background: linear-gradient(var(--owner-soft, #fff), var(--owner-color, #ff7b68)); }
+
+.tile-short-name {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ---- 미니어처 건물 (2.5D SVG) ---- */
+.tile-building {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 22%;
+  bottom: 24%;
+  pointer-events: none;
+  display: none;
+  z-index: 3;
+  transform-origin: 50% 100%;
+}
+
+.board-tile.has-building .tile-building {
+  display: block;
+}
+
+.board-tile.has-building .tile-emoji {
+  opacity: 0;
+}
+
+.tile-building svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 0 rgba(90, 60, 30, 0.25));
+}
+
+.tile-building.pop-build {
+  animation: buildingPop 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes buildingPop {
+  0% { transform: scale(0) translateY(10px); opacity: 0; }
+  55% { transform: scale(1.28, 0.82) translateY(0); opacity: 1; }
+  75% { transform: scale(0.92, 1.12); }
+  100% { transform: scale(1, 1); opacity: 1; }
+}
+
+.landmark-ring {
+  transform-origin: 24px 38px;
+  animation: ringPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes ringPulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+.smoke-puff {
+  animation: smokeRise 2s ease-in infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes smokeRise {
+  0% { opacity: 0.8; transform: translateY(0) scale(0.7); }
+  100% { opacity: 0; transform: translateY(-9px) scale(1.4); }
+}
+
+.board-tile.landmark-built {
+  box-shadow:
+    0 0 0 3px rgba(255, 214, 80, 0.75),
+    0 0 16px rgba(255, 200, 40, 0.65),
+    0 5px 0 #c99a2c;
+}
+
+/* ---- 플레이어 말: 2등신 SD 피규어 ---- */
+.board-token {
+  --tk: clamp(28px, 6.4vmin, 44px);
+  width: var(--tk);
+  height: calc(var(--tk) * 1.35);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  font-size: var(--tk);
+  overflow: visible;
+  align-items: flex-start;
+  transition: left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), top 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.board-token.active-token {
+  box-shadow: none;
+  z-index: 30;
+}
+
+.tk-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -3%;
+  width: 78%;
+  height: 16%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(60, 35, 15, 0.38), rgba(60, 35, 15, 0) 72%);
+  border-radius: 50%;
+}
+
+.tk-ring {
+  position: absolute;
+  left: 50%;
+  bottom: -6%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 2.5px solid var(--token-color, #ff7b68);
+  pointer-events: none;
+}
+
+.tk-ring.r1 {
+  width: 96%;
+  height: 26%;
+  box-shadow: 0 0 8px var(--token-color, #ff7b68), inset 0 0 6px var(--token-color, #ff7b68);
+  opacity: 0.9;
+}
+
+.tk-ring.r2 {
+  width: 124%;
+  height: 34%;
+  opacity: 0.4;
+  border-width: 1.5px;
+}
+
+.board-token.active-token .tk-ring.r2 {
+  animation: ringExpand 1.2s ease-out infinite;
+}
+
+@keyframes ringExpand {
+  0% { transform: translateX(-50%) scale(0.7); opacity: 0.8; }
+  100% { transform: translateX(-50%) scale(1.25); opacity: 0; }
+}
+
+.tk-figure {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  animation: tkIdle 2.4s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.board-token.active-token .tk-figure {
+  animation: tkIdleActive 0.9s ease-in-out infinite;
+}
+
+@keyframes tkIdle {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-1.5px) rotate(-1.5deg); }
+}
+
+@keyframes tkIdleActive {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-4px) scale(0.97, 1.05); }
+}
+
+.tk-head {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  height: var(--tk);
+  font-size: var(--tk);
+  z-index: 4;
+  filter: drop-shadow(0 1.5px 0 rgba(60, 35, 15, 0.35));
+}
+
+.tk-head > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tk-costume {
+  overflow: visible;
+  z-index: 2;
+}
+
+.tk-body {
+  position: absolute;
+  left: 27%;
+  width: 46%;
+  top: 76%;
+  height: 30%;
+  border-radius: 40% 40% 34% 34%;
+  background: var(--token-color, #ff7b68);
+  border: 1.5px solid rgba(60, 35, 15, 0.55);
+  z-index: 3;
+  overflow: visible;
+}
+
+.tk-arm {
+  position: absolute;
+  top: 82%;
+  width: 14%;
+  height: 22%;
+  border-radius: 999px;
+  background: #ffe2c2;
+  border: 1.2px solid rgba(60, 35, 15, 0.5);
+  z-index: 5;
+  transform-origin: 50% 10%;
+}
+
+.tk-arm.l { left: 14%; }
+.tk-arm.r { right: 14%; }
+
+.tk-leg {
+  position: absolute;
+  top: 100%;
+  width: 18%;
+  height: 16%;
+  border-radius: 6px 6px 8px 8px;
+  background: #4b3a30;
+  border: 1.2px solid rgba(60, 35, 15, 0.55);
+  z-index: 1;
+  transform-origin: 50% 0;
+}
+
+.tk-leg.l { left: 31%; }
+.tk-leg.r { right: 31%; }
+
+.board-token.hopping .tk-arm.l { animation: armSwingL 0.22s ease-in-out; }
+.board-token.hopping .tk-arm.r { animation: armSwingR 0.22s ease-in-out; }
+.board-token.hopping .tk-leg.l { animation: legSwingL 0.22s ease-in-out; }
+.board-token.hopping .tk-leg.r { animation: legSwingR 0.22s ease-in-out; }
+
+@keyframes armSwingL { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-55deg); } }
+@keyframes armSwingR { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(55deg); } }
+@keyframes legSwingL { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(28deg); } }
+@keyframes legSwingR { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-28deg); } }
+
+/* 플레이어별 코스튬 바디 디테일 */
+.tk-p0 .tk-body { background: #4f8ff0; }
+.tk-p0 .tk-leg { background: #fff; border-color: #2a62c9; box-shadow: inset 0 -3px 0 #3b82f6; }
+
+.tk-p1 .tk-body { background: #ff8a78; }
+.tk-p1 .tk-body::after {
+  content: '';
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: -14%;
+  height: 34%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(90deg, #fff7ee 0 4px, #ffb3a6 4px 8px);
+  border: 1.2px solid rgba(60, 35, 15, 0.45);
+}
+
+.tk-p2 .tk-body { background: #ffd95a; }
+.tk-p2 .tk-body::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 22%;
+  bottom: -2%;
+  border-radius: 6px 6px 8px 8px;
+  background: #f5b82e;
+  border: 1.2px solid rgba(60, 35, 15, 0.4);
+}
+.tk-p2 .tk-arm.r::after {
+  content: '🫖';
+  position: absolute;
+  left: 40%;
+  top: 30%;
+  font-size: calc(var(--tk) * 0.42);
+  line-height: 1;
+}
+
+.tk-p3 .tk-body { background: #b79cff; }
+.tk-cape { display: none; }
+.tk-p3 .tk-cape {
+  display: block;
+  position: absolute;
+  left: 20%;
+  width: 60%;
+  top: 74%;
+  height: 40%;
+  border-radius: 20% 20% 50% 50%;
+  background: linear-gradient(180deg, #8a67ee, #6dd9bd);
+  border: 1.2px solid rgba(60, 35, 15, 0.45);
+  z-index: 2;
+}
+
+/* 표정 연출 (환호 / 당황) */
+.tk-mood {
+  position: absolute;
+  left: 58%;
+  top: -34%;
+  width: calc(var(--tk) * 0.62);
+  height: calc(var(--tk) * 0.62);
+  z-index: 9;
+  opacity: 0;
+  transform: scale(0);
+  pointer-events: none;
+}
+
+.tk-mood svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1.5px 0 rgba(60, 35, 15, 0.35));
+}
+
+.board-token.mood-cheer .tk-mood,
+.board-token.mood-panic .tk-mood {
+  opacity: 1;
+  animation: moodPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes moodPop {
+  from { transform: scale(0) rotate(-20deg); }
+  to { transform: scale(1) rotate(0); }
+}
+
+.board-token.mood-cheer .tk-figure {
+  animation: tkCheer 0.42s ease-in-out 3;
+}
+
+.board-token.mood-panic .tk-figure {
+  animation: tkPanic 0.14s linear 8;
+}
+
+.board-token.mood-panic .tk-head {
+  filter: drop-shadow(0 1.5px 0 rgba(60, 35, 15, 0.35)) hue-rotate(-8deg) saturate(0.85);
+}
+
+@keyframes tkCheer {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  40% { transform: translateY(-9px) scale(0.94, 1.1) rotate(-6deg); }
+  70% { transform: translateY(0) scale(1.08, 0.9); }
+}
+
+@keyframes tkPanic {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-2.5px) rotate(-3deg); }
+  75% { transform: translateX(2.5px) rotate(3deg); }
+}
+
+/* ---- 3D 주사위 ---- */
+.dice-stage {
+  perspective: 480px;
+}
+
+.die {
+  background:
+    radial-gradient(circle at 28% 22%, #ffffff 0%, #fffaf0 42%, #f1e3cf 100%);
+  border: 2.5px solid var(--outline);
+  border-radius: clamp(14px, 2.8vmin, 20px);
+  box-shadow:
+    inset 0 -6px 0 rgba(160, 110, 60, 0.2),
+    inset 0 4px 0 rgba(255, 255, 255, 0.95),
+    inset 4px 0 0 rgba(255, 255, 255, 0.6),
+    0 6px 0 #a97c4e,
+    0 14px 14px rgba(60, 35, 15, 0.22);
+  transform-style: preserve-3d;
+}
+
+.die.rolling {
+  animation: dice3DRoll 0.55s linear infinite;
+}
+
+@keyframes dice3DRoll {
+  0%   { transform: rotateX(0) rotateY(0) rotateZ(0) translateY(0) scale(1.06); }
+  25%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(25deg) translateY(-14px) scale(1.14); }
+  50%  { transform: rotateX(360deg) rotateY(200deg) rotateZ(-20deg) translateY(2px) scale(0.98); }
+  75%  { transform: rotateX(540deg) rotateY(300deg) rotateZ(14deg) translateY(-9px) scale(1.1); }
+  100% { transform: rotateX(720deg) rotateY(360deg) rotateZ(0) translateY(0) scale(1.06); }
+}
+
+.pip {
+  background: radial-gradient(circle at 35% 30%, #6a4a38, #2b1a10);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+/* ---- 플레이어 프로필 카드 (아케이드 스타일) ---- */
+.player-hud-card {
+  background: linear-gradient(180deg, #ffffff, var(--p-soft, #fff5f3));
+  border: 2.5px solid var(--p-color, var(--coral));
+  border-radius: 18px;
+  box-shadow: 0 3px 0 var(--p-color, var(--coral));
+}
+
+.player-hud-card.active-turn {
+  transform: translateY(-4px) scale(1.03);
+  box-shadow:
+    0 0 0 2.5px #ffd84a,
+    0 5px 0 var(--p-color, var(--coral)),
+    0 0 14px rgba(255, 200, 40, 0.8);
+  animation: flameBorder 1.1s ease-in-out infinite alternate;
+}
+
+.player-hud-card.active-turn::before {
+  content: '👑';
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-8deg);
+  font-size: 0.95rem;
+  filter: drop-shadow(0 2px 0 rgba(120, 80, 0, 0.35));
+  animation: crownBob 1s ease-in-out infinite;
+  z-index: 5;
+}
+
+@keyframes flameBorder {
+  from { box-shadow: 0 0 0 2.5px #ffd84a, 0 5px 0 var(--p-color, var(--coral)), 0 0 10px rgba(255, 170, 40, 0.65); }
+  to { box-shadow: 0 0 0 2.5px #ff9f43, 0 5px 0 var(--p-color, var(--coral)), 0 0 18px rgba(255, 120, 40, 0.85); }
+}
+
+@keyframes crownBob {
+  0%, 100% { transform: translateX(-50%) translateY(0) rotate(-8deg); }
+  50% { transform: translateX(-50%) translateY(-3px) rotate(6deg); }
+}
+
+.mini-avatar-wrap {
+  border-radius: 50%;
+  border: 3px solid var(--p-color, var(--coral));
+  background: radial-gradient(circle at 35% 30%, #fff, var(--p-soft, #fff3ef));
+  box-shadow: 0 2px 0 rgba(60, 35, 15, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.06);
+}
+
+.mini-cash {
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* ---- 리본 배너 헤더 / 굵은 외곽선 팝업 & 글로시 젤리 버튼 ---- */
+.modal-card {
+  border: 3px solid var(--outline);
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffefb 0%, #fff6e6 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.9), 0 7px 0 #b88a5c, 0 22px 40px rgba(45, 28, 18, 0.32);
+}
+
+.modal-badge,
+#buildModalBadge {
+  position: relative;
+  display: inline-block;
+  background: linear-gradient(180deg, #ff9d8a 0%, #ff6a55 100%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  padding: 5px 24px;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 11px) 50%, 100% 100%, 0 100%, 11px 50%);
+  text-shadow: 0 2px 0 rgba(150, 40, 25, 0.55);
+  filter: drop-shadow(0 3px 0 rgba(120, 40, 25, 0.35));
+}
+
+.modal-btn,
+.receipt-btn,
+.start-btn {
+  border: 3px solid var(--outline);
+  position: relative;
+}
+
+.modal-btn.primary,
+.receipt-btn.primary,
+.start-btn {
+  background: linear-gradient(180deg, #ffa08f 0%, #ff6f59 55%, #ff5f48 100%);
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(140, 40, 25, 0.5);
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 5px 0 #a8402c, 0 9px 14px rgba(150, 50, 30, 0.25);
+}
+
+.modal-btn.secondary,
+.receipt-btn.secondary {
+  background: linear-gradient(180deg, #fffaf0, #eee0cb);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.9), 0 5px 0 #a98a62;
+}
+
+.modal-btn.primary::after,
+.receipt-btn.primary::after,
+.start-btn::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 4px;
+  height: 28%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+}
+
+.roll-btn {
+  border: 3px solid var(--outline);
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.45), 0 6px 0 #a8402c, 0 10px 16px rgba(150, 50, 30, 0.28);
+}
+
+/* ---- 만화풍 텍스트 배너 + 색종이 버스트 ---- */
+.comic-banner {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%) rotate(-5deg);
+  padding: 8px 26px 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 7vw, 2.6rem);
+  letter-spacing: 0.02em;
+  color: #fff;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #ffd84a 0%, #ff9f43 100%);
+  border: 4px solid var(--outline);
+  border-radius: 16px;
+  box-shadow: 0 6px 0 #a8602c, 0 14px 22px rgba(80, 40, 10, 0.35);
+  text-shadow: -2px -2px 0 var(--outline), 2px -2px 0 var(--outline), -2px 2px 0 var(--outline), 2px 2px 0 var(--outline), 0 4px 0 var(--outline);
+  animation: comicBanner 1.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  z-index: 3;
+}
+
+.comic-banner.danger {
+  background: linear-gradient(180deg, #ff8a78 0%, #e8402f 100%);
+  box-shadow: 0 6px 0 #8c2619, 0 14px 22px rgba(80, 10, 5, 0.38);
+}
+
+.comic-banner.chance {
+  background: linear-gradient(180deg, #8fe7c8 0%, #2fb98e 100%);
+  box-shadow: 0 6px 0 #1b7a5c, 0 14px 22px rgba(10, 70, 50, 0.35);
+}
+
+@keyframes comicBanner {
+  0% { transform: translate(-50%, -50%) rotate(-5deg) scale(0); opacity: 0; }
+  22% { transform: translate(-50%, -50%) rotate(-5deg) scale(1.28); opacity: 1; }
+  34% { transform: translate(-50%, -50%) rotate(-5deg) scale(0.95); }
+  44% { transform: translate(-50%, -50%) rotate(-5deg) scale(1.03); }
+  82% { transform: translate(-50%, -50%) rotate(-5deg) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -62%) rotate(-5deg) scale(0.9); opacity: 0; }
+}
+
+.confetti-bit {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c, #ff7b68);
+  animation: confettiBurst 1.3s ease-out forwards;
+  z-index: 2;
+}
+
+@keyframes confettiBurst {
+  0% { transform: translate(0, 0) rotate(0) scale(0.4); opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-figure,
+  .landmark-ring,
+  .smoke-puff,
+  .player-hud-card.active-turn,
+  .player-hud-card.active-turn::before {
+    animation: none !important;
+  }
+}
