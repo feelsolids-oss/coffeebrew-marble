@@ -378,24 +378,30 @@
     </div>
   </main>
 
-  <!-- ================= 2-2. 칸 상세 정보 바텀시트 (칸 터치 시 슬라이드업) ================= -->
+  <!-- ================= 2-2. 칸 상세 정보 바텀시트 / 진안 로컬 가이드 (칸 터치 시 슬라이드업) ================= -->
   <div id="tileSheetBackdrop" class="sheet-backdrop hidden">
     <div id="tileDetailSheet" class="bottom-sheet" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <div id="sheetEmoji" class="sheet-icon-box">🍎</div>
         <div class="sheet-title-wrap">
-          <span id="sheetBadge" class="sheet-line-badge">1라인 · 특산물</span>
+          <div class="sheet-badge-row">
+            <span id="sheetCategoryBadge" class="guide-cat-badge">🍎 특산물</span>
+            <span id="sheetBadge" class="sheet-line-badge">1라인 · 특산물</span>
+          </div>
           <h3 id="sheetTitle" class="sheet-title">진안 사과밭</h3>
         </div>
         <button type="button" id="closeTileSheetBtn" class="sheet-close-btn" aria-label="닫기">✕</button>
       </div>
-      <p id="sheetStory" class="sheet-story">아삭하고 달콤한 진안 고랭지 사과 과수원입니다.</p>
+      <div class="sheet-guide-card">
+        <div class="sheet-guide-head">📍 진안군 로컬 가이드</div>
+        <p id="sheetStory" class="sheet-story">아삭하고 달콤한 진안 고랭지 사과 과수원입니다.</p>
+      </div>
       <div id="sheetStatsGrid" class="sheet-stats-grid"></div>
     </div>
   </div>
 
-  <!-- ================= 3. 도착 액션 바텀시트/모달 (구매 / 인수 / 고립 탈출) ================= -->
+  <!-- ================= 3. 도착 액션 바텀시트/모달 (구매 / 인수 / 매각 / 고립 탈출) ================= -->
   <div id="actionModal" class="modal-backdrop bottom-align-mobile hidden">
     <div id="actionModalCard" class="modal-card action-sheet-card">
       <div class="sheet-handle mobile-only-handle"></div>
@@ -407,6 +413,7 @@
           <p id="modalDesc" class="modal-desc">땅을 구매하고 건물을 세울까요?</p>
         </div>
       </div>
+      <div id="modalLocalGuide" class="local-guide-box hidden"></div>
       <div id="modalPriceBox" class="modal-price-box"></div>
       <div id="modalActions" class="modal-actions"></div>
     </div>
@@ -424,6 +431,9 @@
           <p id="buildModalSubtitle" class="modal-desc">건설할 단계를 체크해 한 번에 결제하세요!</p>
         </div>
       </div>
+
+      <!-- 진안군 명소·특산물 미니 가이드 -->
+      <div id="buildLocalGuide" class="local-guide-box"></div>
 
       <!-- 방문 횟수 · 해금 단계 안내 -->
       <div id="buildUnlockInfo" class="build-unlock-info"></div>
@@ -621,8 +631,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-  <script src="board3d.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -111,24 +111,23 @@
     }
   ];
 
-  // 파스텔 플레이어 테마 컬러 (코랄 / 민트 / 연보라 / 버터옐로우)
+  // 선명한 플레이어 고유 컬러 & 파스텔 바닥 톤 (1P 블루 / 2P 레드 / 3P 그린 / 4P 옐로우)
   const PLAYER_THEMES = [
-    { color: '#ff7b68', soft: '#ffeae6', label: '1P' },
-    { color: '#45b995', soft: '#e3f9f1', label: '2P' },
-    { color: '#9577f5', soft: '#f0ebff', label: '3P' },
-    { color: '#eda820', soft: '#fff6d6', label: '4P' }
+    { color: '#2563eb', soft: '#bfdbfe', label: '1P' },
+    { color: '#ef4444', soft: '#fecaca', label: '2P' },
+    { color: '#16a34a', soft: '#bbf7d0', label: '3P' },
+    { color: '#eab308', soft: '#fef08a', label: '4P' }
   ];
 
   // ================= 4개 컬러 라인 & 관광지 3곳 & 24칸(7x7 사각 루프) 보드 데이터 =================
   const COLOR_LINES = [
-    { id: 1, name: '1라인 · 특산물', short: '1라인', tileIds: [1, 2, 4] },
-    { id: 2, name: '2라인 · 수변계곡', short: '2라인', tileIds: [7, 9, 10] },
-    { id: 3, name: '3라인 · 힐링명소', short: '3라인', tileIds: [13, 15, 16] },
-    { id: 4, name: '4라인 · 브루도심', short: '4라인', tileIds: [19, 21, 22] }
+    { id: 1, name: '1라인 · 진안특산물', short: '1라인', tileIds: [1, 2, 4] },
+    { id: 2, name: '2라인 · 고원명소', short: '2라인', tileIds: [7, 9, 10] },
+    { id: 3, name: '3라인 · 힐링·시장', short: '3라인', tileIds: [13, 15, 16] },
+    { id: 4, name: '4라인 · 브루브랜드', short: '4라인', tileIds: [19, 21, 22] }
   ];
 
   const TOURIST_TILE_IDS = [5, 11, 23];
-  // 보드 한 변(코너 사이)의 소유 가능 지역 (클래식 '한 변 독점')
   const BOARD_SIDES = [
     { name: '1번 변', tileIds: [1, 2, 4, 5] },
     { name: '2번 변', tileIds: [7, 9, 10, 11] },
@@ -141,130 +140,157 @@
   const START_CASH = 150;
   const ISLAND_BAIL = 25;
 
-  // 보드에는 2~4글자 짧은 이름(shortName)만 깔끔하게 표시하고, 터치 시 상세 바텀시트에서 name과 story를 노출
-  // 7x7 그리드 외곽 24칸: 0(좌하) → 위로 1~5 → 6(좌상) → 오른쪽 7~11 → 12(우상) → 아래로 13~17 → 18(우하) → 왼쪽 19~23
-  const BOARD_TEMPLATE = [
+  const RAW_BOARD_TEMPLATE = [
     {
       id: 0, row: 7, col: 1, type: 'start', emoji: '🏁',
-      shortName: '출발', name: '출발점 (START)', corner: true,
-      story: `한 바퀴를 돌아 지나가거나 도착할 때마다 따뜻한 원두 월급 +${START_SALARY}만 원을 받습니다.`
+      shortName: '출발', name: '출발점 · 진안고원 관문', corner: true,
+      category: '특별이벤트',
+      description: `청정 진안고원 여행이 시작되는 출발 관문입니다. 한 바퀴를 돌아 지나가거나 도착할 때마다 따뜻한 원두 월급 +${START_SALARY}만 원을 받습니다.`
     },
     {
       id: 1, row: 6, col: 1, type: 'land', emoji: '🍎',
-      shortName: '사과밭', name: '진안 사과밭', price: 10, line: 1, isTourist: false,
-      story: '일교차 큰 진안 고원에서 자란 아삭하고 달콤한 꿀사과 농원입니다.'
+      shortName: '사과밭', name: '진안 고원 사과밭', price: 10, line: 1, isTourist: false,
+      category: '특산물',
+      description: '해발 400m 이상 진안 고원의 큰 일교차와 풍부한 가을 햇살이 키워낸 명품 꿀사과 산지입니다. 과육이 단단하고 아삭하며 새콤달콤한 과즙이 가득해 진안 대표 과일로 사랑받습니다.'
     },
     {
       id: 2, row: 5, col: 1, type: 'land', emoji: '🍉',
-      shortName: '수박밭', name: '진안 수박밭', price: 12, line: 1, isTourist: false,
-      story: '여름철 시원한 과즙이 가득한 진안 고원 명품 수박 단지입니다.'
+      shortName: '수박밭', name: '진안 고원 수박밭', price: 12, line: 1, isTourist: false,
+      category: '특산물',
+      description: '서늘한 고랭지 기후에서 자라 한여름에도 당도가 뛰어나고 아삭함이 살아있는 고원 수박 단지입니다. 매년 여름 동향면 일대에서는 시원한 진안고원 수박축제가 펼쳐집니다.'
     },
     {
       id: 3, row: 4, col: 1, type: 'shuttle', emoji: '🚚',
-      shortName: '부릉셔틀', name: '커피부릉 셔틀',
-      story: '도착 즉시 보드판 위 원하는 칸을 골라 부릉부릉 날아갈 수 있는 특급 셔틀입니다!'
+      shortName: '부릉셔틀', name: '커피부릉 특급셔틀',
+      category: '특별이벤트',
+      description: '진안 구석구석 명소로 향긋한 커피를 배달하는 특급 투어 셔틀입니다. 도착 즉시 보드판 위 원하는 칸을 직접 터치해 단숨에 이동할 수 있습니다!'
     },
     {
-      id: 4, row: 3, col: 1, type: 'land', emoji: '🐄',
-      shortName: '한우목장', name: '진안 한우목장', price: 14, line: 1, isTourist: false,
-      story: '맑은 공기와 풀로 키운 진안 고원 한우가 자라는 목장입니다.'
+      id: 4, row: 3, col: 1, type: 'land', emoji: '🐷',
+      shortName: '흑돼지촌', name: '진안 흑돼지·인삼촌', price: 14, line: 1, isTourist: false,
+      category: '특산물',
+      description: '대한민국 유일 홍삼한방특구 진안의 6년근 인삼·홍삼과 쫄깃한 고원 흑돼지(깜돈)를 함께 즐기는 특산 미식촌입니다. 참숯에 구운 흑돼지와 진한 인삼 향이 여행의 활력을 더해줍니다.'
     },
     {
       id: 5, row: 2, col: 1, type: 'land', emoji: '🌊',
-      shortName: '용담댐', name: '용담댐 · 관광지', price: 16, line: null, isTourist: true,
-      story: '푸른 물결이 반짝이는 진안 대표 호수! 한 번 구매하면 상대가 인수할 수 없는 핵심 관광지입니다.'
+      shortName: '용담댐', name: '용담댐 호반 · 관광지', price: 16, line: null, isTourist: true,
+      category: '관광명소',
+      description: '금강 상류를 막아 탄생한 국내 다섯 번째 규모의 아름다운 인공 호수입니다. 물안개 피어오르는 호반 드라이브길과 용담호 조각공원이 어우러진 인수 불가 핵심 명소입니다.'
     },
     {
       id: 6, row: 1, col: 1, type: 'island', emoji: '⛄',
-      shortName: '폭설고립', name: '폭설 고립 (무인도)', corner: true,
-      story: `고원의 눈보라에 잠시 발이 묶였습니다. 다음 턴에 보석금(${ISLAND_BAIL}만)을 내거나 더블로 탈출하세요!`
+      shortName: '폭설고립', name: '고원 폭설 고립지', corner: true,
+      category: '특별이벤트',
+      description: `겨울 진안 고원의 함박눈에 잠시 발이 묶인 설경 대피소입니다. 다음 턴에 제설 보석금(${ISLAND_BAIL}만 원)을 내고 바로 출발하거나 주사위 더블 탈출에 도전할 수 있습니다.`
     },
     {
       id: 7, row: 1, col: 2, type: 'land', emoji: '🏞️',
-      shortName: '운일암', name: '운일암반일암', price: 18, line: 2, isTourist: false,
-      story: '기암괴석과 맑은 계곡물이 어우러진 시원한 힐링 협곡입니다.'
+      shortName: '운일암', name: '운일암반일암 계곡', price: 18, line: 2, isTourist: false,
+      category: '관광명소',
+      description: '구름만 오가던 깎아지른 기암절벽과 맑은 옥빛 계곡물이 빚어낸 진안 제1의 협곡 비경입니다. 절벽 위 구름다리와 너른 화강암 반석에서 사계절 시원한 절경을 만날 수 있습니다.'
     },
     {
       id: 8, row: 1, col: 3, type: 'chance', emoji: '🗝️',
       shortName: '황금열쇠', name: '복불복 황금열쇠', corner: false,
-      story: '판세를 뒤흔드는 클린 찬스카드 중 1장을 뽑습니다!'
+      category: '특별이벤트',
+      description: '예측 불허의 행운과 전략 변수가 담긴 황금열쇠 칸입니다. 지원금, 무료 통행권, 도시 체인지, 점프 등 12종의 클린 찬스카드 중 1장이 즉시 발동됩니다!'
     },
     {
       id: 9, row: 1, col: 4, type: 'land', emoji: '🌉',
       shortName: '구봉산', name: '구봉산 출렁다리', price: 20, line: 2, isTourist: false,
-      story: '아홉 봉우리 사이를 아찔하게 가로지르는 진안의 파노라마 전망 명소입니다.'
+      category: '관광명소',
+      description: '아홉 개의 뾰족한 봉우리가 병풍처럼 솟은 구봉산 중턱을 잇는 100m 무주탑 출렁다리입니다. 다리 위에서 바라보는 진안 고원의 첩첩산중 파노라마가 아찔한 감동을 선사합니다.'
     },
     {
-      id: 10, row: 1, col: 5, type: 'land', emoji: '🏖️',
-      shortName: '주자천', name: '주자천 계곡', price: 22, line: 2, isTourist: false,
-      story: '발을 담그면 시원함이 온몸으로 퍼지는 진안 대표 물놀이 계곡입니다.'
+      id: 10, row: 1, col: 5, type: 'land', emoji: '🌲',
+      shortName: '메타길', name: '부귀 메타세콰이어길', price: 22, line: 2, isTourist: false,
+      category: '관광명소',
+      description: '수많은 영화와 드라마 촬영지로 사랑받는 약 1.5km의 아름드리 메타세콰이어 가로수길입니다. 초록빛 여름 터널부터 가을 황금 단풍까지 걷기만 해도 화보 같은 풍경이 펼쳐집니다.'
     },
     {
       id: 11, row: 1, col: 6, type: 'land', emoji: '⛰️',
       shortName: '마이산', name: '마이산 탑영제 · 관광지', price: 25, line: null, isTourist: true,
-      story: '신비로운 돌탑과 호수가 어우러진 진안의 상징! 상대가 절대 빼앗을 수 없는 관광지 거점입니다.'
+      category: '관광명소',
+      description: '말의 두 귀를 닮은 세계적 역암 봉우리 마이산과 신비로운 돌탑군이 호수 수면에 그대로 비치는 절경입니다. 봄 벚꽃과 가을 단풍 반영이 유명한 진안 최고의 인수 불가 명소입니다.'
     },
     {
       id: 12, row: 1, col: 7, type: 'festival', emoji: '🎉',
-      shortName: '고원축제', name: '진안고원 축제', corner: true,
-      story: '신나는 축제가 열립니다! 내 땅 중 한 곳을 골라 통행료를 2배로 끌어올리세요.'
+      shortName: '고원축제', name: '진안 홍삼·고원축제', corner: true,
+      category: '특별이벤트',
+      description: '가을빛 진안 고원을 뜨겁게 달구는 대표 문화관광 축제 한마당입니다! 도착하면 내 소유 지역 중 1곳을 선택해 통행료 2배(FESTIVAL) 특수를 열 수 있습니다.'
     },
     {
       id: 13, row: 2, col: 7, type: 'land', emoji: '♨️',
       shortName: '홍삼스파', name: '진안홍삼스파', price: 22, line: 3, isTourist: false,
-      story: '마이산을 바라보며 따뜻한 홍삼 노천탕을 즐기는 프리미엄 스파입니다.'
+      category: '관광명소',
+      description: '진안 홍삼 성분을 활용한 한방 테라피와 마이산 봉우리가 정면으로 보이는 옥상 노천탕(아쿠아존)을 갖춘 힐링 명소입니다. 따뜻한 홍삼 거품탕에서 여행의 피로를 녹일 수 있습니다.'
     },
     {
       id: 14, row: 3, col: 7, type: 'rest', emoji: '🛋️',
-      shortName: '쉼터', name: '고원 카페 쉼터',
-      story: '따뜻한 커피 한 잔으로 숨을 돌리는 쉼터! 도착하면 용돈 +10만 원을 받습니다.'
+      shortName: '고원쉼터', name: '고원 숲속 카페쉼터',
+      category: '특별이벤트',
+      description: '솔바람 불어오는 진안 숲길 벤치에서 따뜻한 드립 커피 한 잔과 함께 쉬어가는 쉼터입니다. 도착하는 플레이어에게 기분 좋은 여행 용돈 +10만 원을 드립니다.'
     },
     {
-      id: 15, row: 4, col: 7, type: 'land', emoji: '🌲',
+      id: 15, row: 4, col: 7, type: 'land', emoji: '🌳',
       shortName: '데미샘', name: '데미샘 자연휴양림', price: 24, line: 3, isTourist: false,
-      story: '섬진강 발원지의 피톤치드 가득한 숲속 휴양림입니다.'
+      category: '관광명소',
+      description: '천상데미 봉우리 아래 솟아나는 섬진강 첫물 발원지 데미샘을 품은 고요한 산림 휴양림입니다. 울창한 잣나무·편백 숲길을 걸으며 맑은 피톤치드 산림욕을 만끽할 수 있습니다.'
     },
     {
-      id: 16, row: 5, col: 7, type: 'land', emoji: '🛕',
-      shortName: '은수사', name: '마이산 은수사', price: 26, line: 3, isTourist: false,
-      story: '마이산 자락에 고요히 자리한 천년 고찰, 청실배나무로 유명한 사찰입니다.'
+      id: 16, row: 5, col: 7, type: 'land', emoji: '🏮',
+      shortName: '고원시장', name: '진안고원시장', price: 26, line: 3, isTourist: false,
+      category: '로컬맛집·카페',
+      description: '매월 4일·9일 오일장의 정겨운 활기와 푸짐한 인심이 넘치는 진안 대표 전통시장입니다. 뜨끈한 순대국밥과 메밀전, 갓 수확한 수삼·산나물 등 고원 별미가 가득합니다.'
     },
     {
       id: 17, row: 6, col: 7, type: 'chance', emoji: '🗝️',
       shortName: '황금열쇠', name: '복불복 황금열쇠', corner: false,
-      story: '판세를 뒤흔드는 클린 찬스카드 중 1장을 뽑습니다!'
+      category: '특별이벤트',
+      description: '예측 불허의 행운과 전략 변수가 담긴 황금열쇠 칸입니다. 지원금, 무료 통행권, 도시 체인지, 점프 등 12종의 클린 찬스카드 중 1장이 즉시 발동됩니다!'
     },
     {
       id: 18, row: 7, col: 7, type: 'chance', emoji: '🗝️',
       shortName: '황금열쇠', name: '복불복 황금열쇠', corner: true,
-      story: '판세를 뒤흔드는 클린 찬스카드 중 1장을 뽑습니다!'
+      category: '특별이벤트',
+      description: '승부의 흐름을 단숨에 뒤집는 코너 황금열쇠 칸입니다! 덱에서 카드를 뽑아 역전 찬스를 노려보세요.'
     },
     {
       id: 19, row: 7, col: 6, type: 'land', emoji: '🥪',
       shortName: '레이어스', name: '브루레이어스', price: 28, line: 4, isTourist: false,
-      story: '갓 구운 수제 브런치와 디저트 향기가 가득한 인기 플래그십 공간입니다.'
+      category: '로컬맛집·카페',
+      description: '진안 로컬 식재료의 신선함을 겹겹이 쌓아 올린 수제 브런치와 시그니처 디저트를 선보이는 플래그십 카페입니다. 감각적인 공간에서 여유로운 브런치 타임을 즐길 수 있습니다.'
     },
     {
       id: 20, row: 7, col: 5, type: 'rest', emoji: '🛋️',
-      shortName: '쉼터', name: '브루 라운지 쉼터',
-      story: '푹신한 소파에서 한숨 돌리는 쉼터! 도착하면 용돈 +10만 원을 받습니다.'
+      shortName: '브루쉼터', name: '브루 라운지 쉼터',
+      category: '특별이벤트',
+      description: '은은한 원두 향기와 음악이 흐르는 커피브루 라운지 소파 쉼터입니다. 도착하면 달콤한 휴식 보너스 +10만 원을 받습니다.'
     },
     {
       id: 21, row: 7, col: 4, type: 'land', emoji: '🥐',
       shortName: '베이커리', name: '브루 베이커리', price: 30, line: 4, isTourist: false,
-      story: '겉바속촉 크루아상과 고소한 스페셜티 페어링이 빛나는 베이커리 라운지입니다.'
+      category: '로컬맛집·카페',
+      description: '매일 아침 고소한 프랑스산 버터 향과 함께 겉바속촉 크루아상·수제 빵을 구워내는 베이커리 라운지입니다. 스페셜티 아메리카노와 갓 구운 페이스트리의 페어링이 일품입니다.'
     },
     {
       id: 22, row: 7, col: 3, type: 'land', emoji: '🔥',
       shortName: '로스팅랩', name: '브루 로스팅랩', price: 32, line: 4, isTourist: false,
-      story: '생두가 갓 볶여 나오는 고소한 향기의 로스팅 실험실입니다.'
+      category: '로컬맛집·카페',
+      description: '엄선한 세계 각지 생두를 진안 고원의 기압과 습도에 맞춰 정교하게 볶아내는 커피브루의 로스팅 연구소입니다. 원두 본연의 화사한 향미와 깊은 단맛이 이곳에서 완성됩니다.'
     },
     {
       id: 23, row: 7, col: 2, type: 'land', emoji: '☕',
       shortName: '커피브루', name: '커피브루 본점 · 관광지', price: 35, line: null, isTourist: true,
-      story: '진안 로스터리의 자존심이자 최고가 명소! 한 번 점령하면 인수할 수 없는 최강 거점입니다.'
+      category: '로컬맛집·카페',
+      description: '진안 고원의 자연과 스페셜티 커피 문화를 잇는 커피브루의 시작점이자 최고가 시그니처 본점입니다. 한 번 점령하면 상대가 절대 인수할 수 없는 최강 랜드마크 거점입니다.'
     }
   ];
+
+  const BOARD_TEMPLATE = RAW_BOARD_TEMPLATE.map((t) => ({
+    ...t,
+    story: t.description
+  }));
   const BOARD_SIZE = BOARD_TEMPLATE.length;
 
   // 클린 찬스카드 8종
@@ -639,6 +665,7 @@
     gameModeSelector: document.getElementById('gameModeSelector'),
     onlineGameModeSelector: document.getElementById('onlineGameModeSelector'),
     gameModeBadge: document.getElementById('gameModeBadge'),
+    buildLocalGuide: document.getElementById('buildLocalGuide'),
     buildUnlockInfo: document.getElementById('buildUnlockInfo'),
     receiptModeBadge: document.getElementById('receiptModeBadge'),
     waitingRoomCode: document.getElementById('waitingRoomCode'),
@@ -685,6 +712,7 @@
     tileSheetBackdrop: document.getElementById('tileSheetBackdrop'),
     tileDetailSheet: document.getElementById('tileDetailSheet'),
     sheetEmoji: document.getElementById('sheetEmoji'),
+    sheetCategoryBadge: document.getElementById('sheetCategoryBadge'),
     sheetBadge: document.getElementById('sheetBadge'),
     sheetTitle: document.getElementById('sheetTitle'),
     sheetStory: document.getElementById('sheetStory'),
@@ -697,6 +725,7 @@
     modalEmoji: document.getElementById('modalEmoji'),
     modalTitle: document.getElementById('modalTitle'),
     modalDesc: document.getElementById('modalDesc'),
+    modalLocalGuide: document.getElementById('modalLocalGuide'),
     modalPriceBox: document.getElementById('modalPriceBox'),
     modalActions: document.getElementById('modalActions'),
 
@@ -978,7 +1007,30 @@
     return `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
   }
 
-  // ================= 칸 상세 바텀시트 & 플레이어 상세 바텀시트 =================
+  // ================= 진안군 로컬 가이드 헬퍼 & 상세 바텀시트 =================
+  function getCategoryMeta(category) {
+    const map = {
+      '관광명소': { icon: '🏞️', label: '관광명소', cls: 'cat-spot' },
+      '특산물': { icon: '🍎', label: '진안 특산물', cls: 'cat-produce' },
+      '로컬맛집·카페': { icon: '☕', label: '로컬맛집·카페', cls: 'cat-cafe' },
+      '특별이벤트': { icon: '✨', label: '특별이벤트', cls: 'cat-event' }
+    };
+    return map[category] || map['관광명소'];
+  }
+
+  function renderLocalGuideBoxHtml(tile) {
+    if (!tile) return '';
+    const meta = getCategoryMeta(tile.category);
+    const desc = tile.description || tile.story || '';
+    return `
+      <div class="local-guide-head">
+        <span class="guide-cat-badge ${meta.cls}">${meta.icon} ${meta.label}</span>
+        <span class="local-guide-caption">진안군 로컬 가이드</span>
+      </div>
+      <p class="local-guide-desc">${desc}</p>
+    `;
+  }
+
   function openTileDetailSheet(tileId) {
     if (!state) return;
     const tile = state.tiles[tileId];
@@ -987,7 +1039,16 @@
     playSfx('tap');
     el.sheetEmoji.textContent = tile.emoji;
     el.sheetTitle.textContent = tile.name;
-    el.sheetStory.textContent = tile.story || '';
+    el.sheetStory.textContent = tile.description || tile.story || '';
+
+    const catMeta = getCategoryMeta(tile.category);
+    if (el.sheetCategoryBadge) {
+      el.sheetCategoryBadge.className = `guide-cat-badge ${catMeta.cls}`;
+      el.sheetCategoryBadge.textContent = `${catMeta.icon} ${catMeta.label}`;
+      el.sheetCategoryBadge.classList.remove('hidden');
+    }
+    const guideHead = el.tileDetailSheet && el.tileDetailSheet.querySelector('.sheet-guide-head');
+    if (guideHead) guideHead.textContent = '📍 진안군 명소·특산물 가이드';
 
     if (tile.type === 'land') {
       const lineObj = COLOR_LINES.find((l) => l.id === tile.line);
@@ -1005,26 +1066,26 @@
         : `기본 ${baseT}만 원 (1배)`;
 
       const tierInfo = tile.isTourist
-        ? `기본 ${tile.price}만 / 명소완성 ${Math.round(tile.price * 2.5)}만`
-        : `1배(${baseT}만)·2배(${baseT * 2}만)·4배(${baseT * 4}만)·7배(${baseT * 7}만)·12배(${baseT * 12}만)`;
+        ? `기본 ${tile.price}만 / ★명소완성 ${Math.round(tile.price * 2.5)}만`
+        : `부지(${baseT}만) · Lv.1(${baseT * 2}만) · Lv.2(${baseT * 4}만) · Lv.3(${baseT * 7}만) · ★랜드마크(${baseT * 12}만)`;
 
       const takeoverText = tile.isTourist
         ? '🔒 관광지 인수불가'
         : (tile.isLandmark || tile.buildLevel >= 4
-            ? '👑 4단계 랜드마크 인수불가'
+            ? '★ 4차 랜드마크 인수불가'
             : (tile.owner !== null
                 ? `⚔️ ${calculateTakeoverCost(tile)}만 원 (투자금 ${getInvestedCost(tile)}만의 1.5배)`
                 : `땅값 🫘 ${tile.price}만 원`));
 
       let unlockText;
       if (tile.isTourist) {
-        unlockText = '🏝️ 관광지는 재방문하면 명소로 업그레이드돼요.';
+        unlockText = '🏝️ 관광지는 재방문하면 ★명소 랜드마크로 업그레이드돼요.';
       } else if (tile.owner === null) {
-        unlockText = '첫 방문: 땅 매입 + 1단계(테이크아웃 부스)까지 · 이후 재방문마다 1단계씩 해금';
+        unlockText = '1차 방문: 땅 매입 + Lv.1(소형 부스) · 재방문마다 Lv.2 → Lv.3 → ★랜드마크 순차 해금';
       } else {
         const v = Math.max(1, Number(tile.visits) || 0);
         const un = getUnlockedLevel(tile);
-        unlockText = `📍 방문 ${v}회 · 해금 최대 ${stageLabelShort(un)} / ${un >= 4 ? '모든 단계 해금 완료' : `🔓 ${v + 1}번째 방문 시 ${stageLabelShort(un + 1)} 해금`}`;
+        unlockText = `📍 현재 방문 ${v}회 / 해금 최대 ${stageLabelShort(un)} · ${un >= 4 ? '모든 단계 해금 완료!' : `🔓 ${v + 1}번째 방문 시 ${stageLabelShort(un + 1)} 해금`}`;
       }
 
       el.sheetStatsGrid.innerHTML = `
@@ -1037,11 +1098,11 @@
           <span class="sheet-stat-val">💸 ${currentToll}</span>
         </div>
         <div class="sheet-stat-box" style="grid-column: 1 / -1;">
-          <span class="sheet-stat-label">방문 횟수 · 건물 해금</span>
+          <span class="sheet-stat-label">방문 횟수 · 건물 해금 조건</span>
           <span class="sheet-stat-val" style="font-size:0.86rem;">${unlockText}</span>
         </div>
         <div class="sheet-stat-box" style="grid-column: 1 / -1;">
-          <span class="sheet-stat-label">단계별 통행료 배율 (부지 → 부스 → 브루랩 → 로스터리 → 랜드마크)</span>
+          <span class="sheet-stat-label">단계별 통행료 표</span>
           <span class="sheet-stat-val" style="font-size:0.86rem;">${tierInfo}</span>
         </div>
         <div class="sheet-stat-box" style="grid-column: 1 / -1;">
@@ -1079,10 +1140,13 @@
 
     playSfx('tap');
     el.sheetEmoji.innerHTML = p.svg;
+    if (el.sheetCategoryBadge) el.sheetCategoryBadge.classList.add('hidden');
+    const guideHead = el.tileDetailSheet && el.tileDetailSheet.querySelector('.sheet-guide-head');
+    if (guideHead) guideHead.textContent = '🎒 보유 지역 현황';
     el.sheetBadge.textContent = `${p.tag} 플레이어 상세 현황`;
     el.sheetTitle.textContent = p.name;
     el.sheetStory.textContent = ownedLands.length > 0
-      ? `보유 거점: ${ownedLands.map((t) => `${t.shortName}${t.isLandmark ? '👑' : (t.isTourist ? '🏝️' : (t.buildLevel > 0 ? `(${t.buildLevel}단)` : ''))}`).join(', ')}`
+      ? `보유 거점: ${ownedLands.map((t) => `${t.shortName}${t.isLandmark ? '★' : (t.isTourist ? '🏝️' : (t.buildLevel > 0 ? `(Lv.${t.buildLevel})` : ''))}`).join(', ')}`
       : '아직 보유한 땅이 없습니다.';
 
     el.sheetStatsGrid.innerHTML = `
@@ -1295,59 +1359,96 @@
     moodTimers[playerIdx] = setTimeout(() => token.classList.remove('mood-cheer', 'mood-panic'), ms);
   }
 
-  // 미니어처 건물 SVG (1~3단계 + 4단계 랜드마크). 지붕/차양 색은 소유자 컬러 사용
+  // 칸 위로 솟아오르는 2.5D 입체 건물 SVG (지붕·어닝은 소유자 고유 컬러 연동)
   function buildingSvg(lv) {
-    const oc = 'var(--owner-color, #ff7b68)';
-    const base = `<ellipse cx="24" cy="44" rx="19" ry="3.6" fill="rgba(80,50,30,0.2)"/>`;
+    const oc = 'var(--owner-color, #2563eb)';
+    const stroke = '#3b2314';
+    if (lv === 'T') {
+      // 관광지 거점: 입체 육각 정자 파빌리온
+      return `<svg viewBox="0 0 64 68" overflow="visible">
+        <ellipse cx="32" cy="60" rx="22" ry="4.5" fill="rgba(45,28,16,0.24)"/>
+        <rect x="14" y="53" width="36" height="6" rx="2" fill="#d9c3a3" stroke="${stroke}" stroke-width="2"/>
+        <rect x="19" y="34" width="5" height="19" fill="#fffdf9" stroke="${stroke}" stroke-width="1.8"/>
+        <rect x="40" y="34" width="5" height="19" fill="#fffdf9" stroke="${stroke}" stroke-width="1.8"/>
+        <rect x="29.5" y="36" width="5" height="17" fill="#f3e5d0" stroke="${stroke}" stroke-width="1.6"/>
+        <path d="M8 35 Q32 27 56 35 L48 20 H16 Z" fill="${oc}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M16 20 L32 10 L48 20 Z" fill="${oc}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="32" cy="8.5" r="3.5" fill="#facc15" stroke="${stroke}" stroke-width="1.6"/>
+      </svg>`;
+    }
     if (lv === 1) {
-      return `<svg viewBox="0 0 48 48">${base}
-        <rect x="9" y="22" width="30" height="21" rx="3" fill="#fff3df" stroke="#a97c4e" stroke-width="1.6"/>
-        <rect x="13" y="29" width="22" height="6" rx="1.5" fill="#8b5a3c"/>
-        <circle cx="19" cy="27" r="2.6" fill="#fff" stroke="#a97c4e" stroke-width="1"/><circle cx="29" cy="27" r="2.6" fill="#ffd9a0" stroke="#a97c4e" stroke-width="1"/>
-        <path d="M5 23 L9 9 H39 L43 23 Z" fill="#fff" stroke="#a97c4e" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M9 9 H16 L15 23 H7 Z" fill="${oc}"/><path d="M23 9 H32 L31 23 H22 Z" fill="${oc}"/><path d="M39 9 L43 23 H39 L36 9Z" fill="${oc}"/>
-        <path d="M5 23 Q9 27 13 23 Q17 27 21 23 Q25 27 29 23 Q33 27 37 23 Q40 26 43 23" fill="#fff" stroke="#a97c4e" stroke-width="1.2"/>
+      // 1차 건물: 아담한 커피 카트 / 소형 테이크아웃 부스
+      return `<svg viewBox="0 0 64 68" overflow="visible">
+        <ellipse cx="32" cy="61" rx="20" ry="4" fill="rgba(45,28,16,0.22)"/>
+        <rect x="15" y="38" width="34" height="20" rx="3" fill="#fff5e4" stroke="${stroke}" stroke-width="2.2"/>
+        <rect x="15" y="47" width="34" height="11" rx="2" fill="#d99b66" stroke="${stroke}" stroke-width="2"/>
+        <rect x="20" y="40" width="24" height="6" rx="1.5" fill="#5c3a21"/>
+        <circle cx="22" cy="59" r="4.2" fill="#5c3a21" stroke="${stroke}" stroke-width="1.8"/>
+        <circle cx="42" cy="59" r="4.2" fill="#5c3a21" stroke="${stroke}" stroke-width="1.8"/>
+        <path d="M11 38 L16 23 H48 L53 38 Z" fill="#ffffff" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M16 23 H24 L22 38 H12 Z" fill="${oc}"/>
+        <path d="M29 23 H36 L36 38 H28 Z" fill="${oc}"/>
+        <path d="M41 23 H48 L52 38 H43 Z" fill="${oc}"/>
+        <path d="M11 38 L53 38" stroke="${stroke}" stroke-width="2"/>
+        <rect x="27" y="13" width="10" height="10" rx="2" fill="#ffffff" stroke="${stroke}" stroke-width="1.8"/>
+        <rect x="26" y="11" width="12" height="3.2" rx="1.5" fill="${oc}" stroke="${stroke}" stroke-width="1.5"/>
       </svg>`;
     }
     if (lv === 2) {
-      return `<svg viewBox="0 0 48 48">${base}
-        <rect x="9" y="12" width="30" height="31" rx="2.5" fill="#f1b48a" stroke="#a9623a" stroke-width="1.6"/>
-        <path d="M9 22 H39 M9 32 H39" stroke="#d98f62" stroke-width="1.2"/>
-        <rect x="13" y="15" width="8" height="8" rx="1.5" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1.2"/><rect x="27" y="15" width="8" height="8" rx="1.5" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1.2"/>
-        <rect x="13" y="26" width="8" height="7" rx="1.5" fill="#fff6c8" stroke="#6a3f26" stroke-width="1.2"/>
-        <rect x="26" y="29" width="9" height="14" rx="2" fill="#7a4b2c" stroke="#4a2b16" stroke-width="1.2"/>
-        <rect x="14" y="7" width="20" height="7" rx="2" fill="#fff" stroke="${oc}" stroke-width="2"/>
-        <text x="24" y="12.6" font-size="6" text-anchor="middle" fill="#6a3f26" font-weight="bold">CAFE</text>
-        <path d="M8 12 H40 L38 9 H10 Z" fill="${oc}"/>
+      // 2차 건물: 지붕과 CAFE 간판이 달린 단층 카페 매장
+      return `<svg viewBox="0 0 64 68" overflow="visible">
+        <ellipse cx="32" cy="61" rx="24" ry="4.5" fill="rgba(45,28,16,0.25)"/>
+        <rect x="10" y="28" width="44" height="31" rx="3" fill="#fff7ea" stroke="${stroke}" stroke-width="2.2"/>
+        <rect x="46" y="28" width="8" height="31" rx="2" fill="#ebd6bc" stroke="${stroke}" stroke-width="2"/>
+        <path d="M6 29 L15 14 H49 L58 29 Z" fill="${oc}" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round"/>
+        <path d="M8 29 H56 V33 H8 Z" fill="#ffffff" stroke="${stroke}" stroke-width="1.8"/>
+        <rect x="14" y="36" width="14" height="12" rx="2" fill="#fef08a" stroke="${stroke}" stroke-width="2"/>
+        <path d="M21 36 V48 M14 42 H28" stroke="${stroke}" stroke-width="1.4"/>
+        <rect x="33" y="38" width="11" height="21" rx="2.5" fill="#7c4a27" stroke="${stroke}" stroke-width="2"/>
+        <circle cx="41" cy="49" r="1.4" fill="#facc15"/>
+        <rect x="17" y="5" width="30" height="11" rx="3.5" fill="#ffffff" stroke="${oc}" stroke-width="2.6"/>
+        <text x="32" y="13.2" font-size="8.2" text-anchor="middle" fill="#2c1810" font-weight="900" font-family="sans-serif">CAFE</text>
       </svg>`;
     }
     if (lv === 3) {
-      return `<svg viewBox="0 0 48 48">${base}
-        <circle class="smoke-puff" cx="35" cy="3" r="3" fill="#fff" opacity="0.85"/>
-        <rect x="31" y="6" width="6" height="12" rx="1.2" fill="#b86a4a" stroke="#6a3f26" stroke-width="1.2"/>
-        <rect x="7" y="9" width="34" height="34" rx="2.5" fill="#f4c9a0" stroke="#a9623a" stroke-width="1.6"/>
-        <path d="M7 20 H41 M7 31 H41" stroke="#d9a36e" stroke-width="1.2"/>
-        <path d="M5 9 L24 2 L43 9 Z" fill="${oc}" stroke="#6a3f26" stroke-width="1.4" stroke-linejoin="round"/>
-        <rect x="11" y="12" width="7" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/><rect x="21" y="12" width="7" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/>
-        <rect x="11" y="23" width="7" height="6" rx="1" fill="#fff6c8" stroke="#6a3f26" stroke-width="1"/><rect x="21" y="23" width="7" height="6" rx="1" fill="#fff6c8" stroke="#6a3f26" stroke-width="1"/>
-        <rect x="5" y="31" width="38" height="3" rx="1" fill="#fff" stroke="#6a3f26" stroke-width="1"/>
-        <path d="M7 34 V38 M13 34 V38 M19 34 V38 M25 34 V38 M31 34 V38 M37 34 V38 M41 34 V38" stroke="#fff" stroke-width="1.4"/>
-        <circle cx="33" cy="25" r="3.2" fill="#8b5a3c" stroke="#4a2b16" stroke-width="1"/>
-        <rect x="19" y="35" width="10" height="8" rx="2" fill="#7a4b2c" stroke="#4a2b16" stroke-width="1.2"/>
+      // 3차 건물: 테라스와 간판·굴뚝이 화려한 복층 플래그십 매장
+      return `<svg viewBox="0 0 64 68" overflow="visible">
+        <ellipse cx="32" cy="62" rx="27" ry="5" fill="rgba(45,28,16,0.28)"/>
+        <circle class="smoke-puff" cx="49" cy="-2" r="4" fill="#ffffff" opacity="0.9"/>
+        <rect x="45" y="2" width="8" height="14" rx="1.5" fill="#b45309" stroke="${stroke}" stroke-width="2"/>
+        <rect x="8" y="34" width="48" height="26" rx="2.5" fill="#fde8cd" stroke="${stroke}" stroke-width="2.3"/>
+        <rect x="11" y="14" width="42" height="21" rx="2.5" fill="#fff9f0" stroke="${stroke}" stroke-width="2.3"/>
+        <path d="M6 15 L32 1 L58 15 Z" fill="${oc}" stroke="${stroke}" stroke-width="2.4" stroke-linejoin="round"/>
+        <rect x="16" y="19" width="11" height="10" rx="1.8" fill="#bae6fd" stroke="${stroke}" stroke-width="1.8"/>
+        <rect x="37" y="19" width="11" height="10" rx="1.8" fill="#bae6fd" stroke="${stroke}" stroke-width="1.8"/>
+        <rect x="6" y="32" width="52" height="4.5" rx="1.5" fill="${oc}" stroke="${stroke}" stroke-width="1.9"/>
+        <path d="M10 28 H54 M14 28 V32 M22 28 V32 M30 28 V32 M38 28 V32 M46 28 V32 M50 28 V32" stroke="#ffffff" stroke-width="1.8"/>
+        <rect x="13" y="40" width="12" height="11" rx="2" fill="#fef08a" stroke="${stroke}" stroke-width="1.9"/>
+        <rect x="39" y="40" width="12" height="11" rx="2" fill="#fef08a" stroke="${stroke}" stroke-width="1.9"/>
+        <rect x="27" y="41" width="10" height="19" rx="2" fill="#6b3e20" stroke="${stroke}" stroke-width="2"/>
+        <rect x="19" y="7" width="26" height="9" rx="3" fill="#3b2314" stroke="#facc15" stroke-width="2"/>
+        <text x="32" y="13.8" font-size="6.8" text-anchor="middle" fill="#fde047" font-weight="900" font-family="sans-serif">BREW</text>
       </svg>`;
     }
-    // 4단계 랜드마크: 마이산 쌍봉우리 + 황금 왕관 + 빛나는 링
-    return `<svg viewBox="0 0 48 48">
-      <ellipse class="landmark-ring" cx="24" cy="38" rx="21" ry="6" fill="none" stroke="#ffe066" stroke-width="2.6"/>
-      <ellipse cx="24" cy="44" rx="19" ry="3.6" fill="rgba(80,50,30,0.22)"/>
-      <path d="M3 42 L14 20 L22 34 L30 17 L45 42 Z" fill="#9fd9b8" stroke="#4a9a78" stroke-width="1.4" stroke-linejoin="round"/>
-      <rect x="15" y="20" width="18" height="23" rx="2" fill="#fff4cf" stroke="#c99a2c" stroke-width="1.6"/>
-      <rect x="19" y="24" width="4.5" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/><rect x="26" y="24" width="4.5" height="6" rx="1" fill="#bfe8ff" stroke="#6a3f26" stroke-width="1"/>
-      <rect x="20" y="33" width="9" height="10" rx="2" fill="${oc}" stroke="#6a3f26" stroke-width="1.2"/>
-      <path d="M13 20 L16 8 L20 14 L24 4 L28 14 L32 8 L35 20 Z" fill="#ffd84a" stroke="#c9961a" stroke-width="1.6" stroke-linejoin="round"/>
-      <circle cx="24" cy="4.5" r="2.4" fill="#ff6a55" stroke="#c9961a" stroke-width="1"/>
-      <circle cx="16" cy="8.5" r="1.6" fill="#5ee0c0"/><circle cx="32" cy="8.5" r="1.6" fill="#5ee0c0"/>
-      <path d="M40 10 L41.2 13 L44 14 L41.2 15 L40 18 L38.8 15 L36 14 L38.8 13 Z" fill="#fff6a8"/>
+    // 4차 랜드마크: 칸 위로 120% 웅장하게 솟은 시그니처 타워 + 황금빛 후광(Glow) + 왕관
+    return `<svg viewBox="0 -18 64 86" overflow="visible">
+      <circle class="lm-halo-glow" cx="32" cy="18" r="29" fill="rgba(250,204,21,0.34)"/>
+      <ellipse class="landmark-ring" cx="32" cy="58" rx="28" ry="7" fill="none" stroke="#facc15" stroke-width="3.2"/>
+      <ellipse cx="32" cy="62" rx="26" ry="5" fill="rgba(45,28,16,0.32)"/>
+      <path d="M4 59 L16 28 L25 46 L48 24 L60 59 Z" fill="#6ee7b7" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>
+      <rect x="15" y="38" width="34" height="23" rx="3" fill="#fef3c7" stroke="${stroke}" stroke-width="2.3"/>
+      <rect x="19" y="14" width="26" height="26" rx="2.5" fill="#ffffff" stroke="${stroke}" stroke-width="2.3"/>
+      <rect x="17" y="12" width="30" height="5" rx="2" fill="${oc}" stroke="${stroke}" stroke-width="2"/>
+      <rect x="13" y="36" width="38" height="5" rx="2" fill="${oc}" stroke="${stroke}" stroke-width="2"/>
+      <rect x="23" y="19" width="7" height="12" rx="1.5" fill="#fef08a" stroke="${stroke}" stroke-width="1.8"/>
+      <rect x="34" y="19" width="7" height="12" rx="1.5" fill="#fef08a" stroke="${stroke}" stroke-width="1.8"/>
+      <rect x="26" y="44" width="12" height="17" rx="2.5" fill="${oc}" stroke="${stroke}" stroke-width="2"/>
+      <path d="M16 12 L20 -5 L27 4 L32 -10 L37 4 L44 -5 L48 12 Z" fill="#facc15" stroke="${stroke}" stroke-width="2.3" stroke-linejoin="round"/>
+      <circle cx="32" cy="-12" r="4" fill="#ef4444" stroke="${stroke}" stroke-width="1.8"/>
+      <circle cx="20" cy="-6" r="2.6" fill="#38bdf8" stroke="${stroke}" stroke-width="1.4"/>
+      <circle cx="44" cy="-6" r="2.6" fill="#38bdf8" stroke="${stroke}" stroke-width="1.4"/>
+      <path d="M54 -4 L55.8 0.5 L60 2 L55.8 3.5 L54 8 L52.2 3.5 L48 2 L52.2 0.5 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
+      <path d="M10 -1 L11.4 2.5 L15 4 L11.4 5.5 L10 9 L8.6 5.5 L5 4 L8.6 2.5 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/>
     </svg>`;
   }
 
@@ -2672,6 +2773,7 @@
       if (tile.corner) extraClasses.push('corner-tile');
       if (tile.type === 'chance') extraClasses.push('chance-tile');
       if (tile.type === 'shuttle') extraClasses.push('special-tile');
+      if (tile.type === 'rest') extraClasses.push('rest-tile');
       if (tile.isTourist) extraClasses.push('tourist-tile');
       if (tile.line) extraClasses.push(`line-${tile.line}`);
 
@@ -2679,15 +2781,17 @@
       div.dataset.tileId = String(tile.id);
       div.style.gridRow = String(tile.row);
       div.style.gridColumn = String(tile.col);
+      div.style.zIndex = String(tile.row + 4);
 
       div.innerHTML = `
         <div class="tile-owner-ribbon"></div>
-        <span class="tile-fest-dot hidden" title="축제 통행료 2배">🎉</span>
+        <span class="tile-fest-dot hidden" title="축제 통행료 2배">🎉x2</span>
         <div class="tile-emoji">${tile.emoji}</div>
         <div class="tile-building"></div>
         <span class="tile-flag"></span>
         <span class="tile-lv-badge"></span>
         <div class="tile-short-name">${tile.shortName}</div>
+        <div class="tile-toll-pill"></div>
         <div class="tile-tier-stars"></div>
       `;
 
@@ -2699,13 +2803,11 @@
           }
           return;
         }
-        // 평상시 칸을 터치하면 깔끔한 하단 상세 바텀시트 오픈!
         openTileDetailSheet(tile.id);
       });
 
       el.boardGrid.appendChild(div);
     });
-    if (window.CoffeeBoard3D && state) window.CoffeeBoard3D.attach(state.tiles, state.players);
   }
 
   function updateBoardTilesUI() {
@@ -2718,34 +2820,51 @@
       const festDot = div.querySelector('.tile-fest-dot');
       const tierEl = div.querySelector('.tile-tier-stars');
       const bldEl = div.querySelector('.tile-building');
+      const flagEl = div.querySelector('.tile-flag');
+      const lvBadgeEl = div.querySelector('.tile-lv-badge');
+      const tollPillEl = div.querySelector('.tile-toll-pill');
 
-      // 미니어처 건물: 1~3단계 + 랜드마크(4). 단계가 바뀔 때만 팝업(Scale Bounce) 애니메이션
-      if (bldEl) {
-        let showLv = 0;
-        if (tile.type === 'land' && tile.owner !== null) {
-          if (tile.isLandmark || tile.buildLevel === 4) showLv = 4;
-          else if (!tile.isTourist) showLv = Math.max(0, Math.min(3, tile.buildLevel || 0));
+      const ownerP = tile.type === 'land' && tile.owner !== null ? state.players[tile.owner] : null;
+      const isLm = Boolean(tile.isLandmark || tile.buildLevel === 4);
+
+      // 2.5D 입체 건물 렌더링 (1~3차, 4차 랜드마크, 관광지 파빌리온)
+      let showKey = '';
+      let showRank = 0;
+      if (ownerP) {
+        if (isLm) {
+          showKey = '4';
+          showRank = 4;
+        } else if (tile.isTourist) {
+          showKey = 'T';
+          showRank = 1;
+        } else {
+          const lv = Math.max(0, Math.min(3, tile.buildLevel || 0));
+          showKey = lv > 0 ? String(lv) : '';
+          showRank = lv;
         }
-        const prevLv = Number(div.dataset.bLv || 0);
-        if (showLv !== prevLv) {
-          div.dataset.bLv = String(showLv);
-          bldEl.innerHTML = showLv > 0 ? buildingSvg(showLv) : '';
-          if (showLv > prevLv) {
+      }
+
+      if (bldEl) {
+        const prevKey = div.dataset.bKey || '';
+        const prevRank = Number(div.dataset.bRank || 0);
+        if (showKey !== prevKey) {
+          div.dataset.bKey = showKey;
+          div.dataset.bRank = String(showRank);
+          div.dataset.bLv = showKey === 'T' ? '1' : (showKey || '0');
+          bldEl.innerHTML = showKey ? buildingSvg(showKey === 'T' ? 'T' : Number(showKey)) : '';
+          if (showKey && showRank >= prevRank) {
             bldEl.classList.remove('pop-build');
             void bldEl.offsetWidth;
             bldEl.classList.add('pop-build');
           }
         }
-        div.classList.toggle('has-building', showLv > 0);
+        div.classList.toggle('has-building', Boolean(showKey));
       }
 
-      // 소유자 깃발(플레이어 컬러+태그) + 건물 단계 뱃지: 보드를 훑어봐도 누가 몇 단계인지 한눈에
-      const flagEl = div.querySelector('.tile-flag');
-      const lvBadgeEl = div.querySelector('.tile-lv-badge');
-      const ownerP = tile.type === 'land' && tile.owner !== null ? state.players[tile.owner] : null;
+      // 모서리 소유자 깃발 배지 (⚑1P ~ ⚑4P)
       if (flagEl) {
         if (ownerP) {
-          flagEl.textContent = ownerP.tag;
+          flagEl.textContent = `⚑${ownerP.tag}`;
           flagEl.style.background = ownerP.color;
           flagEl.classList.add('on');
         } else {
@@ -2753,14 +2872,20 @@
           flagEl.classList.remove('on');
         }
       }
+
+      // 단계 뱃지 (Lv.1 / Lv.2 / Lv.3 / ★)
       if (lvBadgeEl) {
-        const lvNow = Number(div.dataset.bLv || 0);
-        if (ownerP && lvNow > 0) {
-          lvBadgeEl.textContent = lvNow >= 4 ? '👑' : `Lv${lvNow}`;
-          lvBadgeEl.dataset.lv = String(lvNow);
+        if (ownerP && isLm) {
+          lvBadgeEl.textContent = '★';
+          lvBadgeEl.dataset.lv = '4';
+          lvBadgeEl.classList.add('on');
+        } else if (ownerP && !tile.isTourist && (tile.buildLevel || 0) >= 1) {
+          const lv = tile.buildLevel || 1;
+          lvBadgeEl.textContent = `Lv.${lv}`;
+          lvBadgeEl.dataset.lv = String(lv);
           lvBadgeEl.classList.add('on');
         } else if (ownerP) {
-          lvBadgeEl.textContent = tile.isTourist ? '🏝️' : '부지';
+          lvBadgeEl.textContent = tile.isTourist ? '명소' : '부지';
           lvBadgeEl.dataset.lv = '0';
           lvBadgeEl.classList.add('on');
         } else {
@@ -2770,38 +2895,36 @@
       }
 
       if (tile.type === 'land') {
-        const isLm = Boolean(tile.isLandmark || tile.buildLevel === 4);
-        div.classList.toggle('landmark-built', tile.owner !== null && isLm);
+        div.classList.toggle('landmark-built', Boolean(ownerP && isLm));
 
-        if (tile.owner !== null && state.players[tile.owner]) {
-          const owner = state.players[tile.owner];
+        if (ownerP) {
           div.classList.add('owned-tile');
-          div.style.setProperty('--owner-color', owner.color);
-          div.style.setProperty('--owner-soft', owner.soft);
+          div.style.setProperty('--owner-color', ownerP.color);
+          div.style.setProperty('--owner-soft', ownerP.soft);
 
-          // 1~3단계 커피컵 아이콘 1~3개 / 4단계 화려한 랜드마크 전용 엠블럼 표시
-          if (isLm) {
-            tierEl.innerHTML = tile.isTourist
-              ? '<span class="landmark-emblem">👑명소</span>'
-              : '<span class="landmark-emblem">👑랜드마크</span>';
-          } else if (tile.isTourist) {
-            tierEl.innerHTML = '<span class="tier-cups">🏝️☕</span>';
-          } else {
-            const lv = tile.buildLevel || 0;
-            if (lv >= 1 && lv <= 3) {
-              tierEl.innerHTML = `<span class="tier-cups">${'☕'.repeat(lv)}</span>`;
-            } else {
-              tierEl.innerHTML = '<span class="tier-cups">🚩부지</span>';
-            }
+          const curToll = calculateToll(tile);
+          if (tollPillEl) {
+            tollPillEl.textContent = `${tile.isFestival ? '🎉' : ''}${curToll}만`;
+            tollPillEl.classList.add('on');
+            tollPillEl.classList.toggle('high-toll', curToll >= 25 || isLm);
           }
+          tierEl.textContent = '';
         } else {
           div.classList.remove('owned-tile');
           div.style.removeProperty('--owner-color');
           div.style.removeProperty('--owner-soft');
-          tierEl.textContent = tile.isTourist ? '🏝️명소' : '';
+          if (tollPillEl) {
+            tollPillEl.textContent = '';
+            tollPillEl.classList.remove('on', 'high-toll');
+          }
+          tierEl.textContent = `${tile.price}만`;
         }
         festDot.classList.toggle('hidden', !tile.isFestival);
       } else {
+        if (tollPillEl) {
+          tollPillEl.textContent = '';
+          tollPillEl.classList.remove('on', 'high-toll');
+        }
         const cornerHints = {
           start: `+${START_SALARY}만`,
           rest: '+10만',
@@ -2813,7 +2936,6 @@
         tierEl.textContent = cornerHints[tile.type] || '';
       }
     });
-    if (window.CoffeeBoard3D && state) window.CoffeeBoard3D.sync(state.tiles, state.players, { animate: true });
   }
 
   // 하단 독 4인 미니 프로필 뱃지 렌더링 (터치 시 상세 독점/보유 현황 시트 표시)
@@ -3593,6 +3715,7 @@
       : (isLandmarkStep
           ? '3단계 대형 로스터리 완공! 4번째 방문부터 인수 불가 랜드마크를 세울 수 있어요.'
           : '체크박스를 터치해 해금된 단계까지 증축하세요!');
+    if (el.buildLocalGuide) el.buildLocalGuide.innerHTML = renderLocalGuideBoxHtml(tile);
     if (el.buildUnlockInfo) el.buildUnlockInfo.innerHTML = buildUnlockInfoHtml(visitCount, unlockedLv);
 
     el.buildCancelBtn.textContent = isFirstBuy ? '그냥 지나가기' : '증축 안 함';
@@ -3713,7 +3836,8 @@
         badge: '🏝️ 관광지 명소 (인수불가)',
         emoji: tile.emoji,
         title: tile.name,
-        desc: canBuy ? tile.story : '보유 원두가 부족하여 구매할 수 없습니다.',
+        desc: canBuy ? '상대방이 절대 인수할 수 없는 핵심 관광 거점입니다!' : '보유 원두가 부족하여 구매할 수 없습니다.',
+        guideTile: tile,
         rows: [
           ['관광지 매입가', `🫘 ${tile.price}만 원`],
           ['기본 / 명소완성 통행료', `${tile.price}만 / ${Math.round(tile.price * 2.5)}만`],
@@ -3837,6 +3961,7 @@
       emoji: tile.emoji,
       title: `${tile.name} 인수하기`,
       desc: `${owner.name}님의 [${curStageLabel}] 지역을 누적 투자금의 1.5배로 인수할까요? (인수 직후 바로 추가 증축도 가능!)`,
+      guideTile: tile,
       rows: [
         ['현재 건물 단계', curStageLabel],
         ['누적 투자금 (땅+건물)', `${invested}만 원`],
@@ -4117,7 +4242,7 @@
   async function executeForcedSaleChoice(player) {
     const myLands = state.tiles.filter((t) => t.type === 'land' && t.owner === player.idx);
     if (myLands.length === 0) {
-      const msg = `🏦 보유한 땅이 없어 강제 매각을 넘어갑니다.`;
+      const msg = '🏦 보유한 땅이 없어 강제 매각을 넘어갑니다.';
       setTicker(msg);
       spawnFloatingText(getTileEl(player.pos), '보유 땅 없음', 'special');
       if (isOnlineMode()) await pushOnlineGameState({ ticker: msg });
@@ -4130,17 +4255,40 @@
       await pushOnlineGameState({ ticker: `🏦 ${player.name}님이 매각할 땅을 고르는 중입니다!` });
     }
 
-    const soldTileId = await promptBoardTileSelection(
-      myLands.map((t) => t.id),
-      '🏦 70% 가격으로 팔 [내 땅]을 터치하세요!'
-    );
-    if (!state || state.phase === 'GAME_OVER') return;
+    let soldTile = null;
+    while (!soldTile) {
+      const pickedId = await promptBoardTileSelection(
+        myLands.map((t) => t.id),
+        '🏦 70% 가격으로 팔 [내 땅]을 터치하세요!'
+      );
+      if (!state || state.phase === 'GAME_OVER') return;
+      const candidate = state.tiles[pickedId];
+      const refundPreview = calculateSellRefund(candidate);
+      const ok = await showDecisionModal({
+        badge: '🏦 부동산 매각 (70% 환급)',
+        emoji: candidate.emoji,
+        title: `${candidate.name} 매각`,
+        desc: myLands.length > 1
+          ? '아래 지역의 투자금을 정산하고 현금을 확보할까요?'
+          : '보유 중인 유일한 지역을 매각해 현금을 확보합니다.',
+        guideTile: candidate,
+        rows: [
+          ['현재 단계', getTileStageName(candidate)],
+          ['누적 투자금', `${getInvestedCost(candidate)}만 원`],
+          ['매각 환급금 (70%)', `💰 +${refundPreview}만 원`]
+        ],
+        primaryText: `🏦 매각하고 +${refundPreview}만 받기`,
+        primaryDisabled: false,
+        secondaryText: myLands.length > 1 ? '다른 땅 고르기' : null
+      });
+      if (!state || state.phase === 'GAME_OVER') return;
+      if (ok || myLands.length === 1) soldTile = candidate;
+    }
 
-    const soldTile = state.tiles[soldTileId];
     const refund = calculateSellRefund(soldTile);
     soldTile.owner = null;
     soldTile.buildLevel = 0;
-      soldTile.visits = 0;
+    soldTile.visits = 0;
     soldTile.isLandmark = false;
     soldTile.isFestival = false;
     player.cash += refund;
@@ -4188,6 +4336,24 @@
 
       const soldTile = state.tiles[pickedId];
       const refund = Math.max(1, Math.round(getInvestedCost(soldTile) * 0.5));
+      const confirmSell = await showDecisionModal({
+        badge: `🏦 긴급 매각 방어 (${shortage}만 부족)`,
+        emoji: soldTile.emoji,
+        title: `${soldTile.name} 매각`,
+        desc: '통행료 방어를 위해 아래 지역을 투입액의 50% 가격으로 매각합니다.',
+        guideTile: soldTile,
+        rows: [
+          ['현재 부족 금액', `🚨 ${shortage}만 원`],
+          ['누적 투자금', `${getInvestedCost(soldTile)}만 원`],
+          ['긴급 매각 환급금 (50%)', `💰 +${refund}만 원`]
+        ],
+        primaryText: `🏦 매각하고 +${refund}만 확보`,
+        primaryDisabled: false,
+        secondaryText: sellable.length > 1 ? '다른 땅 고르기' : null
+      });
+      if (!state || state.phase === 'GAME_OVER') return;
+      if (!confirmSell && sellable.length > 1) continue;
+
       player.cash += refund;
       soldTile.owner = null;
       soldTile.buildLevel = 0;
@@ -4530,13 +4696,23 @@
     });
   }
 
-  function showDecisionModal({ badge, emoji, title, desc, rows = [], primaryText, primaryDisabled, secondaryText }) {
+  function showDecisionModal({ badge, emoji, title, desc, guideTile = null, rows = [], primaryText, primaryDisabled, secondaryText }) {
     closeTileDetailSheet();
     state.phase = 'MODAL';
     el.modalBadge.textContent = badge;
     el.modalEmoji.textContent = emoji;
     el.modalTitle.textContent = title;
     el.modalDesc.textContent = desc;
+
+    if (el.modalLocalGuide) {
+      if (guideTile) {
+        el.modalLocalGuide.innerHTML = renderLocalGuideBoxHtml(guideTile);
+        el.modalLocalGuide.classList.remove('hidden');
+      } else {
+        el.modalLocalGuide.innerHTML = '';
+        el.modalLocalGuide.classList.add('hidden');
+      }
+    }
 
     if (rows.length > 0) {
       el.modalPriceBox.classList.remove('hidden');
@@ -4547,8 +4723,11 @@
       el.modalPriceBox.classList.add('hidden');
     }
 
+    const noBtnHtml = secondaryText
+      ? `<button type="button" id="modalNoBtn" class="modal-btn secondary">${secondaryText}</button>`
+      : '';
     el.modalActions.innerHTML = `
-      <button type="button" id="modalNoBtn" class="modal-btn secondary">${secondaryText}</button>
+      ${noBtnHtml}
       <button type="button" id="modalYesBtn" class="modal-btn primary" ${primaryDisabled ? 'disabled' : ''}>${primaryText}</button>
     `;
     el.actionModal.classList.remove('hidden');
@@ -4557,11 +4736,13 @@
       const cleanup = (result) => {
         playSfx('tap');
         el.actionModal.classList.add('hidden');
+        if (el.modalLocalGuide) el.modalLocalGuide.classList.add('hidden');
         resolve(result);
       };
-      document.getElementById('modalNoBtn').addEventListener('click', () => cleanup(false), { once: true });
+      const noBtn = document.getElementById('modalNoBtn');
+      if (noBtn) noBtn.addEventListener('click', () => cleanup(false), { once: true });
       const yesBtn = document.getElementById('modalYesBtn');
-      if (!primaryDisabled) {
+      if (!primaryDisabled && yesBtn) {
         yesBtn.addEventListener('click', () => cleanup(true), { once: true });
       }
     });
@@ -4574,6 +4755,10 @@
     el.modalEmoji.textContent = emoji;
     el.modalTitle.textContent = title;
     el.modalDesc.textContent = desc;
+    if (el.modalLocalGuide) {
+      el.modalLocalGuide.innerHTML = '';
+      el.modalLocalGuide.classList.add('hidden');
+    }
     el.modalPriceBox.classList.add('hidden');
     el.modalActions.innerHTML = `
       <button type="button" id="modalOkBtn" class="modal-btn primary">확인</button>
@@ -4814,22 +4999,24 @@
     if (champion) {
       el.receiptWinnerAvatar.innerHTML = champion.svg;
       el.receiptWinnerAvatar.style.setProperty('--hero-color', champion.color);
-      el.receiptWinnerName.textContent = `${champion.tag} ${champion.name}`;
-      el.receiptWinnerAssets.textContent = `총자산 ${calculateTotalAssets(champion.idx)}만 원`;
+      el.receiptWinnerName.textContent = `👑 1등 우승: ${champion.name}`;
+      el.receiptWinnerAssets.textContent = `최종 총자산 ${calculateTotalAssets(champion.idx)}만 원 (${champion.tag})`;
     } else {
       el.receiptWinnerAvatar.textContent = '🏆';
-      el.receiptWinnerName.textContent = '-';
+      el.receiptWinnerName.textContent = '👑 1등 우승: -';
       el.receiptWinnerAssets.textContent = '';
     }
-    el.receiptWinnerRibbon.textContent = isMonopolyWin ? '👑 1등 우승 · 독점 승리' : '👑 1등 우승';
+    el.receiptWinnerRibbon.textContent = isMonopolyWin ? '👑 CHAMPION · 독점 승리!' : '👑 CHAMPION · 최종 1위!';
 
     // ---- 파산(꼴찌) 경고 배너 ----
     el.receiptLoserAvatar.style.setProperty('--hero-color', loser.color);
     if (isMonopolyWin && winner) {
-      el.receiptLoserLabel.textContent = '💸 꼴찌 (최저 자산 · 오늘의 물주)';
-      el.receiptLoserCash.textContent = `총자산 ${calculateTotalAssets(loser.idx)}만 원 · 현금 ${loser.cash}만 원`;
+      el.receiptLoserLabel.textContent = '오늘의 내기 당첨 (최저 자산)';
+      el.receiptLoserName.textContent = `💸 꼴찌(물주): ${loser.name}`;
+      el.receiptLoserCash.textContent = `최종 총자산 ${calculateTotalAssets(loser.idx)}만 원 · 현금 ${loser.cash}만 원`;
     } else {
-      el.receiptLoserLabel.textContent = '💸 파산 (꼴찌 · 오늘의 물주)';
+      el.receiptLoserLabel.textContent = '오늘의 내기 당첨 (첫 파산 발생)';
+      el.receiptLoserName.textContent = `💸 파산(꼴찌): ${loser.name}`;
       el.receiptLoserCash.textContent = `최종 현금 ${formatMoney(loser.cash)}`;
     }
 
@@ -5258,15 +5445,6 @@
     initSupabaseClient();
     refreshReconnectBanner();
     bindEvents();
-    if (window.CoffeeBoard3D && window.CoffeeBoard3D.isSupported()) {
-      window.CoffeeBoard3D.init({
-        container: el.boardSquareBox,
-        grid: el.boardGrid,
-        tiles: BOARD_TEMPLATE,
-        getTileEl,
-        onLayout: () => positionAllTokens()
-      });
-    }
 
     const params = new URLSearchParams(window.location.search);
     applyTableNicknameFromUrl(params);
