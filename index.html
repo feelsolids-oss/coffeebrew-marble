@@ -43,21 +43,7 @@
 
       <!-- [A] 로컬 대전 설정 패널 -->
       <div id="localSetupPanel" class="mode-panel">
-        <div class="setup-section">
-          <h2 class="setup-label">⚙️ 게임 모드</h2>
-          <div id="gameModeSelector" class="game-mode-grid">
-            <button type="button" class="game-mode-card selected" data-gamemode="speed">
-              <span class="gm-title">⚡ 스피드 커피내기</span>
-              <span class="gm-time">5~10분</span>
-              <span class="gm-desc">첫 파산 또는 진안 관광지 독점 즉시 승리</span>
-            </button>
-            <button type="button" class="game-mode-card" data-gamemode="classic">
-              <span class="gm-title">👑 클래식 정통모드</span>
-              <span class="gm-time">20~30분</span>
-              <span class="gm-desc">50% 매각 방어 · 출발 증축 보너스 · 관광지 독점</span>
-            </button>
-          </div>
-        </div>
+        <div id="gameModeSelector" class="hidden" aria-hidden="true"></div>
 
         <div class="setup-section">
           <h2 class="setup-label">1. 오늘의 내기 종목</h2>
@@ -95,7 +81,7 @@
 
         <footer class="lobby-footer">
           <div class="rule-hint">
-            🫘 시작 원두 <strong>150만</strong> 동일 스펙 · <strong>진안 관광지 독점</strong> 또는 <strong>파산</strong> 시 즉시 종료!
+            🫘 시작 원두 <strong>140만</strong> · 출발 <strong>+30만</strong> · <strong>진안 관광지 독점</strong> 또는 <strong>파산</strong> 승리!
           </div>
           <button id="startGameBtn" type="button" class="start-btn jelly-btn">
             🎲 내기 게임 시작하기!
@@ -141,20 +127,8 @@
 
         <!-- 방 만들기 -->
         <div id="onlineCreateBox" class="setup-section online-form-box">
-          <h2 class="setup-label">⚙️ 게임 모드</h2>
-          <div id="onlineGameModeSelector" class="game-mode-grid">
-            <button type="button" class="game-mode-card selected" data-gamemode="speed">
-              <span class="gm-title">⚡ 스피드 커피내기</span>
-              <span class="gm-time">5~10분</span>
-              <span class="gm-desc">첫 파산 또는 진안 관광지 독점 즉시 승리</span>
-            </button>
-            <button type="button" class="game-mode-card" data-gamemode="classic">
-              <span class="gm-title">👑 클래식 정통모드</span>
-              <span class="gm-time">20~30분</span>
-              <span class="gm-desc">50% 매각 방어 · 출발 증축 보너스 · 관광지 독점</span>
-            </button>
-          </div>
-          <h2 class="setup-label mt-10">1. 내기 종목 선택</h2>
+          <div id="onlineGameModeSelector" class="hidden" aria-hidden="true"></div>
+          <h2 class="setup-label">1. 내기 종목 선택</h2>
           <div id="onlineBetSelector" class="bet-grid">
             <button type="button" class="bet-btn selected" data-bet="☕ 아메리카노 쏘기">
               <span class="bet-icon">☕</span>
@@ -290,14 +264,14 @@
         <div class="top-left-cluster">
           <span id="turnCounterBadge" class="top-pill turn-pill">1턴</span>
           <span id="onlineRoomBadge" class="top-pill room-pill hidden">🌐 0000</span>
-          <span id="gameModeBadge" class="top-pill mode-mini-pill" title="게임 모드">⚡ 스피드</span>
+          <span id="gameModeBadge" class="top-pill mode-mini-pill hidden" aria-hidden="true"></span>
           <span id="activeBetBadge" class="top-pill bet-mini-pill" title="오늘의 내기 종목">☕ 아메리카노</span>
         </div>
 
         <div class="top-right-cluster">
           <div class="top-asset-chip" title="현재 보유 원두 자산">
             <span class="bean-ico">🫘</span>
-            <strong id="topMyAssetText">150만 원</strong>
+            <strong id="topMyAssetText">140만 원</strong>
           </div>
           <button id="gameHelpBtn" type="button" class="top-icon-btn" aria-label="게임 규칙 도움말" title="규칙 도움말">
             ❓
@@ -542,9 +516,9 @@
               <span>게임 종료 사유</span>
               <strong id="receiptEndReason">💥 파산 승 (첫 파산 발생)</strong>
             </div>
-            <div class="receipt-meta-row">
+            <div class="receipt-meta-row hidden" aria-hidden="true">
               <span>게임 모드</span>
-              <strong id="receiptModeBadge">⚡ 스피드 커피내기</strong>
+              <strong id="receiptModeBadge">표준 모드</strong>
             </div>
             <div class="receipt-meta-row">
               <span>총 플레이 턴 수</span>
@@ -644,34 +618,35 @@
         <div class="help-rule-item">
           <div class="help-rule-head">🏆 1. 승리 조건 (딱 2가지!)</div>
           <p>
-            <strong>① 파산 승리</strong>: 현금(클래식 모드는 부동산 50% 매각 포함)으로 통행료·비용을 감당하지 못하는 파산자가 나오면 즉시 종료!<br />
+            <strong>① 파산 승리</strong>: 현금이 부족할 때 보유 일반 땅(랜드마크·관광지 제외)을 <strong>투입액의 60%</strong>로 긴급 매각해 방어할 수 있으며, 매각 후에도 감당하지 못하면 즉시 파산 종료!<br />
             <strong>② 진안 관광지 독점 승리</strong>: 보드 내 <strong>진안 관광지 4곳(용담댐 · 마이산 · 운장산 · 커피브루 본점)</strong>을 한 플레이어가 모두 소유하는 순간 즉시 우승! <em>(단 1곳 남으면 전원에게 🚨 독점 임박 경보 발령)</em>
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🏝️ 2. 진안 관광지 &amp; 👑🛡️ 랜드마크 인수 불가</div>
+          <div class="help-rule-head">🏗️ 2. 직접 방문 해금 &amp; 1턴 1단계 건설 · 랜드마크 절대 방어</div>
           <p>
-            <strong>진안 관광지(4곳)</strong>: 일반 건물을 짓지 않으며 <strong>상대방 인수 절대 불가!</strong> 보유한 관광지 수에 따라 통행료가 <strong>1배 → 2배 → 3배 → 4배</strong>로 자동 상승합니다.<br />
-            <strong>일반 지역(1~4단계)</strong>: 방문 횟수마다 1단계씩 해금되며, 1~3단계는 1.5배 인수가 가능하지만 <strong>4단계 랜드마크(👑🛡️)</strong> 완성 시 상대가 절대 인수할 수 없습니다.
+            <strong>직접 방문 해금 상한</strong>: 내가 직접 칸에 도착한 횟수에 따라 건설 상한(<strong>1회→Lv.1, 2회→Lv.2, 3회→Lv.3, 4회 이상→Lv.4 랜드마크</strong>)이 열리며, <strong>한 턴에는 1단계씩만</strong> 건설·증축할 수 있습니다.<br />
+            <strong>4단계 랜드마크(👑🛡️)</strong>: 1~3단계 일반 땅은 투자금의 1.45배로 인수할 수 있지만, 4단계 랜드마크는 <strong>상대방 인수 불가(절대 영토)</strong>로 잠깁니다.
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🎲 3. 더블 연속 턴 &amp; 3연속 더블 무인도행</div>
+          <div class="help-rule-head">🏝️ 3. 진안 관광지 전용 규칙 (1~4배)</div>
           <p>
-            두 주사위 눈이 같으면(<strong>DOUBLE!</strong>) 현재 칸 처리를 마친 뒤 한 번 더 굴립니다. 단, <strong>3연속 더블</strong>이 나오면 즉시 <strong>폭설 고립(무인도)</strong> 칸으로 이동하고 턴이 넘어갑니다.<br />
-            무인도에서는 다음 턴 시작 시 <strong>[보석금 25만 원 즉시 이동]</strong> 또는 <strong>[더블 굴려 즉시 탈출]</strong>을 선택할 수 있습니다.
+            진안 관광지 4곳은 일반 건물을 짓지 않으며 구매 즉시 <strong>절대 소유(인수 불가)</strong>가 됩니다. 동일 플레이어가 보유한 관광지 개수에 따라 통행료가 <strong>1배 → 2배 → 3배 → 4배</strong>로 자동 계산됩니다.
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🎉 4. 진안 축제 개최 (x2 · 최대 x4배)</div>
+          <div class="help-rule-head">🛡️ 4. 통행료 면제권 (1인 1장 · 직접 사용 선택)</div>
           <p>
-            코너 <strong>진안 축제 개최</strong> 칸 도착(또는 축제 찬스카드) 시 내 땅(일반·관광지) 1곳의 통행료를 <strong>2배(🎉x2)</strong>로 올리며, 같은 땅에 중복 개최 시 <strong>최대 4배(🎆x4)</strong>까지 강력해집니다!
+            통행료 면제권은 <strong>최대 1장</strong>까지만 보유하며, 이미 보유 중 다시 뽑으면 <strong>현금 보너스(+15만 원)</strong>로 자동 전환됩니다. 상대 땅 도착 시 <strong>[면제권 사용(0원 통과)]</strong> 또는 <strong>[현금 지불(면제권 보존)]</strong>을 직접 선택합니다.
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🚚 5. 커피부릉 출장 (세계여행)</div>
+          <div class="help-rule-head">🎲 5. 더블 연속 턴 · 무인도 · 축제(x2/x4) · 커피부릉 출장</div>
           <p>
-            <strong>커피부릉 출장</strong> 칸에 도착하면 출장이 접수되며, <strong>다음 내 턴에 주사위를 굴리는 대신 보드에서 원하는 칸을 직접 클릭해 즉시 이동</strong>합니다! (출발지 경유 시 월급 +40만 지급)
+            <strong>더블 &amp; 무인도</strong>: <code>DOUBLE!</code> 시 한 번 더 굴리며, <strong>3연속 더블</strong> 시 연속 카운트를 초기화하고 즉시 무인도로 이동합니다(다음 턴 보석금 20만 원 이동 또는 더블 탈출 선택).<br />
+            <strong>진안 축제 개최</strong>: 내 땅(일반·관광지) 1곳 통행료를 <strong>x2배(중복 시 최대 x4배)</strong>로 올립니다(땅 매각 시 축제 배수 초기화).<br />
+            <strong>커피부릉 출장(세계여행)</strong>: 도착 시 출장 대기 상태가 켜지며, <strong>다음 내 턴에 주사위 대신 원하는 칸을 직접 클릭해 이동</strong>합니다(출발지 통과 시 월급 +30만 원).
           </p>
         </div>
       </div>
