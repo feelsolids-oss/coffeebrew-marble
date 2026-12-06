@@ -4593,3 +4593,95 @@ body {
 .loser-name {
   font-size: clamp(1.22rem, 5.2vw, 1.62rem);
 }
+
+
+/* =====================================================================
+   📖 규칙 도움말 모달 & 축제 x4 · 관광지/랜드마크 인수불가 방패 스타일
+   ===================================================================== */
+.lobby-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.lobby-help-btn {
+  border: 2px solid #6a3f26;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf7 0%, #fde68a 100%);
+  color: #3d281d;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  padding: 4px 11px;
+  box-shadow: 0 2.5px 0 #b47b2a;
+  cursor: pointer;
+}
+
+.lobby-help-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #b47b2a;
+}
+
+.help-modal-card {
+  width: min(460px, 95vw);
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px;
+}
+
+.help-rule-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 4px;
+  text-align: left;
+}
+
+.help-rule-item {
+  background: #fffdf8;
+  border: 2px solid #dfc5a0;
+  border-radius: 14px;
+  padding: 9px 11px;
+}
+
+.help-rule-head {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  color: #2b180d;
+  margin-bottom: 3px;
+}
+
+.help-rule-item p {
+  margin: 0;
+  font-size: 0.81rem;
+  line-height: 1.46;
+  color: #3d281d;
+  font-weight: 600;
+  word-break: keep-all;
+}
+
+.help-rule-item strong {
+  color: #9a3412;
+  font-weight: 900;
+}
+
+.tile-lv-badge[data-lv="T"] {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  color: #ffffff;
+  font-size: clamp(0.42rem, 1.12vmin, 0.62rem);
+  padding: 1px 4px;
+}
+
+.tile-fest-dot.fest-x4 {
+  background: linear-gradient(180deg, #fde047 0%, #dc2626 100%);
+  color: #ffffff;
+  border-color: #fde047;
+  font-size: clamp(0.5rem, 1.3vmin, 0.7rem);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.95), 0 2px 4px rgba(0, 0, 0, 0.35);
+}

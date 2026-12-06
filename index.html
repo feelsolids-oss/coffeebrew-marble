@@ -23,9 +23,12 @@
   <section id="lobbyScreen" class="screen lobby-screen active">
     <div class="lobby-card">
       <header class="lobby-header">
-        <div class="cafe-badge">☕ COFFEE BREW BOARD GAME</div>
+        <div class="lobby-header-top">
+          <div class="cafe-badge">☕ COFFEE BREW BOARD GAME</div>
+          <button id="lobbyHelpBtn" type="button" class="lobby-help-btn">📖 규칙 도움말</button>
+        </div>
         <h1 class="lobby-title">커피브루마블</h1>
-        <p class="lobby-subtitle">오늘의 커피 &amp; 저녁 내기 한판! <span class="speed-pill">⚡ 5분 순삭</span></p>
+        <p class="lobby-subtitle">오늘의 커피 &amp; 저녁 내기 한판! <span class="speed-pill">⚡ 진안 로컬 에디션</span></p>
       </header>
 
       <!-- 대전 모드 선택 탭 -->
@@ -46,12 +49,12 @@
             <button type="button" class="game-mode-card selected" data-gamemode="speed">
               <span class="gm-title">⚡ 스피드 커피내기</span>
               <span class="gm-time">5~10분</span>
-              <span class="gm-desc">첫 파산자 발생 시 즉시 종료</span>
+              <span class="gm-desc">첫 파산 또는 진안 관광지 독점 즉시 승리</span>
             </button>
             <button type="button" class="game-mode-card" data-gamemode="classic">
               <span class="gm-title">👑 클래식 정통모드</span>
               <span class="gm-time">20~30분</span>
-              <span class="gm-desc">바퀴별 건설 제한 · 독점 승리 · 매각 방어</span>
+              <span class="gm-desc">50% 매각 방어 · 출발 증축 보너스 · 관광지 독점</span>
             </button>
           </div>
         </div>
@@ -92,7 +95,7 @@
 
         <footer class="lobby-footer">
           <div class="rule-hint">
-            🫘 시작 원두 <strong>150만</strong> 동일 스펙 · <strong>독점 3종</strong> 또는 <strong>첫 파산</strong> 즉시 종료!
+            🫘 시작 원두 <strong>150만</strong> 동일 스펙 · <strong>진안 관광지 독점</strong> 또는 <strong>파산</strong> 시 즉시 종료!
           </div>
           <button id="startGameBtn" type="button" class="start-btn jelly-btn">
             🎲 내기 게임 시작하기!
@@ -143,12 +146,12 @@
             <button type="button" class="game-mode-card selected" data-gamemode="speed">
               <span class="gm-title">⚡ 스피드 커피내기</span>
               <span class="gm-time">5~10분</span>
-              <span class="gm-desc">첫 파산자 발생 시 즉시 종료</span>
+              <span class="gm-desc">첫 파산 또는 진안 관광지 독점 즉시 승리</span>
             </button>
             <button type="button" class="game-mode-card" data-gamemode="classic">
               <span class="gm-title">👑 클래식 정통모드</span>
               <span class="gm-time">20~30분</span>
-              <span class="gm-desc">바퀴별 건설 제한 · 독점 승리 · 매각 방어</span>
+              <span class="gm-desc">50% 매각 방어 · 출발 증축 보너스 · 관광지 독점</span>
             </button>
           </div>
           <h2 class="setup-label mt-10">1. 내기 종목 선택</h2>
@@ -296,6 +299,9 @@
             <span class="bean-ico">🫘</span>
             <strong id="topMyAssetText">150만 원</strong>
           </div>
+          <button id="gameHelpBtn" type="button" class="top-icon-btn" aria-label="게임 규칙 도움말" title="규칙 도움말">
+            ❓
+          </button>
           <button id="soundToggleBtn" type="button" class="top-icon-btn" aria-label="효과음 켜기/끄기" title="사운드 켜기/끄기">
             🔊
           </button>
@@ -625,6 +631,52 @@
         <button id="resetDbConfigBtn" type="button" class="modal-btn secondary">기본값 복원</button>
         <button id="closeDbConfigBtn" type="button" class="modal-btn secondary">닫기</button>
         <button id="saveDbConfigBtn" type="button" class="modal-btn primary">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 8. 게임 규칙 도움말 모달 ================= -->
+  <div id="helpModal" class="modal-backdrop hidden">
+    <div class="modal-card help-modal-card" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-badge">COFFEE BREW RULEBOOK</div>
+      <h3 id="helpModalTitle" class="modal-title mt-10">📖 커피브루마블 핵심 규칙</h3>
+      <div class="help-rule-list">
+        <div class="help-rule-item">
+          <div class="help-rule-head">🏆 1. 승리 조건 (딱 2가지!)</div>
+          <p>
+            <strong>① 파산 승리</strong>: 현금(클래식 모드는 부동산 50% 매각 포함)으로 통행료·비용을 감당하지 못하는 파산자가 나오면 즉시 종료!<br />
+            <strong>② 진안 관광지 독점 승리</strong>: 보드 내 <strong>진안 관광지 4곳(용담댐 · 마이산 · 운장산 · 커피브루 본점)</strong>을 한 플레이어가 모두 소유하는 순간 즉시 우승! <em>(단 1곳 남으면 전원에게 🚨 독점 임박 경보 발령)</em>
+          </p>
+        </div>
+        <div class="help-rule-item">
+          <div class="help-rule-head">🏝️ 2. 진안 관광지 &amp; 👑🛡️ 랜드마크 인수 불가</div>
+          <p>
+            <strong>진안 관광지(4곳)</strong>: 일반 건물을 짓지 않으며 <strong>상대방 인수 절대 불가!</strong> 보유한 관광지 수에 따라 통행료가 <strong>1배 → 2배 → 3배 → 4배</strong>로 자동 상승합니다.<br />
+            <strong>일반 지역(1~4단계)</strong>: 방문 횟수마다 1단계씩 해금되며, 1~3단계는 1.5배 인수가 가능하지만 <strong>4단계 랜드마크(👑🛡️)</strong> 완성 시 상대가 절대 인수할 수 없습니다.
+          </p>
+        </div>
+        <div class="help-rule-item">
+          <div class="help-rule-head">🎲 3. 더블 연속 턴 &amp; 3연속 더블 무인도행</div>
+          <p>
+            두 주사위 눈이 같으면(<strong>DOUBLE!</strong>) 현재 칸 처리를 마친 뒤 한 번 더 굴립니다. 단, <strong>3연속 더블</strong>이 나오면 즉시 <strong>폭설 고립(무인도)</strong> 칸으로 이동하고 턴이 넘어갑니다.<br />
+            무인도에서는 다음 턴 시작 시 <strong>[보석금 25만 원 즉시 이동]</strong> 또는 <strong>[더블 굴려 즉시 탈출]</strong>을 선택할 수 있습니다.
+          </p>
+        </div>
+        <div class="help-rule-item">
+          <div class="help-rule-head">🎉 4. 진안 축제 개최 (x2 · 최대 x4배)</div>
+          <p>
+            코너 <strong>진안 축제 개최</strong> 칸 도착(또는 축제 찬스카드) 시 내 땅(일반·관광지) 1곳의 통행료를 <strong>2배(🎉x2)</strong>로 올리며, 같은 땅에 중복 개최 시 <strong>최대 4배(🎆x4)</strong>까지 강력해집니다!
+          </p>
+        </div>
+        <div class="help-rule-item">
+          <div class="help-rule-head">🚚 5. 커피부릉 출장 (세계여행)</div>
+          <p>
+            <strong>커피부릉 출장</strong> 칸에 도착하면 출장이 접수되며, <strong>다음 내 턴에 주사위를 굴리는 대신 보드에서 원하는 칸을 직접 클릭해 즉시 이동</strong>합니다! (출발지 경유 시 월급 +40만 지급)
+          </p>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="closeHelpModalBtn" type="button" class="modal-btn primary jelly-btn">확인했어요!</button>
       </div>
     </div>
   </div>
