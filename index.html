@@ -81,7 +81,7 @@
 
         <footer class="lobby-footer">
           <div class="rule-hint">
-            🫘 시작 원두 <strong>140만</strong> · 출발 <strong>+30만</strong> · <strong>진안 관광지 독점</strong> 또는 <strong>파산</strong> 승리!
+            🫘 시작 원두 <strong>100만</strong> · 출발 <strong>+14만</strong> · <strong>10~15분 압축 승부</strong> (관광지 4곳 독점 / 파산 승리!)
           </div>
           <button id="startGameBtn" type="button" class="start-btn jelly-btn">
             🎲 내기 게임 시작하기!
@@ -271,7 +271,7 @@
         <div class="top-right-cluster">
           <div class="top-asset-chip" title="현재 보유 원두 자산">
             <span class="bean-ico">🫘</span>
-            <strong id="topMyAssetText">140만 원</strong>
+            <strong id="topMyAssetText">100만 원</strong>
           </div>
           <button id="gameHelpBtn" type="button" class="top-icon-btn" aria-label="게임 규칙 도움말" title="규칙 도움말">
             ❓
@@ -616,37 +616,36 @@
       <h3 id="helpModalTitle" class="modal-title mt-10">📖 커피브루마블 핵심 규칙</h3>
       <div class="help-rule-list">
         <div class="help-rule-item">
-          <div class="help-rule-head">🏆 1. 승리 조건 (딱 2가지!)</div>
+          <div class="help-rule-head">⚡ 1. 10~15분 압축 자금 밸런스 &amp; 승리 조건 2종</div>
           <p>
-            <strong>① 파산 승리</strong>: 현금이 부족할 때 보유 일반 땅(랜드마크·관광지 제외)을 <strong>투입액의 60%</strong>로 긴급 매각해 방어할 수 있으며, 매각 후에도 감당하지 못하면 즉시 파산 종료!<br />
-            <strong>② 진안 관광지 독점 승리</strong>: 보드 내 <strong>진안 관광지 4곳(용담댐 · 마이산 · 운장산 · 커피브루 본점)</strong>을 한 플레이어가 모두 소유하는 순간 즉시 우승! <em>(단 1곳 남으면 전원에게 🚨 독점 임박 경보 발령)</em>
+            <strong>초반 현금 압박 밸런스</strong>: 시작 원두 <strong>100만 원</strong> · 한 바퀴(출발) 보너스 <strong>+14만 원</strong> · 폭설 고립(무인도) 탈출비 <strong>18만 원</strong> · 쉼터 용돈 <strong>+5만 원</strong>.<br />
+            <strong>승리 조건(딱 2가지)</strong>: ① 현금이 부족할 때 일반 땅(랜드마크·관광지 제외)을 <strong>원가의 65%</strong>로 매각해도 감당 못 하면 즉시 종료되는 <strong>파산 승리</strong>, ② <strong>진안 관광지 4곳(용담댐 · 마이산 · 운일암 · 홍삼스파)</strong>을 한 플레이어가 전부 소유하는 순간 달성되는 <strong>관광지 독점 승리</strong>!
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🏗️ 2. 직접 방문 해금 &amp; 1턴 1단계 건설 · 랜드마크 절대 방어</div>
+          <div class="help-rule-head">🏗️ 2. 빠른 방문 해금 &amp; 가파른 통행료 곡선 · 랜드마크 절대 방어</div>
           <p>
-            <strong>직접 방문 해금 상한</strong>: 내가 직접 칸에 도착한 횟수에 따라 건설 상한(<strong>1회→Lv.1, 2회→Lv.2, 3회→Lv.3, 4회 이상→Lv.4 랜드마크</strong>)이 열리며, <strong>한 턴에는 1단계씩만</strong> 건설·증축할 수 있습니다.<br />
-            <strong>4단계 랜드마크(👑🛡️)</strong>: 1~3단계 일반 땅은 투자금의 1.45배로 인수할 수 있지만, 4단계 랜드마크는 <strong>상대방 인수 불가(절대 영토)</strong>로 잠깁니다.
+            <strong>방문 해금 템포 가속</strong>: <strong>1회 방문=Lv.1~2 해금 / 2회 방문=Lv.3 해금 / 3회 방문=Lv.4 랜드마크 해금</strong>! (첫 매입 시 Lv.1~2 선택 가능, 재방문마다 1단계씩 증축)<br />
+            <strong>가파른 통행료 &amp; 절대 방어</strong>: Lv.1 대비 <strong>Lv.2(2.2배) → Lv.3(4배) → Lv.4 랜드마크(7.5배)</strong>로 통행료가 크게 뛰며, 1~3차 일반 땅은 투자금의 1.4배 인수 가능하지만 <strong>4차 랜드마크(👑🛡️)는 인수 불가</strong>입니다.
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🏝️ 3. 진안 관광지 전용 규칙 (1~4배)</div>
+          <div class="help-rule-head">🏝️ 3. 진안 관광지 4곳 독점 &amp; 1 / 2.5 / 5배 통행료</div>
           <p>
-            진안 관광지 4곳은 일반 건물을 짓지 않으며 구매 즉시 <strong>절대 소유(인수 불가)</strong>가 됩니다. 동일 플레이어가 보유한 관광지 개수에 따라 통행료가 <strong>1배 → 2배 → 3배 → 4배</strong>로 자동 계산됩니다.
+            진안 관광지 4곳은 일반 건물을 짓지 않으며 구매 즉시 <strong>절대 소유(인수 불가)</strong>가 됩니다. 보유 개수에 따라 통행료가 <strong>1곳 1배 → 2곳 2.5배 → 3곳 5배</strong>로 급상승하며, 3곳 보유 시 전원에게 <strong>🚨 독점 임박 경보</strong>가 울립니다.
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🛡️ 4. 통행료 면제권 (1인 1장 · 직접 사용 선택)</div>
+          <div class="help-rule-head">🛡️ 4. 통행료 면제권 (1인 1장 · 중복 10만 · 직접 선택)</div>
           <p>
-            통행료 면제권은 <strong>최대 1장</strong>까지만 보유하며, 이미 보유 중 다시 뽑으면 <strong>현금 보너스(+15만 원)</strong>로 자동 전환됩니다. 상대 땅 도착 시 <strong>[면제권 사용(0원 통과)]</strong> 또는 <strong>[현금 지불(면제권 보존)]</strong>을 직접 선택합니다.
+            통행료 면제권은 <strong>최대 1장</strong>까지만 보유하며, 이미 보유 중 다시 뽑으면 <strong>+10만 원 대체 보상</strong>을 받습니다. 상대 땅 도착 시 <strong>[면제권 사용(0원 통과)]</strong> 또는 <strong>[현금 지불(면제권 보존)]</strong>을 직접 선택합니다.
           </p>
         </div>
         <div class="help-rule-item">
-          <div class="help-rule-head">🎲 5. 더블 연속 턴 · 무인도 · 축제(x2/x4) · 커피부릉 출장</div>
+          <div class="help-rule-head">🎲 5. 더블 · 무인도 · 진안 축제(x2/x4) · 커피부릉 출장</div>
           <p>
-            <strong>더블 &amp; 무인도</strong>: <code>DOUBLE!</code> 시 한 번 더 굴리며, <strong>3연속 더블</strong> 시 연속 카운트를 초기화하고 즉시 무인도로 이동합니다(다음 턴 보석금 20만 원 이동 또는 더블 탈출 선택).<br />
-            <strong>진안 축제 개최</strong>: 내 땅(일반·관광지) 1곳 통행료를 <strong>x2배(중복 시 최대 x4배)</strong>로 올립니다(땅 매각 시 축제 배수 초기화).<br />
-            <strong>커피부릉 출장(세계여행)</strong>: 도착 시 출장 대기 상태가 켜지며, <strong>다음 내 턴에 주사위 대신 원하는 칸을 직접 클릭해 이동</strong>합니다(출발지 통과 시 월급 +30만 원).
+            <strong>더블 &amp; 무인도</strong>: <code>DOUBLE!</code> 시 한 번 더 굴리며, <strong>3연속 더블</strong> 시 즉시 무인도로 이동 후 턴이 종료됩니다(다음 턴 보석금 18만 원 이동 또는 더블 탈출).<br />
+            <strong>진안 축제 &amp; 출장</strong>: 내 땅(일반·관광지) 통행료를 <strong>x2배(중복 시 최대 x4배)</strong>로 증폭하며(매각 시 초기화), <strong>커피부릉 출장</strong> 도착 시 다음 내 턴에 원하는 칸을 클릭해 즉시 이동합니다.
           </p>
         </div>
       </div>
